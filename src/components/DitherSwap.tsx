@@ -1,9 +1,13 @@
 import { cn } from '@heroui/react';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 
-// A card-to-card transition: the outgoing content dissolves behind a rising wave of dithered,
-// iridescent dots, and the incoming content is revealed behind it. The outgoing layer is a frozen
-// copy of the previous markup, so it never re-renders with the new state.
+// A card-to-card transition: the outgoing content dissolves behind a rising wave of dithered dots
+// in KLS colours (royal blue ramp with a few saffron sparks), and the incoming content is revealed
+// behind it. The outgoing layer is a frozen copy of the previous markup.
+//
+// Height never jumps: the live content, the outgoing copy and any `reserve` nodes share one grid
+// cell, so the box is always as tall as the tallest of them. Pass every state the box can show as
+// `reserve` and its height stays fixed across swaps.
 //
 // Change `swapKey` to play it. With `appear`, it also plays once on mount (reveal from nothing).
 // Respects prefers-reduced-motion (the content swaps instantly).
@@ -13,10 +17,20 @@ const PITCH = 5; // px between dots
 const BAND = 64; // px, thickness of the dotted front
 const FEATHER = 10; // px, softness of the mask edge
 
+// From the brand tokens: --kl-blue-* and --kl-saffron-*. Ordered back of the wave → crest.
+const PALETTE = {
+  light: { blues: ['#bec2ec', '#7f83d9', '#4447b8', '#2F3194', '#1e1f63'], sparks: ['#E3961A', '#f2b54a'] },
+  dark: { blues: ['#4447b8', '#7f83d9', '#bec2ec', '#e6e8f8', '#ffffff'], sparks: ['#E3961A', '#f9d58e'] },
+} as const;
+
 const reduceMotion = () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
+const hash = (x: number, y: number) => {
+  const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
+  return s - Math.floor(s);
+};
 
-export function DitherSwap({ swapKey, children, className, duration = 1300, appear = false, origin = 'bottom' }: {
+export function DitherSwap({ swapKey, children, className, duration = 1300, appear = false, origin = 'bottom', tone = 'light', reserve }: {
   swapKey: string | number;
   children: ReactNode;
   className?: string;
@@ -24,6 +38,10 @@ export function DitherSwap({ swapKey, children, className, duration = 1300, appe
   appear?: boolean;
   /** Where the wave starts. */
   origin?: 'bottom' | 'center' | 'top';
+  /** The ground the dots are drawn on. */
+  tone?: 'light' | 'dark';
+  /** Invisible copies of the other states, so the box keeps the tallest one's height. */
+  reserve?: ReactNode[];
 }) {
   const box = useRef<HTMLDivElement>(null);
   const live = useRef<HTMLDivElement>(null);
@@ -39,6 +57,8 @@ export function DitherSwap({ swapKey, children, className, duration = 1300, appe
     if (swapKey !== lastKey.current) {
       lastKey.current = swapKey;
       if (!reduceMotion()) {
+        // Lock the current height for the whole transition, so nothing below moves.
+        if (box.current) box.current.style.minHeight = `${box.current.offsetHeight}px`;
         setGhost(snapshot.current);
         setRun((n) => n + 1);
       }
@@ -54,6 +74,7 @@ export function DitherSwap({ swapKey, children, className, duration = 1300, appe
     if (!el || !cv || !liveEl) return;
     const ctx = cv.getContext('2d');
     if (!ctx) return;
+    const { blues, sparks } = PALETTE[tone];
     const dpr = Math.min(2, window.devicePixelRatio || 1);
     const w = el.offsetWidth;
     const h = el.offsetHeight;
@@ -81,12 +102,18 @@ export function DitherSwap({ swapKey, children, className, duration = 1300, appe
       }
     };
 
+    const finish = () => {
+      liveEl.style.maskImage = '';
+      liveEl.style.webkitMaskImage = '';
+      el.style.minHeight = '';
+    };
+
     const draw = (now: number) => {
       const p = Math.min(1, (now - t0) / duration);
       const r = -BAND + ease(p) * (far + BAND * 2);
       setMasks(r);
       ctx.clearRect(0, 0, w, h);
-      const spin = now * 0.12;
+      const shimmer = Math.floor(now / 90);
       for (let y = PITCH / 2, iy = 0; y < h; y += PITCH, iy++) {
         for (let x = PITCH / 2, ix = 0; x < w; x += PITCH, ix++) {
           const d = Math.hypot(x - ox, y - oy);
@@ -96,8 +123,9 @@ export function DitherSwap({ swapKey, children, className, duration = 1300, appe
           if (k <= 0) continue;
           k = k ** 0.8;
           if (k < BAYER[(iy % 4) * 4 + (ix % 4)]) continue;
-          const hue = (((x * 1.4 - y * 0.6 + d * 0.5 - spin) % 360) + 360) % 360;
-          ctx.fillStyle = `hsl(${hue} 92% ${58 + 12 * k}%)`;
+          // mostly the blue ramp (darker/brighter towards the crest), with rare saffron sparks
+          const n = hash(ix, iy + shimmer * 0.37);
+          ctx.fillStyle = n < 0.12 * k ? sparks[n < 0.05 ? 1 : 0] : blues[Math.min(blues.length - 1, Math.floor(k * blues.length * 0.85 + n * 1.4))];
           const s = PITCH * (0.45 + 0.4 * k);
           ctx.fillRect(x - s / 2, y - s / 2, s, s);
         }
@@ -105,8 +133,7 @@ export function DitherSwap({ swapKey, children, className, duration = 1300, appe
       if (p < 1) frame = requestAnimationFrame(draw);
       else {
         ctx.clearRect(0, 0, w, h);
-        liveEl.style.maskImage = '';
-        liveEl.style.webkitMaskImage = '';
+        finish();
         setGhost(null);
       }
     };
@@ -114,17 +141,17 @@ export function DitherSwap({ swapKey, children, className, duration = 1300, appe
     frame = requestAnimationFrame(draw);
     return () => {
       cancelAnimationFrame(frame);
-      liveEl.style.maskImage = '';
-      liveEl.style.webkitMaskImage = '';
+      finish();
     };
-  }, [run, duration, origin]);
+  }, [run, duration, origin, tone]);
 
   return (
-    <div ref={box} className={cn('relative isolate', className)}>
-      <div ref={live}>{children}</div>
+    <div ref={box} className={cn('relative isolate grid', className)}>
+      {reserve?.map((node, i) => <div key={i} aria-hidden inert className="invisible min-w-0 [grid-area:1/1]">{node}</div>)}
+      <div ref={live} className="min-w-0 [grid-area:1/1]">{children}</div>
       {ghost !== null ? (
         <>
-          <div ref={ghostEl} aria-hidden inert className="pointer-events-none absolute inset-0 overflow-hidden" dangerouslySetInnerHTML={{ __html: ghost }} />
+          <div ref={ghostEl} aria-hidden inert className="pointer-events-none min-w-0 overflow-hidden [grid-area:1/1]" dangerouslySetInnerHTML={{ __html: ghost }} />
           <canvas ref={canvas} aria-hidden className="pointer-events-none absolute inset-0 z-10" />
         </>
       ) : null}

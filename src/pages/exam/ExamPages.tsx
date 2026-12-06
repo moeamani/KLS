@@ -27,7 +27,7 @@ export function StartExamPage() {
   }, [navigate, params]);
   return (
     <div className="grid min-h-dvh place-items-center bg-canvas">
-      <div className="grid justify-items-center gap-3 text-sm text-muted"><Spinner />آماده‌سازی آزمون…</div>
+      <div className="grid justify-items-center gap-3 text-sm text-muted"><Spinner />آزمون شما آماده می‌شود…</div>
     </div>
   );
 }
@@ -74,16 +74,16 @@ export function ExamResultPage() {
   return (
     <Page>
       <PageHeader
-        title="کارنامه آزمون ماک"
+        title="کارنامه آزمون آزمایشی"
         actions={
           <div className="no-print flex flex-wrap gap-2">
-            <Button variant="secondary" onPress={() => window.print()}><Printer />چاپ</Button>
-            <Button onPress={() => navigate('/exam')}>یک آزمون دیگر</Button>
+            <Button variant="secondary" onPress={() => window.print()}><Printer />چاپ کارنامه</Button>
+            <Button onPress={() => navigate('/exam')}>شروع آزمون تازه</Button>
           </div>
         }
       />
       {pending ? (
-        <Alert status="accent" className="mb-4"><Alert.Content><Alert.Title>Writing و Speaking در انتظار ممتحن است</Alert.Title><Alert.Description>نمره لیسنینگ و ریدینگ و پاسخ‌نامه آماده است. کارنامه کامل پس از تصحیح رایتینگ و آزمون اسپیکینگ منتشر می‌شود.</Alert.Description></Alert.Content></Alert>
+        <Alert status="accent" className="mb-4"><Alert.Content><Alert.Title>نمره Writing و Speaking هنوز ثبت نشده است</Alert.Title><Alert.Description>نمره Listening و Reading و پاسخ‌نامه آماده است. کارنامه کامل بعد از تصحیح Writing و برگزاری Speaking منتشر می‌شود و پیامک می‌گیرید.</Alert.Description></Alert.Content></Alert>
       ) : null}
       <ResultReport booking={booking} session={session} student={student} />
     </Page>

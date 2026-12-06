@@ -34,7 +34,7 @@ function Row({ label, value }: { label: string; value: ReactNode }) {
 
 function PassCard({ minutes }: { minutes: number }) {
   return (
-    <div className="grid gap-4 p-5 sm:p-6">
+    <div className="flex h-full flex-col gap-4 p-5 sm:p-6">
       <div className="flex items-center justify-between">
         <span className="latin text-[11px] font-semibold tracking-[0.2em] text-white/50">IELTS MOCK · ACADEMIC</span>
         <span className="rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-semibold text-white/80">آنلاین</span>
@@ -48,7 +48,7 @@ function PassCard({ minutes }: { minutes: number }) {
         <Row label="آزمون کتبی" value={`${faNumber(minutes)} دقیقه`} />
         <Row label="اسپیکینگ" value="فردا · ۱۰:۳۰" />
       </div>
-      <div className="grid h-11 place-items-center rounded-xl bg-white text-sm font-bold text-[#1b1c3f]">شروع آزمون</div>
+      <div className="mt-auto grid h-11 place-items-center rounded-xl bg-white text-sm font-bold text-[#1b1c3f]">شروع آزمون</div>
     </div>
   );
 }
@@ -56,7 +56,7 @@ function PassCard({ minutes }: { minutes: number }) {
 function LiveCard() {
   const answered = [1, 1, 1, 1, 0, 1, 1, 0, 0, 0];
   return (
-    <div className="grid gap-4 p-5 sm:p-6">
+    <div className="flex h-full flex-col gap-4 p-5 sm:p-6">
       <div className="flex items-center justify-between">
         <span className="latin flex items-center gap-2 text-[11px] font-semibold tracking-[0.2em] text-white/50"><span className="size-1.5 animate-pulse rounded-full bg-emerald-400" />LISTENING · PART 2</span>
         <span className="text-[11px] text-white/50">ذخیره شد</span>
@@ -75,7 +75,7 @@ function LiveCard() {
           <span key={i} className={cn('grid size-8 place-items-center rounded-lg text-[12px] font-bold', a ? 'bg-white text-[#1b1c3f]' : 'text-white/60 ring-1 ring-white/20 ring-inset')}>{i + 11}</span>
         ))}
       </div>
-      <div className="grid h-11 place-items-center rounded-xl bg-white/10 text-sm font-bold text-white">پایان Listening</div>
+      <div className="mt-auto grid h-11 place-items-center rounded-xl bg-white/10 text-sm font-bold text-white">پایان Listening</div>
     </div>
   );
 }
@@ -83,7 +83,7 @@ function LiveCard() {
 function ResultCard() {
   const bands: [string, string][] = [['Listening', '8.0'], ['Reading', '7.5'], ['Writing', '6.5'], ['Speaking', '7.0']];
   return (
-    <div className="grid gap-4 p-5 sm:p-6">
+    <div className="flex h-full flex-col gap-4 p-5 sm:p-6">
       <div className="flex items-center justify-between">
         <span className="latin flex items-center gap-1.5 text-[11px] font-semibold tracking-[0.2em] text-emerald-300"><CircleCheck className="size-3.5" />RESULT READY</span>
         <span className="text-[11px] text-white/50">۳ روز بعد</span>
@@ -100,7 +100,7 @@ function ResultCard() {
           </div>
         ))}
       </div>
-      <div className="grid h-11 place-items-center rounded-xl bg-white/10 text-sm font-bold text-white">کارنامه و بازخورد ممتحن</div>
+      <div className="mt-auto grid h-11 place-items-center rounded-xl bg-white/10 text-sm font-bold text-white">کارنامه و بازخورد ممتحن</div>
     </div>
   );
 }
@@ -122,10 +122,10 @@ function Showcase() {
   };
   return (
     <div className="mx-auto grid w-full max-w-[380px] gap-3" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}>
-      <DitherSwap swapKey={stage} className="overflow-hidden rounded-[28px] border border-white/10 bg-[#15151f] shadow-[0_30px_80px_-20px_rgb(0_0_0/0.8)]">
+      <DitherSwap swapKey={stage} tone="dark" reserve={[<PassCard key="p" minutes={minutes} />, <LiveCard key="l" />, <ResultCard key="r" />]} className="overflow-hidden rounded-[28px] border border-white/10 bg-[#15151f] shadow-[0_30px_80px_-20px_rgb(0_0_0/0.8)]">
         {stage === 'pass' ? <PassCard minutes={minutes} /> : stage === 'live' ? <LiveCard /> : <ResultCard />}
       </DitherSwap>
-      <DitherSwap swapKey={stage} duration={1100} className="overflow-hidden rounded-full border border-white/10 bg-[#15151f]">
+      <DitherSwap swapKey={stage} tone="dark" duration={1100} className="overflow-hidden rounded-full border border-white/10 bg-[#15151f]">
         <div className="flex items-center gap-3 px-4 py-3 text-[13px] text-white/65">
           <span className="flex -space-x-2 rtl:space-x-reverse" aria-hidden>
             {['#6f73e8', '#e3961a', '#2f9a45'].map((c) => <span key={c} className="size-6 rounded-full ring-2 ring-[#15151f]" style={{ background: c }} />)}
