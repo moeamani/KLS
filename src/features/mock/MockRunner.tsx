@@ -251,9 +251,9 @@ function ExamIntro({ exam, booking, test, student }: { exam: MockExam; booking: 
       {/* The start action stays in reach on every screen size. */}
       <div className="sticky bottom-0 z-20 -mx-4 mt-2 border-t border-border bg-surface/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur sm:mx-0 sm:mb-6 sm:rounded-2xl sm:border sm:px-5 sm:shadow-[0_12px_32px_rgb(12_17_23/0.10)]">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <Checkbox isSelected={ready} onChange={setReady}>
+          <Checkbox isSelected={ready} onChange={setReady} className="flex flex-row items-center gap-3">
             <Checkbox.Control><Checkbox.Indicator /></Checkbox.Control>
-            <Checkbox.Content className="text-sm leading-6">قواعد را خواندم و آماده شروع هستم.</Checkbox.Content>
+            <Checkbox.Content className="min-w-0 text-sm leading-6">قواعد را خواندم و آماده شروع هستم.</Checkbox.Content>
           </Checkbox>
           <div className="flex gap-2">
             <Button variant="tertiary" className="shrink-0" onPress={() => navigate('/')}>بعداً</Button>
