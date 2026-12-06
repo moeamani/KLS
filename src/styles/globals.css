@@ -8,6 +8,9 @@
 @import "tailwindcss";
 @import "@heroui/styles";
 
+/* Phones in landscape and other short viewports: the exam drops non-essential chrome. */
+@custom-variant short (@media (max-height: 540px));
+
 @font-face {
   font-family: "Yekan Bakh";
   src: url("/fonts/YekanBakh-VF.woff2") format("woff2-variations"), url("/fonts/YekanBakh-VF.woff2") format("woff2");

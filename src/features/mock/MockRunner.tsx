@@ -1,11 +1,12 @@
 import {
-  ArrowLeft, BookOpen, ChevronDown, ChevronLeft, ChevronRight, CircleCheck, CircleCheckFill, CircleInfo, Clock, Headphones, Lock, Microphone,
+  ArrowLeft, BookOpen, ChevronLeft, ChevronRight, CircleCheck, CircleCheckFill, CircleInfo, Clock, Headphones, Lock, Microphone,
   Pencil, PlayFill, PlugConnection, PlugWire, Sliders, Stop, TriangleExclamation,
 } from '@gravity-ui/icons';
-import { Alert, Button, Card, Checkbox, Chip, cn, Spinner, Switch } from '@heroui/react';
+import { Alert, Button, Card, Checkbox, Chip, cn, Popover, Spinner, Switch } from '@heroui/react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useMemo, useRef, useState, type ComponentType, type SVGProps } from 'react';
 import { useBlocker, useNavigate } from 'react-router';
+import { DitherSwap } from '@/components/DitherSwap';
 import { LogoMark } from '@/components/Logo';
 import { EASE, Stagger, StaggerItem } from '@/components/motion';
 import { BandTile } from '@/components/ui/Band';
@@ -161,7 +162,7 @@ function ExamIntro({ exam, booking, test, student }: { exam: MockExam; booking: 
   return (
     <Page width="narrow">
       <PageHeader
-        crumbs={[{ label: 'آزمون ماک', href: '/portal/mock' }, { label: booking.code, href: `/portal/mock/${booking.id}` }, { label: 'آزمون' }]}
+        crumbs={[{ label: 'آزمون آزمایشی آیلتس', href: '/' }, { label: 'آزمون' }]}
         title="آماده شروع آزمون هستید؟"
         description="پیش از شروع، بخش‌ها و قواعد آزمون را مرور کنید. زمان Listening از لحظه زدن «شروع» محاسبه می‌شود."
       />
@@ -240,7 +241,7 @@ function ExamIntro({ exam, booking, test, student }: { exam: MockExam; booking: 
               <Checkbox.Content className="text-sm leading-7">قواعد آزمون را خواندم و برای شروع آماده‌ام.</Checkbox.Content>
             </Checkbox>
             <div className="flex gap-2">
-              <Button variant="secondary" onPress={() => navigate(`/portal/mock/${booking.id}`)}>بعداً</Button>
+              <Button variant="secondary" onPress={() => navigate('/')}>بعداً</Button>
               <Button isDisabled={!ready} onPress={exam.start}>شروع Listening<ArrowLeft /></Button>
             </div>
           </div>
@@ -276,7 +277,7 @@ function SoundCheck({ heard, onHeard }: { heard: boolean; onHeard: () => void })
   );
 }
 
-function ExamResume({ exam, booking }: { exam: MockExam; booking: MockBooking }) {
+function ExamResume({ exam }: { exam: MockExam; booking: MockBooking }) {
   const navigate = useNavigate();
   const state = exam.exam!;
   const s = exam.settings;
@@ -285,7 +286,7 @@ function ExamResume({ exam, booking }: { exam: MockExam; booking: MockBooking })
   return (
     <Page width="narrow">
       <PageHeader
-        crumbs={[{ label: 'آزمون ماک', href: '/portal/mock' }, { label: booking.code, href: `/portal/mock/${booking.id}` }, { label: 'آزمون' }]}
+        crumbs={[{ label: 'آزمون آزمایشی آیلتس', href: '/' }, { label: 'آزمون' }]}
         title="آزمون شما نیمه‌تمام مانده است"
         badge={<Chip color="warning" variant="soft" size="sm">نیمه‌تمام</Chip>}
       />
@@ -309,7 +310,7 @@ function ExamResume({ exam, booking }: { exam: MockExam; booking: MockBooking })
               </Alert>
             ) : null}
             <div className="mt-6 flex justify-end gap-2">
-              <Button variant="secondary" onPress={() => navigate(`/portal/mock/${booking.id}`)}>بازگشت به رزرو</Button>
+              <Button variant="secondary" onPress={() => navigate('/')}>صفحه اصلی</Button>
               <Button onPress={exam.resume}>ادامه آزمون</Button>
             </div>
           </Section>
@@ -365,23 +366,29 @@ function ExamStage({ exam, booking, test, student }: { exam: MockExam; booking: 
   return (
     <section aria-label="آزمون در حال انجام" className="fixed inset-0 z-50 flex flex-col bg-canvas">
       <header className="relative z-10 shrink-0 border-b border-border bg-surface/95 backdrop-blur">
-        <div className="flex h-16 items-center gap-3 px-3 sm:px-5">
+        <div className="flex h-14 items-center gap-2 px-3 sm:h-16 sm:gap-3 sm:px-5 short:h-12">
           <div className="flex min-w-0 flex-1 items-center gap-2.5">
-            <LogoMark className="size-8 shrink-0" />
+            <LogoMark className="size-7 shrink-0 sm:size-8" />
             <div className="hidden min-w-0 leading-tight sm:block">
               <div className="truncate text-sm font-bold">{student.name}</div>
               <div className="truncate text-xs text-muted">آزمون ماک {MODULE_LABEL[booking.module]} · <bdi className="tabular">{booking.code}</bdi></div>
             </div>
           </div>
           <div className="flex flex-col items-center leading-none" role="timer" aria-live="off" aria-label={`زمان باقی‌مانده ${SECTION_LABEL[section]}`}>
-            <span dir="ltr" className={cn('text-[26px] font-bold tracking-tight tabular transition-colors', level === 'warning' && 'text-warning-soft-foreground', level === 'danger' && 'animate-pulse text-danger')}>{clock(seconds)}</span>
-            <span className="mt-1 text-[11px] text-muted">{state.between ? 'زمان بخش بعد' : 'زمان باقی‌مانده'}</span>
+            <span dir="ltr" className={cn('text-[22px] font-bold tracking-tight tabular transition-colors sm:text-[26px] short:text-[20px]', level === 'warning' && 'text-warning-soft-foreground', level === 'danger' && 'animate-pulse text-danger')}>{clock(seconds)}</span>
+            <span className="mt-1 text-[11px] text-muted short:hidden">{state.between ? 'زمان بخش بعد' : 'زمان باقی‌مانده'}</span>
           </div>
           <div className="flex flex-1 items-center justify-end gap-1.5 sm:gap-2">
             <SavedNote lastSaved={exam.lastSaved} />
             <ConnectionBadge state={exam.connection} />
+            <PrototypeTools exam={exam} section={section} transcript={transcript} onTranscript={setTranscript} />
             <Button isIconOnly size="sm" variant="ghost" aria-label="راهنمای آزمون" onPress={() => setDialog('guide')}><CircleInfo /></Button>
-            {!state.between ? <Button size="sm" variant="secondary" onPress={() => setDialog('end')}>پایان {SECTION_LABEL[section]}</Button> : null}
+            {!state.between ? (
+              <Button size="sm" variant="secondary" aria-label={`پایان ${SECTION_LABEL[section]}`} onPress={() => setDialog('end')}>
+                <span className="sm:hidden">پایان</span>
+                <span className="hidden sm:inline">پایان {SECTION_LABEL[section]}</span>
+              </Button>
+            ) : null}
           </div>
         </div>
         <SectionSteps exam={exam} words={words} />
@@ -404,7 +411,7 @@ function ExamStage({ exam, booking, test, student }: { exam: MockExam; booking: 
       ) : (
         <>
           {parts.length > 1 ? (
-            <div role="tablist" aria-label={section === 'listening' ? 'Parts' : 'Passages'} className="exam-text flex shrink-0 items-center gap-1.5 overflow-x-auto border-b border-border bg-surface px-3 py-2 sm:px-5">
+            <div role="tablist" aria-label={section === 'listening' ? 'Parts' : 'Passages'} className="exam-text hidden shrink-0 items-center gap-1.5 overflow-x-auto border-b border-border bg-surface px-3 py-2 sm:flex sm:px-5 short:hidden">
               {parts.map((part, i) => {
                 const qs = part.groups.flatMap((g) => g.questions);
                 const done = qs.filter((q) => state.answers[q.id]?.trim()).length;
@@ -431,8 +438,6 @@ function ExamStage({ exam, booking, test, student }: { exam: MockExam; booking: 
           {section !== 'writing' ? <Navigator exam={exam} test={test} section={section} onGo={goTo} /> : null}
         </>
       )}
-
-      <PrototypeTools exam={exam} section={section} transcript={transcript} onTranscript={setTranscript} />
 
       {/* Offline: the exam waits until the connection is back or the grace period runs out. */}
       <FormDialog
@@ -471,7 +476,7 @@ function ExamStage({ exam, booking, test, student }: { exam: MockExam; booking: 
         icon={<Lock className="text-warning" />}
         title="آزمون در پنجره دیگری باز شد"
         description="در هر لحظه فقط یک پنجره می‌تواند آزمون را ادامه دهد و این پنجره غیرفعال شد."
-        footer={<><Button variant="tertiary" onPress={() => navigate(`/portal/mock/${booking.id}`)}>بازگشت به رزرو</Button><Button onPress={exam.resume}>ادامه در این پنجره</Button></>}
+        footer={<><Button variant="tertiary" onPress={() => navigate('/')}>خروج</Button><Button onPress={exam.resume}>ادامه در این پنجره</Button></>}
       >
         <p className="text-[13px] leading-6 text-ink-2">اگر آن پنجره را بسته‌اید، از همین‌جا ادامه دهید. این کار یک فرصت بازگشت حساب می‌شود ({faNumber(Math.max(0, exam.settings.maxResumes - state.resumesUsed))} فرصت باقی است).</p>
       </FormDialog>
@@ -568,7 +573,7 @@ function SectionSteps({ exam, words }: { exam: MockExam; words: { t1: number; t2
   const state = exam.exam!;
   const current = SECTIONS.indexOf(state.section);
   return (
-    <ol aria-label="بخش‌های آزمون" className="flex gap-2 px-3 pb-2.5 sm:gap-4 sm:px-5">
+    <ol aria-label="بخش‌های آزمون" className="flex gap-2 px-3 pb-2.5 sm:gap-4 sm:px-5 short:hidden">
       {SECTIONS.map((s, i) => {
         const done = i < current;
         const active = i === current;
@@ -619,8 +624,8 @@ function BetweenSections({ exam, test }: { exam: MockExam; test: MockTest }) {
   const NextIcon = SECTION_ICON[section];
   const content = section === 'reading' ? `${faNumber(test.reading.length)} متن · ${faNumber(exam.questions.reading.length)} سؤال` : section === 'writing' ? 'Task 1 و Task 2' : `${faNumber(test.listening.length)} Part`;
   return (
-    <div className="grid flex-1 place-items-center overflow-y-auto px-4 py-8">
-      <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, ease: EASE }} className="w-full max-w-[520px]">
+    <div className="grid flex-1 place-items-center overflow-y-auto px-3 py-6 sm:px-4 sm:py-8 short:py-3">
+      <DitherSwap swapKey={section} appear className="w-full max-w-[520px] overflow-hidden rounded-3xl">
         <Card className="gap-0 overflow-hidden p-0">
           {prev ? (
             <div className="flex items-center gap-2 border-b border-separator bg-success-soft px-5 py-3 text-[13px] font-semibold text-success-soft-foreground">
@@ -643,7 +648,7 @@ function BetweenSections({ exam, test }: { exam: MockExam; test: MockTest }) {
             <p className="text-xs text-muted">زمان این بخش با زدن دکمه آغاز می‌شود.</p>
           </div>
         </Card>
-      </motion.div>
+      </DitherSwap>
     </div>
   );
 }
@@ -669,7 +674,7 @@ function ListeningBody({ exam, test, transcript }: { exam: MockExam; test: MockT
   const shown = played && !playing ? 1 : progress;
   return (
     <div className="h-full overflow-y-auto">
-      <div className="exam-text mx-auto grid max-w-[880px] gap-5 px-4 py-6 sm:px-8 sm:py-8">
+      <div className="exam-text mx-auto grid max-w-[880px] gap-4 px-3 py-4 sm:gap-5 sm:px-8 sm:py-8 short:py-3">
         <div className="rounded-2xl border border-border bg-surface p-4 shadow-[0_1px_2px_rgb(12_17_23/0.04)] sm:p-5">
           <div className="flex items-center gap-4">
             <button
@@ -749,9 +754,10 @@ function WritingBody({ exam, test }: { exam: MockExam; test: MockTest }) {
   const words = wordCount(state.writing[task]);
   const min = MIN_WORDS[task];
   const n = task === 't1' ? 1 : 2;
+  const [pane, setPane] = useState<'prompt' | 'answer'>('prompt');
   return (
     <div className="exam-text flex h-full flex-col">
-      <div className="flex shrink-0 items-center gap-3 border-b border-border bg-surface px-3 py-2 sm:px-5">
+      <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-border bg-surface px-3 py-2 sm:gap-3 sm:px-5">
         <div role="tablist" aria-label="Writing tasks" className="inline-flex gap-1 rounded-xl bg-surface-secondary p-1 ring-1 ring-border ring-inset">
           {(['t1', 't2'] as const).map((t) => {
             const w = wordCount(state.writing[t]);
@@ -765,10 +771,15 @@ function WritingBody({ exam, test }: { exam: MockExam; test: MockTest }) {
             );
           })}
         </div>
-        <span className="ms-auto hidden text-[12px] text-muted sm:block">Task 2 contributes twice as much as Task 1 to the Writing score.</span>
+        <div role="tablist" aria-label="View" className="ms-auto inline-flex gap-1 lg:hidden">
+          {([['prompt', 'Question'], ['answer', 'Your answer']] as const).map(([id, label]) => (
+            <button key={id} type="button" role="tab" aria-selected={pane === id} onClick={() => setPane(id)} className={cn('rounded-lg px-3 py-1.5 text-[13px] font-semibold outline-none focus-visible:ring-2 focus-visible:ring-focus', pane === id ? 'bg-accent-soft text-accent' : 'text-ink-2')}>{label}</button>
+          ))}
+        </div>
+        <span className="ms-auto hidden text-[12px] text-muted lg:block">Task 2 contributes twice as much as Task 1 to the Writing score.</span>
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto lg:grid lg:grid-cols-2 lg:overflow-hidden">
-        <div className="border-b border-border bg-surface px-5 py-6 sm:px-8 lg:overflow-y-auto lg:border-r lg:border-b-0">
+      <div className="flex min-h-0 flex-1 flex-col lg:grid lg:grid-cols-2">
+        <div className={cn('min-h-0 flex-1 overflow-y-auto bg-surface px-4 py-5 sm:px-8 sm:py-6 lg:block lg:border-r lg:border-border short:py-3', pane !== 'prompt' && 'hidden')}>
           <div className="mx-auto grid max-w-[620px] gap-4">
             <div>
               <div className="text-[11.5px] font-bold tracking-[0.14em] text-accent">WRITING TASK {n}</div>
@@ -776,10 +787,11 @@ function WritingBody({ exam, test }: { exam: MockExam; test: MockTest }) {
             </div>
             <div className="whitespace-pre-line rounded-xl border border-border bg-surface-secondary/60 p-4 text-[15px] leading-8">{prompt.prompt}</div>
             {task === 't1' && test.writing.t1.chart ? <BarChart spec={test.writing.t1.chart} /> : null}
+            <Button variant="secondary" className="w-full lg:hidden" onPress={() => setPane('answer')}>Write your answer<ArrowLeft className="rotate-180" /></Button>
           </div>
         </div>
-        <div className="flex flex-col px-4 py-5 sm:px-6 lg:min-h-0">
-          <div className="flex min-h-[380px] flex-1 flex-col overflow-hidden rounded-2xl border border-line-strong bg-surface transition-[border-color,box-shadow] focus-within:border-accent focus-within:shadow-[0_0_0_3px_var(--kl-blue-100)] lg:min-h-0">
+        <div className={cn('min-h-0 flex-1 flex-col px-3 py-3 sm:px-6 sm:py-5 lg:flex short:py-2', pane === 'answer' ? 'flex' : 'hidden')}>
+          <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-line-strong bg-surface transition-[border-color,box-shadow] focus-within:border-accent focus-within:shadow-[0_0_0_3px_var(--kl-blue-100)]">
             <textarea
               key={task}
               aria-label={`Task ${n} answer`}
@@ -787,7 +799,7 @@ function WritingBody({ exam, test }: { exam: MockExam; test: MockTest }) {
               onChange={(e) => exam.setWriting(task, e.target.value)}
               spellCheck={false}
               autoCorrect="off"
-              className="min-h-0 flex-1 resize-none bg-transparent p-4 text-[15.5px] leading-8 outline-none sm:p-5"
+              className="min-h-[120px] flex-1 resize-none bg-transparent p-3.5 text-[15.5px] leading-8 outline-none sm:p-5"
               placeholder={`Write your answer to Task ${n} here…`}
             />
             <div className="flex items-center gap-3 border-t border-separator px-4 py-2.5">
@@ -815,11 +827,11 @@ function Navigator({ exam, test, section, onGo }: { exam: MockExam; test: MockTe
   const active = useRef<HTMLDivElement>(null);
   useEffect(() => { active.current?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' }); }, [state.part]);
   return (
-    <nav aria-label="Question navigator" className="exam-text flex shrink-0 items-center gap-2 border-t border-border bg-surface px-2 py-2 sm:gap-3 sm:px-4">
+    <nav aria-label="Question navigator" className="exam-text flex shrink-0 items-center gap-2 border-t border-border bg-surface px-2 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:gap-3 sm:px-4 short:py-1.5">
       <Button isIconOnly size="sm" variant="secondary" aria-label="Previous part" isDisabled={state.part === 0} onPress={() => exam.setPart(state.part - 1)}><ChevronLeft /></Button>
       <div className="flex min-w-0 flex-1 items-center gap-2 overflow-x-auto py-0.5 [scrollbar-width:thin]">
         {groups.map((qs, pi) => (
-          <div key={parts[pi].id} ref={pi === state.part ? active : undefined} className={cn('flex shrink-0 items-center gap-1 rounded-xl px-1.5 py-1 transition-colors', pi === state.part ? 'bg-accent-soft' : '')}>
+          <div key={parts[pi].id} ref={pi === state.part ? active : undefined} className={cn('shrink-0 items-center gap-1 rounded-xl px-1.5 py-1 transition-colors', pi === state.part ? 'flex bg-accent-soft' : 'hidden sm:flex short:hidden')}>
             <span className={cn('me-1 text-[11px] font-bold', pi === state.part ? 'text-accent' : 'text-muted')}>{section === 'listening' ? 'Part' : 'Passage'} {pi + 1}</span>
             {qs.map((q) => {
               const done = Boolean(state.answers[q.id]?.trim());
@@ -835,7 +847,7 @@ function Navigator({ exam, test, section, onGo }: { exam: MockExam; test: MockTe
           </div>
         ))}
       </div>
-      <span className="hidden shrink-0 text-[12px] text-muted tabular sm:block">{answered}/{total}</span>
+      <span className="shrink-0 text-[12px] text-muted tabular">{answered}/{total}</span>
       <Button isIconOnly size="sm" variant="secondary" aria-label="Next part" isDisabled={state.part === parts.length - 1} onPress={() => exam.setPart(state.part + 1)}><ChevronRight /></Button>
     </nav>
   );
@@ -843,34 +855,28 @@ function Navigator({ exam, test, section, onGo }: { exam: MockExam; test: MockTe
 
 function PrototypeTools({ exam, section, transcript, onTranscript }: { exam: MockExam; section: ExamSection; transcript: boolean; onTranscript: (on: boolean) => void }) {
   const [open, setOpen] = useState(false);
+  const run = (fn: () => void) => () => { fn(); setOpen(false); };
   return (
-    <aside aria-label="ابزار نمونه اولیه" className="fixed bottom-[4.25rem] left-3 z-20 rounded-2xl border border-dashed border-line-strong bg-surface/95 shadow-[0_8px_24px_rgb(12_17_23/0.1)] backdrop-blur">
-      <button type="button" aria-expanded={open} onClick={() => setOpen((v) => !v)} className="flex w-full items-center gap-2 rounded-2xl px-3.5 py-2.5 text-[12px] font-semibold text-muted outline-none focus-visible:ring-2 focus-visible:ring-focus">
-        <Sliders className="size-3.5" />
-        ابزار نمونه اولیه
-        <ChevronDown className={cn('ms-auto size-3.5 transition-transform', open && 'rotate-180')} />
-      </button>
-      <AnimatePresence initial={false}>
-        {open ? (
-          <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.2, ease: EASE }} className="overflow-hidden">
-            <div className="grid w-64 gap-3 px-3.5 pb-3.5">
-              <Switch isSelected={exam.simulatedOffline} onChange={exam.setSimulatedOffline} size="sm">
-                <Switch.Content className="flex w-full items-center justify-between gap-3"><span className="text-[13px]">شبیه‌سازی قطع اتصال</span><Switch.Control><Switch.Thumb /></Switch.Control></Switch.Content>
-              </Switch>
-              {section === 'listening' ? (
-                <Switch isSelected={transcript} onChange={onTranscript} size="sm">
-                  <Switch.Content className="flex w-full items-center justify-between gap-3"><span className="text-[13px]">متن فایل صوتی و پخش دوباره</span><Switch.Control><Switch.Thumb /></Switch.Control></Switch.Content>
-                </Switch>
-              ) : null}
-              <Button size="sm" variant="secondary" className="w-full" onPress={() => exam.autoFill(SAMPLE_WRITING)}>پر کردن خودکار این بخش</Button>
-              <Button size="sm" variant="secondary" className="w-full" onPress={exam.fastForward}>رساندن زمان بخش به ۵ ثانیه</Button>
-              <Button size="sm" variant="tertiary" className="w-full" onPress={() => window.open(window.location.href, '_blank', 'noopener')}>باز کردن در زبانه دوم</Button>
-              <p className="text-[11px] leading-5 text-muted">زبانه دوم، قفل یک‌پنجره‌ای آزمون را نشان می‌دهد.</p>
-            </div>
-          </motion.div>
-        ) : null}
-      </AnimatePresence>
-    </aside>
+    <Popover isOpen={open} onOpenChange={setOpen}>
+      <Button isIconOnly size="sm" variant="ghost" aria-label="ابزار نمونه اولیه" className="border border-dashed border-line-strong text-ink-2"><Sliders /></Button>
+      <Popover.Content placement="bottom end" className="w-72 max-w-[calc(100vw-1.5rem)]">
+        <Popover.Dialog className="grid gap-3 p-3.5">
+          <div className="text-xs font-semibold text-muted">ابزار نمونه اولیه</div>
+          <Switch isSelected={exam.simulatedOffline} onChange={(on) => { exam.setSimulatedOffline(on); setOpen(false); }} size="sm">
+            <Switch.Content className="flex w-full items-center justify-between gap-3"><span className="text-[13px]">شبیه‌سازی قطع اتصال</span><Switch.Control><Switch.Thumb /></Switch.Control></Switch.Content>
+          </Switch>
+          {section === 'listening' ? (
+            <Switch isSelected={transcript} onChange={onTranscript} size="sm">
+              <Switch.Content className="flex w-full items-center justify-between gap-3"><span className="text-[13px]">متن فایل صوتی و پخش دوباره</span><Switch.Control><Switch.Thumb /></Switch.Control></Switch.Content>
+            </Switch>
+          ) : null}
+          <Button size="sm" variant="secondary" className="w-full" onPress={run(() => exam.autoFill(SAMPLE_WRITING))}>پر کردن خودکار این بخش</Button>
+          <Button size="sm" variant="secondary" className="w-full" onPress={run(exam.fastForward)}>رساندن زمان بخش به ۵ ثانیه</Button>
+          <Button size="sm" variant="tertiary" className="w-full" onPress={run(() => window.open(window.location.href, '_blank', 'noopener'))}>باز کردن در زبانه دوم</Button>
+          <p className="text-[11px] leading-5 text-muted">زبانه دوم، قفل یک‌پنجره‌ای آزمون را نشان می‌دهد.</p>
+        </Popover.Dialog>
+      </Popover.Content>
+    </Popover>
   );
 }
 
@@ -900,6 +906,8 @@ function ExamDone({ booking, test, summary }: { booking: MockBooking; test: Mock
   const resumes = summary?.resumesUsed ?? log.filter((e) => e.type === 'resume').length;
   const spent = summary?.spent ?? (attempt?.submittedAt ? (new Date(attempt.submittedAt).getTime() - new Date(attempt.startedAt).getTime()) / 1000 : 0);
   const spentMin = Math.max(1, Math.round(spent / 60));
+  const [revealed, setRevealed] = useState(false);
+  useEffect(() => { const t = setTimeout(() => setRevealed(true), 900); return () => clearTimeout(t); }, []);
 
   const steps = [
     { id: 'written', title: 'آزمون کتبی ثبت شد', detail: attempt?.submittedAt ? formatDateTime(attempt.submittedAt) : undefined, state: 'done' as const },
@@ -923,12 +931,20 @@ function ExamDone({ booking, test, summary }: { booking: MockBooking; test: Mock
 
         {settings.instantLR && attempt ? (
           <StaggerItem>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-              <BandTile label="Listening" band={listening.band} sub={`${faNumber(listening.raw)} از ${faNumber(listening.total)} پاسخ درست`} />
-              <BandTile label="Reading" band={reading.band} sub={`${faNumber(reading.raw)} از ${faNumber(reading.total)} پاسخ درست`} />
-              <BandTile label="Writing" pending="در صف تصحیح ممتحن" />
-              <BandTile label="Speaking" pending={slot ? `اسپیکینگ ${formatDateTime(slot.at)}` : 'پس از آزمون اسپیکینگ'} />
-            </div>
+            <DitherSwap swapKey={revealed ? 'bands' : 'scoring'} duration={1500} className="overflow-hidden rounded-2xl">
+              {revealed ? (
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                  <BandTile label="Listening" band={listening.band} sub={`${faNumber(listening.raw)} از ${faNumber(listening.total)} پاسخ درست`} />
+                  <BandTile label="Reading" band={reading.band} sub={`${faNumber(reading.raw)} از ${faNumber(reading.total)} پاسخ درست`} />
+                  <BandTile label="Writing" pending="در صف تصحیح ممتحن" />
+                  <BandTile label="Speaking" pending={slot ? `اسپیکینگ ${formatDateTime(slot.at)}` : 'پس از آزمون اسپیکینگ'} />
+                </div>
+              ) : (
+                <div className="grid min-h-[132px] place-items-center rounded-2xl border border-border bg-surface p-6 text-center">
+                  <div className="grid justify-items-center gap-2 text-sm text-muted"><Spinner size="sm" />نمره‌دهی لیسنینگ و ریدینگ…</div>
+                </div>
+              )}
+            </DitherSwap>
           </StaggerItem>
         ) : null}
 
@@ -964,11 +980,8 @@ function ExamDone({ booking, test, summary }: { booking: MockBooking; test: Mock
 
         <StaggerItem>
           <div className="flex flex-wrap justify-center gap-2 pt-2">
-            <Button variant="secondary" onPress={() => navigate(`/portal/mock/${booking.id}`)}>جزئیات رزرو و اسپیکینگ</Button>
-            {settings.instantLR && attempt ? <Button onPress={() => navigate(`/portal/mock/${booking.id}/result`)}>پاسخ‌نامه لیسنینگ و ریدینگ<ArrowLeft /></Button> : <Button onPress={() => navigate('/portal/mock')}>آزمون‌های من</Button>}
-          </div>
-          <div className="mt-3 flex justify-center">
-            <Button size="sm" variant="ghost" className="border border-dashed border-line-strong text-ink-2" onPress={() => navigate('/try-mock')}>یک آزمون نمونه دیگر (نمونه اولیه)</Button>
+            <Button variant="secondary" onPress={() => navigate('/exam')}>یک آزمون دیگر</Button>
+            <Button onPress={() => navigate(`/exam/${booking.id}/result`)}>کارنامه و پاسخ‌نامه<ArrowLeft /></Button>
           </div>
         </StaggerItem>
       </Stagger>
