@@ -272,3 +272,10 @@
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; }
 }
+
+/* Short viewports (phones in landscape, small laptop windows): dialogs keep their whole
+   height on screen and scroll inside, instead of losing the top and bottom to padding. */
+@media (max-height: 540px) {
+  .modal__container, .alert-dialog__container { padding: 0.5rem; }
+  .modal__dialog, .alert-dialog__dialog { max-height: calc(var(--visual-viewport-height, 100dvh) - 1rem); }
+}

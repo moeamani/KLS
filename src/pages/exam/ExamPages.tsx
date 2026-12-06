@@ -18,7 +18,7 @@ export function ExamLayout() {
   useEffect(() => { window.scrollTo({ top: 0 }); }, [pathname]);
   return (
     <div className="min-h-dvh bg-canvas">
-      <header className="sticky top-0 z-30 border-b border-border bg-surface/90 backdrop-blur print:hidden">
+      <header className="sticky top-0 z-30 short:static border-b border-border bg-surface/90 backdrop-blur print:hidden">
         <div className="mx-auto flex h-14 max-w-[1080px] items-center justify-between gap-3 px-4 sm:px-8">
           <Link to="/" aria-label="صفحه اصلی" className="rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-focus"><Logo caption="آزمون‌های آیلتس و تعیین سطح" /></Link>
           <Link to="/" className="flex items-center gap-1 text-[13px] font-semibold text-ink-2 hover:text-foreground"><ArrowRight className="size-3.5" />صفحه اصلی</Link>

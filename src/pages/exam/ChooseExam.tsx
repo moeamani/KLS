@@ -226,7 +226,7 @@ export function ChooseExamPage() {
       </div>
 
       {/* The action stays in reach while the list scrolls. */}
-      <div className="sticky bottom-0 z-20 -mx-4 mt-6 border-t lg:hidden border-border bg-surface/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur sm:mx-0 sm:mb-6 sm:rounded-2xl sm:border sm:px-5 sm:shadow-[0_12px_32px_rgb(12_17_23/0.10)]">
+      <div className="sticky bottom-0 z-20 -mx-4 mt-6 border-t lg:hidden short:static short:mx-0 short:rounded-2xl short:border border-border bg-surface/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur sm:mx-0 sm:mb-6 sm:rounded-2xl sm:border sm:px-5 sm:shadow-[0_12px_32px_rgb(12_17_23/0.10)]">
         <div className="flex items-center gap-3">
           <div className="min-w-0 flex-1 leading-tight">
             <div className="truncate text-[13.5px] font-bold">{type.title}{kind === 'single' ? <> · <span className="ltr">{SKILL_LABEL[skill]}</span></> : null}</div>

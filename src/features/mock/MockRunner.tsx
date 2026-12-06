@@ -249,7 +249,7 @@ function ExamIntro({ exam, booking, test, student }: { exam: MockExam; booking: 
       </Stagger>
 
       {/* The start action stays in reach on every screen size. */}
-      <div className="sticky bottom-0 z-20 -mx-4 mt-2 border-t border-border bg-surface/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur sm:mx-0 sm:mb-6 sm:rounded-2xl sm:border sm:px-5 sm:shadow-[0_12px_32px_rgb(12_17_23/0.10)]">
+      <div className="sticky bottom-0 z-20 -mx-4 mt-2 border-t short:static short:mx-0 short:rounded-2xl short:border border-border bg-surface/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur sm:mx-0 sm:mb-6 sm:rounded-2xl sm:border sm:px-5 sm:shadow-[0_12px_32px_rgb(12_17_23/0.10)]">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <Checkbox isSelected={ready} onChange={setReady} className="flex flex-row items-center gap-3">
             <Checkbox.Control><Checkbox.Indicator /></Checkbox.Control>
@@ -670,8 +670,9 @@ function BetweenSections({ exam, test }: { exam: MockExam; test: MockTest }) {
   const NextIcon = SECTION_ICON[section];
   const content = section === 'reading' ? `${faNumber(test.reading.length)} متن · ${faNumber(exam.questions.reading.length)} سؤال` : section === 'writing' ? 'Task 1 و Task 2' : `${faNumber(test.listening.length)} Part`;
   return (
-    <div className="grid flex-1 place-items-center overflow-y-auto px-3 py-6 sm:px-4 sm:py-8 short:py-3">
-      <DitherSwap swapKey={section} appear className="w-full max-w-[520px] overflow-hidden rounded-3xl">
+    // m-auto, not place-items-center: a card taller than the space must scroll, never clip at the top.
+    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-3 py-6 sm:px-4 sm:py-8 short:py-3">
+      <DitherSwap swapKey={section} appear className="m-auto w-full max-w-[520px] shrink-0 overflow-hidden rounded-3xl">
         <Card className="gap-0 overflow-hidden p-0">
           {prev ? (
             <div className="flex items-center gap-2 border-b border-separator bg-success-soft px-5 py-3 text-[13px] font-semibold text-success-soft-foreground">
