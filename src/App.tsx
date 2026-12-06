@@ -2,7 +2,10 @@ import { I18nProvider, RouterProvider as AriaRouterProvider, Toast } from '@hero
 import { MotionConfig } from 'motion/react';
 import { createHashRouter, Outlet, useHref, useNavigate } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
-import { ExamLayout, ExamPage, ExamResultPage, StartExamPage } from '@/pages/exam/ExamPages';
+import { ChooseExamPage } from '@/pages/exam/ChooseExam';
+import { ExamLayout, ExamPage, ExamResultPage } from '@/pages/exam/ExamPages';
+import { ExamPassPage } from '@/pages/exam/ExamPass';
+import { PlacementPage } from '@/pages/exam/Placement';
 import { LandingPage } from '@/pages/Landing';
 import { NotFoundPage } from '@/pages/NotFound';
 
@@ -23,10 +26,12 @@ const router = createHashRouter([
     element: <Root />,
     children: [
       { index: true, element: <LandingPage /> },
-      { path: 'exam', element: <StartExamPage /> },
       {
         element: <ExamLayout />,
         children: [
+          { path: 'exam', element: <ChooseExamPage /> },
+          { path: 'exam/placement', element: <PlacementPage /> },
+          { path: 'exam/:id/pass', element: <ExamPassPage /> },
           { path: 'exam/:id', element: <ExamPage /> },
           { path: 'exam/:id/result', element: <ExamResultPage /> },
         ],

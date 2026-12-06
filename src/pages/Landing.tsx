@@ -3,11 +3,12 @@ import { Button, cn } from '@heroui/react';
 import { useEffect, useState, type ComponentType, type ReactNode, type SVGProps } from 'react';
 import { useNavigate } from 'react-router';
 import { DitherSwap } from '@/components/DitherSwap';
+import { EXAM_TYPES } from '@/data/examTypes';
 import { LogoMark } from '@/components/Logo';
 import { Stagger, StaggerItem } from '@/components/motion';
 import { BandTile } from '@/components/ui/Band';
 import { testById } from '@/data/mockTests';
-import { faNumber } from '@/lib/format';
+import { faNumber, tomanShort } from '@/lib/format';
 import { questionsOf } from '@/lib/ielts';
 import { useApp } from '@/store/app';
 
@@ -203,8 +204,8 @@ export function LandingPage() {
               </StaggerItem>
               <StaggerItem>
                 <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-                  <Button size="lg" className="bg-white text-[#1b1c3f]" onPress={() => navigate('/exam')}>شروع آزمون آکادمیک<ArrowLeft /></Button>
-                  <Button size="lg" variant="ghost" className="border border-white/20 text-white hover:bg-white/10" onPress={() => navigate('/exam?module=general')}>آزمون جنرال</Button>
+                  <Button size="lg" className="bg-white text-[#1b1c3f]" onPress={() => navigate('/exam')}>انتخاب آزمون<ArrowLeft /></Button>
+                  <Button size="lg" variant="ghost" className="border border-white/20 text-white hover:bg-white/10" onPress={() => navigate('/exam?type=placement')}>تعیین سطح رایگان</Button>
                 </div>
               </StaggerItem>
               <StaggerItem>
@@ -240,6 +241,34 @@ export function LandingPage() {
               </li>
             ))}
           </ol>
+        </Container>
+      </section>
+
+      {/* exam types */}
+      <section className="border-t border-border bg-surface py-14 sm:py-20">
+        <Container>
+          <div className="mb-8 max-w-2xl">
+            <h2 className="text-[24px] leading-10 font-extrabold sm:text-[30px]">هر آزمونی که لازم دارید</h2>
+            <p className="mt-1 text-[15px] leading-7 text-muted">ماک کامل آنلاین یا حضوری، فقط یک مهارت، یا تعیین سطح برای شروع کلاس. ماژول Academic یا General Training را هم خودتان انتخاب می‌کنید.</p>
+          </div>
+          <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {EXAM_TYPES.map((t, i) => (
+              <li key={t.id} className={i === 0 ? 'sm:col-span-2' : undefined}>
+                <button type="button" onClick={() => navigate(`/exam?type=${t.id}`)}
+                  className="group flex h-full w-full flex-col rounded-2xl border border-border bg-canvas p-4 text-start outline-none transition-[border-color,box-shadow] hover:border-accent focus-visible:ring-2 focus-visible:ring-focus sm:p-5">
+                  <span className="flex items-center justify-between gap-2">
+                    <span className="text-[15px] font-bold">{t.title}</span>
+                    {t.badge ? <span className="rounded-full bg-[var(--kl-saffron-50)] px-2 py-0.5 text-[11px] font-semibold text-[var(--kl-saffron-700)]">{t.badge}</span> : null}
+                  </span>
+                  <span className="mt-1.5 flex-1 text-[13px] leading-6 text-ink-2">{t.how}</span>
+                  <span className="mt-3 flex items-center justify-between gap-2 border-t border-separator pt-3 text-[12.5px]">
+                    <span className="text-muted">{t.id === 'single' ? '۱۵ تا ۶۰' : faNumber(t.minutes)} دقیقه · {t.atCenter ? 'حضوری' : 'آنلاین'}</span>
+                    <span className="flex items-center gap-1 font-semibold text-accent">{t.price ? (t.id === 'single' ? `از ${tomanShort(450_000)} تومان` : `${tomanShort(t.price)} تومان`) : 'رایگان'}<ArrowLeft className="size-3.5 transition-transform group-hover:-translate-x-0.5" /></span>
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
         </Container>
       </section>
 

@@ -13,8 +13,9 @@ import { BandTile } from '@/components/ui/Band';
 import { ConfirmDialog, FormDialog } from '@/components/ui/Dialog';
 import { Fact, Page, PageHeader, Section } from '@/components/ui/Page';
 import { Timeline } from '@/components/ui/Timeline';
+import { examType, SKILL_LABEL } from '@/data/examTypes';
 import { SAMPLE_WRITING } from '@/data/mockTests';
-import { DELIVERY_LABEL, MODULE_LABEL } from '@/data/status';
+import { DELIVERY_LABEL } from '@/data/status';
 import { formatDateTime, formatTimeSeconds } from '@/lib/dates';
 import { clock, faNumber } from '@/lib/format';
 import { MIN_WORDS, scoreSection, wordCount } from '@/lib/ielts';
@@ -22,7 +23,7 @@ import { useApp } from '@/store/app';
 import { useUi } from '@/store/ui';
 import type { MockBooking, MockTest, Settings, Student } from '@/types';
 import { BarChart, GroupView, Paragraphs } from './ExamParts';
-import { SECTION_LABEL, SECTIONS, useMockExam, type ExamSummary, type MockExam, type Section as ExamSection } from './useMockExam';
+import { SECTION_LABEL, useMockExam, type ExamSummary, type MockExam, type Section as ExamSection } from './useMockExam';
 
 // The candidate's side of the written test: rules and sound check, the exam itself, the
 // pause between sections and the finish page. Exam content is English (left-to-right);
@@ -141,8 +142,12 @@ function ExamIntro({ exam, booking, test, student }: { exam: MockExam; booking: 
   const { slot, examiner } = useSpeakingSlot(booking);
   const [ready, setReady] = useState(false);
   const [heard, setHeard] = useState(false);
-  const total = s.listeningMin + s.readingMin + s.writingMin;
   const minutes: Record<ExamSection, number> = { listening: s.listeningMin, reading: s.readingMin, writing: s.writingMin };
+  const total = exam.sections.reduce((sum, x) => sum + minutes[x], 0);
+  const type = examType(booking.kind ?? 'full_online');
+  const hasSpeaking = (booking.skills ?? ['speaking']).includes('speaking');
+  const has = (x: ExamSection) => exam.sections.includes(x);
+  const order = exam.sections.map((x) => SECTION_LABEL[x]);
   const notes: Record<ExamSection, string> = {
     listening: `${faNumber(test.listening.length)} بخش · ${faNumber(exam.questions.listening.length)} سؤال`,
     reading: `${faNumber(test.reading.length)} متن · ${faNumber(exam.questions.reading.length)} سؤال`,
@@ -150,10 +155,14 @@ function ExamIntro({ exam, booking, test, student }: { exam: MockExam; booking: 
   };
   const en = (text: string) => <bdi className="font-semibold whitespace-nowrap text-foreground">{text}</bdi>;
   const rules = [
-    <>بخش‌ها به ترتیب {en('Listening')}، {en('Reading')} و {en('Writing')} برگزار می‌شوند و هر کدام زمان جداگانه دارد. پس از پایان یک بخش، بازگشت به آن ممکن نیست.</>,
-    <>فایل صوتی هر {en('Part')} فقط یک بار پخش می‌شود؛ پیش از پخش، سؤال‌های همان بخش را مرور کنید.</>,
-    'در هر بخش می‌توانید بین سؤال‌ها جابه‌جا شوید و سؤال‌ها را با پرچم برای مرور علامت بزنید.',
-    <>با پایان زمان هر بخش، پاسخ‌ها خودکار ثبت می‌شود. در رایتینگ، برای {en('Task 1')} دست‌کم {faNumber(MIN_WORDS.t1)} کلمه و برای {en('Task 2')} دست‌کم {faNumber(MIN_WORDS.t2)} کلمه بنویسید.</>,
+    order.length > 1
+      ? <>بخش‌ها به ترتیب {order.map((x, i) => <span key={x}>{i ? (i === order.length - 1 ? ' و ' : '، ') : ''}{en(x)}</span>)} برگزار می‌شوند و هر کدام زمان جداگانه دارد. پس از پایان یک بخش، بازگشت به آن ممکن نیست.</>
+      : <>این آزمون فقط {en(order[0])} است و کارنامه همین مهارت را می‌گیرید (بدون نمره کلی).</>,
+    ...(has('listening') ? [<>فایل صوتی هر {en('Part')} فقط یک بار پخش می‌شود؛ پیش از پخش، سؤال‌های همان بخش را مرور کنید.</>] : []),
+    ...(has('listening') || has('reading') ? ['می‌توانید بین سؤال‌ها جابه‌جا شوید و سؤال‌ها را با پرچم برای مرور علامت بزنید.'] : []),
+    has('writing')
+      ? <>با پایان زمان هر بخش، پاسخ‌ها خودکار ثبت می‌شود. در رایتینگ، برای {en('Task 1')} دست‌کم {faNumber(MIN_WORDS.t1)} کلمه و برای {en('Task 2')} دست‌کم {faNumber(MIN_WORDS.t2)} کلمه بنویسید.</>
+      : 'با پایان زمان، پاسخ‌ها خودکار ثبت می‌شود.',
     booking.delivery === 'online'
       ? `هدفون، اینترنت پایدار و حدود ${faNumber(total)} دقیقه زمان آرام و بدون وقفه آماده کنید.`
       : 'تلفن همراه را خاموش و به مراقب سالن تحویل دهید؛ هدفون روی هر میز آماده است.',
@@ -163,15 +172,15 @@ function ExamIntro({ exam, booking, test, student }: { exam: MockExam; booking: 
     <Page width="narrow" className="pb-0 sm:pb-2">
       <PageHeader
         title="پیش از شروع آزمون"
-        description="دو قدم کوتاه: صدای هدفون را بررسی کنید و قواعد را مرور کنید. زمان آزمون از لحظه زدن «شروع Listening» حساب می‌شود."
+        description={`${has('listening') ? 'دو قدم کوتاه: صدای هدفون را بررسی کنید و قواعد را مرور کنید.' : 'قواعد آزمون را مرور کنید.'} زمان آزمون از لحظه زدن دکمه شروع حساب می‌شود.`}
       />
       <Stagger className="grid gap-4 pb-4">
         <StaggerItem>
           <div className="relative overflow-hidden rounded-2xl bg-[var(--kl-blue-600)] p-5 text-white shadow-[0_12px_32px_rgb(47_49_148/0.25)] sm:p-6">
             <div className="relative flex flex-wrap items-start justify-between gap-4">
               <div className="min-w-0">
-                <div className="latin w-fit text-[11.5px] font-semibold tracking-[0.18em] text-white/65">IELTS MOCK TEST</div>
-                <div className="mt-1.5 text-xl font-extrabold">آزمون {MODULE_LABEL[booking.module]}</div>
+                <div className="latin w-fit text-[11.5px] font-semibold tracking-[0.18em] text-white/65">IELTS MOCK TEST · {booking.module === 'academic' ? 'ACADEMIC' : 'GENERAL TRAINING'}</div>
+                <div className="mt-1.5 text-xl font-extrabold">{type.title}{booking.kind === 'single' ? <> · <span className="ltr">{order[0]}</span></> : null}</div>
                 <div className="mt-1 text-[13px] text-white/75">{student.name} · {DELIVERY_LABEL[booking.delivery]} · کد <bdi className="tabular">{booking.code}</bdi></div>
               </div>
               <div className="text-end">
@@ -179,8 +188,8 @@ function ExamIntro({ exam, booking, test, student }: { exam: MockExam; booking: 
                 <div className="text-[28px] leading-9 font-extrabold tabular">{faNumber(total)}<span className="ms-1 text-sm font-semibold">دقیقه</span></div>
               </div>
             </div>
-            <ol className="relative mt-5 grid gap-2 sm:grid-cols-3">
-              {SECTIONS.map((section, i) => {
+            <ol className={cn('relative mt-5 grid gap-2', exam.sections.length === 3 ? 'sm:grid-cols-3' : exam.sections.length === 2 ? 'sm:grid-cols-2' : '')}>
+              {exam.sections.map((section, i) => {
                 const SectionIcon = SECTION_ICON[section];
                 return (
                   <li key={section} className="flex items-center gap-3 rounded-xl bg-white/[0.09] p-3.5 ring-1 ring-white/15 ring-inset sm:block">
@@ -198,20 +207,24 @@ function ExamIntro({ exam, booking, test, student }: { exam: MockExam; booking: 
                 );
               })}
             </ol>
-            <div className="relative mt-3 flex items-center gap-2 text-[13px] text-white/85">
-              <Microphone className="size-4 shrink-0 text-[var(--kl-saffron-200)]" />
-              <span><span className="ltr">Speaking</span> جداگانه برگزار می‌شود: {slot ? `${formatDateTime(slot.at)}${examiner ? ` با ${examiner.name}` : ''}` : 'زمان آن در رزرو شما آمده است.'}</span>
-            </div>
+            {hasSpeaking ? (
+              <div className="relative mt-3 flex items-center gap-2 text-[13px] text-white/85">
+                <Microphone className="size-4 shrink-0 text-[var(--kl-saffron-200)]" />
+                <span><span className="ltr">Speaking</span> {booking.speakingMode === 'center' ? 'حضوری در مؤسسه' : 'جلسه تصویری'}: {slot ? `${formatDateTime(slot.at)}${examiner ? ` با ${examiner.name}` : ''}` : 'زمان آن در رزرو شما آمده است.'}</span>
+              </div>
+            ) : null}
           </div>
         </StaggerItem>
 
-        <StaggerItem>
-          <StepHeading n={1} title="صدای هدفون را بررسی کنید" done={heard} />
-          <SoundCheck heard={heard} onHeard={() => setHeard(true)} />
-        </StaggerItem>
+        {has('listening') ? (
+          <StaggerItem>
+            <StepHeading n={1} title="صدای هدفون را بررسی کنید" done={heard} />
+            <SoundCheck heard={heard} onHeard={() => setHeard(true)} />
+          </StaggerItem>
+        ) : null}
 
         <StaggerItem>
-          <StepHeading n={2} title="قواعد آزمون را مرور کنید" done={ready} />
+          <StepHeading n={has('listening') ? 2 : 1} title="قواعد آزمون را مرور کنید" done={ready} />
           <Card className="gap-0 p-0">
             <ol className="grid gap-3 p-4 sm:p-5">
               {rules.map((rule, index) => (
@@ -244,7 +257,7 @@ function ExamIntro({ exam, booking, test, student }: { exam: MockExam; booking: 
           </Checkbox>
           <div className="flex gap-2">
             <Button variant="tertiary" className="shrink-0" onPress={() => navigate('/')}>بعداً</Button>
-            <Button className="flex-1 sm:flex-none" isDisabled={!ready} onPress={exam.start}>شروع Listening<ArrowLeft /></Button>
+            <Button className="flex-1 sm:flex-none" isDisabled={!ready} onPress={exam.start}>شروع {SECTION_LABEL[exam.sections[0]]}<ArrowLeft /></Button>
           </div>
         </div>
         {!ready ? <p className="mt-2 text-[12px] text-muted sm:hidden">برای فعال شدن دکمه شروع، تیک بالا را بزنید.</p> : null}
@@ -362,6 +375,8 @@ function ExamStage({ exam, booking, test, student }: { exam: MockExam; booking: 
   }, [running]);
 
   const sectionQuestions = section === 'writing' ? [] : exam.questions[section];
+  // The last section hands in the whole package; the others hand in one section.
+  const isLast = exam.sections.indexOf(section) === exam.sections.length - 1;
   const answered = sectionQuestions.filter((q) => state.answers[q.id]?.trim()).length;
   const flagged = sectionQuestions.filter((q) => state.flags.includes(q.id)).length;
   const unanswered = sectionQuestions.filter((q) => !state.answers[q.id]?.trim());
@@ -387,7 +402,7 @@ function ExamStage({ exam, booking, test, student }: { exam: MockExam; booking: 
             <div className="min-w-0 leading-tight">
               <div className="ltr w-fit truncate text-sm font-bold">{SECTION_LABEL[section]}</div>
               <div className="truncate text-xs text-muted">
-                <span className="sm:hidden">بخش {faNumber(SECTIONS.indexOf(section) + 1)} از {faNumber(SECTIONS.length)}</span>
+                <span className="sm:hidden">{exam.sections.length > 1 ? `بخش ${faNumber(exam.sections.indexOf(section) + 1)} از ${faNumber(exam.sections.length)}` : 'آزمون تک‌مهارت'}</span>
                 <span className="hidden sm:inline">{student.name} · <bdi className="tabular">{booking.code}</bdi></span>
               </div>
             </div>
@@ -403,9 +418,9 @@ function ExamStage({ exam, booking, test, student }: { exam: MockExam; booking: 
             <ConnectionBadge state={exam.connection} />
             <ExamMenu exam={exam} section={section} transcript={transcript} onTranscript={setTranscript} onGuide={() => setDialog('guide')} />
             {!state.between ? (
-              <Button size="sm" variant={section === 'writing' ? 'primary' : 'secondary'} aria-label={section === 'writing' ? 'ثبت نهایی آزمون' : `تحویل ${SECTION_LABEL[section]}`} onPress={() => setDialog('end')}>
-                <span className="sm:hidden">{section === 'writing' ? 'ثبت نهایی' : 'تحویل بخش'}</span>
-                <span className="hidden sm:inline">{section === 'writing' ? 'ثبت نهایی آزمون' : <>تحویل <span className="ltr">{SECTION_LABEL[section]}</span></>}</span>
+              <Button size="sm" variant={isLast ? 'primary' : 'secondary'} aria-label={isLast ? 'ثبت نهایی آزمون' : `تحویل ${SECTION_LABEL[section]}`} onPress={() => setDialog('end')}>
+                <span className="sm:hidden">{isLast ? 'ثبت نهایی' : 'تحویل بخش'}</span>
+                <span className="hidden sm:inline">{isLast ? 'ثبت نهایی آزمون' : <>تحویل <span className="ltr">{SECTION_LABEL[section]}</span></>}</span>
               </Button>
             ) : null}
           </div>
@@ -503,13 +518,13 @@ function ExamStage({ exam, booking, test, student }: { exam: MockExam; booking: 
       <ConfirmDialog
         isOpen={dialog === 'end'}
         onOpenChange={(open) => !open && setDialog(null)}
-        tone={section === 'writing' ? 'accent' : 'warning'}
-        title={section === 'writing' ? 'آزمون کتبی را ثبت نهایی می‌کنید؟' : <>بخش <span className="ltr">{SECTION_LABEL[section]}</span> را تحویل می‌دهید؟</>}
-        description={section === 'writing'
-          ? 'پاسخ‌های Writing برای ممتحن فرستاده می‌شود و دیگر نمی‌توانید آن‌ها را تغییر دهید.'
+        tone={isLast ? 'accent' : 'warning'}
+        title={isLast ? 'آزمون را ثبت نهایی می‌کنید؟' : <>بخش <span className="ltr">{SECTION_LABEL[section]}</span> را تحویل می‌دهید؟</>}
+        description={isLast
+          ? (section === 'writing' ? 'پاسخ‌های Writing برای ممتحن فرستاده می‌شود و دیگر نمی‌توانید آن‌ها را تغییر دهید.' : 'پاسخ‌ها ثبت و تصحیح می‌شود و دیگر نمی‌توانید آن‌ها را تغییر دهید.')
           : 'بعد از تحویل نمی‌توانید به سؤال‌های این بخش برگردید. زمان باقی‌مانده هم به بخش بعد اضافه نمی‌شود.'}
-        confirmLabel={section === 'writing' ? 'ثبت نهایی و ارسال' : `تحویل و رفتن به ${SECTION_LABEL[SECTIONS[SECTIONS.indexOf(section) + 1]]}`}
-        cancelLabel={section === 'writing' ? 'ادامه نوشتن' : 'برگشت به سؤال‌ها'}
+        confirmLabel={isLast ? 'ثبت نهایی و ارسال' : `تحویل و رفتن به ${SECTION_LABEL[exam.sections[exam.sections.indexOf(section) + 1]]}`}
+        cancelLabel={section === 'writing' ? 'ادامه نوشتن' : isLast ? 'برگشت به سؤال‌ها' : 'برگشت به سؤال‌ها'}
         onConfirm={() => { setDialog(null); exam.nextSection(); }}
       >
         <dl className="grid grid-cols-3 gap-2 rounded-xl bg-surface-secondary p-3 text-center">
@@ -602,10 +617,10 @@ function ConnectionBadge({ state }: { state: MockExam['connection'] }) {
 
 function SectionSteps({ exam, words }: { exam: MockExam; words: { t1: number; t2: number } }) {
   const state = exam.exam!;
-  const current = SECTIONS.indexOf(state.section);
+  const current = exam.sections.indexOf(state.section);
   return (
     <ol aria-label="بخش‌های آزمون" className="flex gap-2 px-3 pb-2.5 sm:gap-4 sm:px-5 short:hidden">
-      {SECTIONS.map((s, i) => {
+      {exam.sections.map((s, i) => {
         const done = i < current;
         const active = i === current;
         let ratio = done ? 1 : 0;
@@ -648,8 +663,8 @@ const NEXT_INTRO: Record<ExamSection, string> = {
 function BetweenSections({ exam, test }: { exam: MockExam; test: MockTest }) {
   const state = exam.exam!;
   const section = state.section;
-  const index = SECTIONS.indexOf(section);
-  const prev = SECTIONS[index - 1];
+  const index = exam.sections.indexOf(section);
+  const prev = exam.sections[index - 1];
   const prevQs = prev && prev !== 'writing' ? exam.questions[prev] : [];
   const prevAnswered = prevQs.filter((q) => state.answers[q.id]?.trim()).length;
   const NextIcon = SECTION_ICON[section];
@@ -668,7 +683,7 @@ function BetweenSections({ exam, test }: { exam: MockExam; test: MockTest }) {
             <span className="grid size-14 place-items-center rounded-2xl bg-accent-soft text-accent short:hidden">
               <NextIcon className="size-7" />
             </span>
-            <div className="latin text-[11.5px] font-bold tracking-[0.16em] text-accent" dir="ltr">SECTION {index + 1} OF {SECTIONS.length}</div>
+            <div className="latin text-[11.5px] font-bold tracking-[0.16em] text-accent" dir="ltr">SECTION {index + 1} OF {exam.sections.length}</div>
             <h2 className="text-xl font-extrabold">بخش بعد: <span className="ltr">{SECTION_LABEL[section]}</span></h2>
             <p className="min-h-[3.5rem] max-w-sm text-sm leading-7 text-ink-2">{NEXT_INTRO[section]}</p>
             <dl className="mt-1 grid w-full grid-cols-2 gap-3 rounded-xl bg-surface-secondary p-4 text-start">
@@ -931,7 +946,11 @@ function ExamDone({ booking, test, summary }: { booking: MockBooking; test: Mock
   const writingExaminer = useApp((s) => s.teachers.find((t) => t.id === live.writingExaminerId));
   const { slot, examiner } = useSpeakingSlot(live);
   const attempt = live.attempt;
-  const meta = OUTCOME[attempt?.endReason ?? summary?.endReason ?? 'completed'];
+  const baseMeta = OUTCOME[attempt?.endReason ?? summary?.endReason ?? 'completed'];
+  const included = live.skills ?? ['listening', 'reading', 'writing', 'speaking'];
+  const graded = included.includes('writing') || included.includes('speaking');
+  // A package without Writing or Speaking is scored in full right now.
+  const meta = !graded && baseMeta.tone === 'success' ? { ...baseMeta, title: 'آزمون شما ثبت و تصحیح شد', copy: 'نمره همین حالا آماده است. پاسخ‌نامه را با پاسخ‌های درست مقایسه کنید تا ببینید کجا نمره از دست رفته است.' } : baseMeta;
   const answers = attempt?.answers ?? {};
   const listening = scoreSection(test, 'listening', answers);
   const reading = scoreSection(test, 'reading', answers);
@@ -942,22 +961,23 @@ function ExamDone({ booking, test, summary }: { booking: MockBooking; test: Mock
   const spent = summary?.spent ?? (attempt?.submittedAt ? (new Date(attempt.submittedAt).getTime() - new Date(attempt.startedAt).getTime()) / 1000 : 0);
   const spentMin = Math.max(1, Math.round(spent / 60));
   const [revealed, setRevealed] = useState(false);
-  const bandTiles = (
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                  <BandTile label="Listening" band={listening.band} sub={`${faNumber(listening.raw)} از ${faNumber(listening.total)} درست`} />
-                  <BandTile label="Reading" band={reading.band} sub={`${faNumber(reading.raw)} از ${faNumber(reading.total)} درست`} />
-                  <BandTile label="Writing" pending="نزد ممتحن" />
-                  <BandTile label="Speaking" pending={slot ? formatDateTime(slot.at) : 'بعد از Speaking'} />
-                </div>
-  );
+  const tileGrid = ['', 'grid-cols-1', 'grid-cols-2', 'grid-cols-2 sm:grid-cols-3', 'grid-cols-2 sm:grid-cols-4'][included.length];
+  const tiles = {
+    listening: <BandTile key="l" label="Listening" band={listening.band} sub={`${faNumber(listening.raw)} از ${faNumber(listening.total)} درست`} />,
+    reading: <BandTile key="r" label="Reading" band={reading.band} sub={`${faNumber(reading.raw)} از ${faNumber(reading.total)} درست`} />,
+    writing: <BandTile key="w" label="Writing" pending="نزد ممتحن" />,
+    speaking: <BandTile key="s" label="Speaking" pending={slot ? formatDateTime(slot.at) : 'بعد از Speaking'} />,
+  };
+  const bandTiles = <div className={cn('grid gap-3', tileGrid)}>{included.map((k) => tiles[k])}</div>;
   useEffect(() => { const t = setTimeout(() => setRevealed(true), 900); return () => clearTimeout(t); }, []);
 
-  const steps = [
-    { id: 'written', title: 'آزمون کتبی ثبت شد', detail: attempt?.submittedAt ? formatDateTime(attempt.submittedAt) : undefined, state: 'done' as const },
-    { id: 'writing', title: 'تصحیح رایتینگ', detail: live.writing ? 'نمره ثبت شد' : writingExaminer ? `به ${writingExaminer.name} سپرده شد` : 'در صف تصحیح', state: live.writing ? ('done' as const) : ('current' as const) },
-    { id: 'speaking', title: 'آزمون اسپیکینگ', detail: slot ? `${formatDateTime(slot.at)}${examiner ? ` · ${examiner.name}` : ''}` : 'زمان آن در رزرو شما تعیین می‌شود', meta: live.delivery === 'online' ? 'لینک جلسه آنلاین پیش از شروع پیامک می‌شود.' : 'در آموزشگاه؛ ۱۵ دقیقه زودتر حاضر باشید.', state: live.speaking ? ('done' as const) : ('muted' as const) },
-    { id: 'release', title: 'انتشار کارنامه کامل', detail: settings.autoRelease ? 'خودکار، پس از ثبت هر دو نمره' : 'پس از بازبینی آموزش؛ پیامک دریافت می‌کنید', state: 'muted' as const },
-  ];
+  type Step = { id: string; title: string; detail?: string; meta?: string; state: 'done' | 'current' | 'muted' };
+  const steps: Step[] = [{ id: 'written', title: 'پاسخ‌ها ثبت شد', detail: attempt?.submittedAt ? formatDateTime(attempt.submittedAt) : undefined, state: 'done' }];
+  if (included.includes('writing')) steps.push({ id: 'writing', title: 'تصحیح رایتینگ', detail: live.writing ? 'نمره ثبت شد' : writingExaminer ? `به ${writingExaminer.name} سپرده شد` : 'در صف تصحیح', state: live.writing ? 'done' : 'current' });
+  if (included.includes('speaking')) steps.push({ id: 'speaking', title: 'آزمون اسپیکینگ', detail: slot ? `${formatDateTime(slot.at)}${examiner ? ` · ${examiner.name}` : ''}` : 'زمان آن در رزرو شما تعیین می‌شود', meta: live.speakingMode === 'center' ? 'حضوری در مؤسسه؛ ۱۵ دقیقه زودتر حاضر باشید.' : 'لینک جلسه تصویری پیش از شروع پیامک می‌شود.', state: live.speaking ? 'done' : 'muted' });
+  steps.push(graded
+    ? { id: 'release', title: 'انتشار کارنامه کامل', detail: settings.autoRelease ? 'خودکار، پس از ثبت همه نمره‌ها' : 'پس از بازبینی دپارتمان؛ پیامک دریافت می‌کنید', state: 'muted' }
+    : { id: 'release', title: 'کارنامه آماده است', detail: 'نمره و پاسخ‌نامه همین حالا در دسترس است', state: 'done' });
 
   return (
     <Page width="narrow">
@@ -977,8 +997,8 @@ function ExamDone({ booking, test, summary }: { booking: MockBooking; test: Mock
             {/* The scoring placeholder is the same four tiles, so the reveal never changes the height. */}
             <DitherSwap swapKey={revealed ? 'bands' : 'scoring'} duration={1500} className="rounded-2xl" reserve={[bandTiles]}>
               {revealed ? bandTiles : (
-                <div className="grid grid-cols-2 gap-3 sm:grid-cols-4" aria-live="polite">
-                  {['Listening', 'Reading', 'Writing', 'Speaking'].map((label) => <BandTile key={label} label={label} pending="در حال نمره‌دهی…" />)}
+                <div className={cn('grid gap-3', tileGrid)} aria-live="polite">
+                  {included.map((k) => <BandTile key={k} label={SKILL_LABEL[k]} pending="در حال نمره‌دهی…" />)}
                 </div>
               )}
             </DitherSwap>
@@ -995,9 +1015,9 @@ function ExamDone({ booking, test, summary }: { booking: MockBooking; test: Mock
         <StaggerItem>
           <Section>
             <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-              <Fact label="Listening">{faNumber(answeredIn('listening'))} از {faNumber(listening.total)} پاسخ</Fact>
-              <Fact label="Reading">{faNumber(answeredIn('reading'))} از {faNumber(reading.total)} پاسخ</Fact>
-              <Fact label="Writing">{faNumber(words.t1)} + {faNumber(words.t2)} کلمه<span className="block text-xs font-normal text-muted">Task 1 + Task 2</span></Fact>
+              {included.includes('listening') ? <Fact label="Listening">{faNumber(answeredIn('listening'))} از {faNumber(listening.total)} پاسخ</Fact> : null}
+              {included.includes('reading') ? <Fact label="Reading">{faNumber(answeredIn('reading'))} از {faNumber(reading.total)} پاسخ</Fact> : null}
+              {included.includes('writing') ? <Fact label="Writing">{faNumber(words.t1)} + {faNumber(words.t2)} کلمه<span className="block text-xs font-normal text-muted">Task 1 + Task 2</span></Fact> : null}
               <Fact label="زمان صرف‌شده">{faNumber(spentMin)} دقیقه<span className="block text-xs font-normal text-muted">{faNumber(resumes)} بار بازگشت</span></Fact>
             </dl>
           </Section>

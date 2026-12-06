@@ -88,6 +88,12 @@ export function useMockExam(booking: MockBooking, test: MockTest) {
   const [summary, setSummary] = useState<ExamSummary | null>(null);
   const isOnline = () => navigator.onLine && !simulated.current;
 
+  // A single-skill or partial package runs only its written skills, in the usual order.
+  const skillKey = (booking.skills ?? []).join(',');
+  const sections = useMemo(() => SECTIONS.filter((x) => !skillKey || skillKey.split(',').includes(x)), [skillKey]);
+  const sectionsRef = useRef(sections);
+  sectionsRef.current = sections;
+
   const questions = useMemo(() => ({ listening: questionsOf(test, 'listening'), reading: questionsOf(test, 'reading') }), [test]);
 
   // ---------- finishing ----------
@@ -97,8 +103,8 @@ export function useMockExam(booking: MockBooking, test: MockTest) {
     setRunning(false);
     offlineSince.current = null;
     const answeredIn = (section: 'listening' | 'reading') => questions[section].filter((q) => e.answers[q.id]?.trim()).length;
-    const total = DURATION.listening + DURATION.reading + DURATION.writing;
-    const left = e.remaining.listening + e.remaining.reading + e.remaining.writing;
+    const total = sectionsRef.current.reduce((sum, x) => sum + DURATION[x], 0);
+    const left = sectionsRef.current.reduce((sum, x) => sum + e.remaining[x], 0);
     setSummary({ endReason: reason, answered: { listening: answeredIn('listening'), reading: answeredIn('reading') }, words: { t1: wordCount(e.writing.t1), t2: wordCount(e.writing.t2) }, resumesUsed: e.resumesUsed, spent: Math.max(0, total - left), log: e.log });
     submitAttempt(booking.id, { answers: e.answers, writing: e.writing, startedAt: new Date(e.startedAt).toISOString(), log: [...e.log, { type: reason ?? 'completed', at: new Date().toISOString() }], endReason: reason });
     commit(null);
@@ -108,11 +114,12 @@ export function useMockExam(booking: MockBooking, test: MockTest) {
   const nextSection = (reason: 'time' | 'early') => {
     const e = ref.current;
     if (!e) return;
-    const index = SECTIONS.indexOf(e.section);
+    const order = sectionsRef.current;
+    const index = order.indexOf(e.section);
     addLog(reason === 'time' ? `${e.section}_timeout` : `${e.section}_submitted`);
-    if (index === SECTIONS.length - 1) return finish(reason === 'time' ? 'timeout' : 'completed');
+    if (index === order.length - 1) return finish(reason === 'time' ? 'timeout' : 'completed');
     if (reason === 'time') toast.warning(`زمان ${SECTION_LABEL[e.section]} تمام شد`, { description: 'پاسخ‌های این بخش ثبت شد.' });
-    patch((x) => ({ ...x, section: SECTIONS[index + 1], between: true, part: 0 }));
+    patch((x) => ({ ...x, section: order[index + 1], between: true, part: 0 }));
   };
 
   // ---------- connection ----------
@@ -199,7 +206,7 @@ export function useMockExam(booking: MockBooking, test: MockTest) {
   const start = () => {
     startAttempt(booking.id);
     commit({
-      bookingId: booking.id, section: 'listening', between: false, remaining: DURATION, answers: {}, writing: { t1: '', t2: '' }, flags: [], part: 0, played: [],
+      bookingId: booking.id, section: sectionsRef.current[0], between: false, remaining: DURATION, answers: {}, writing: { t1: '', t2: '' }, flags: [], part: 0, played: [],
       log: [{ type: 'start', at: new Date().toISOString() }], owner: TAB, lastTick: Date.now(), resumesUsed: 0, startedAt: Date.now(),
     });
     channel.current?.postMessage({ type: 'claim', tab: TAB, bookingId: booking.id });
@@ -251,7 +258,7 @@ export function useMockExam(booking: MockBooking, test: MockTest) {
   const phase: Phase = finished ? 'done' : locked ? 'locked' : running ? 'running' : exam ? 'resume' : 'intro';
 
   return {
-    phase, exam, questions, connection, graceLeft, GRACE, DURATION, settings, simulatedOffline, lastSaved, summary,
+    phase, exam, questions, sections, connection, graceLeft, GRACE, DURATION, settings, simulatedOffline, lastSaved, summary,
     start, resume, openSection, nextSection: () => nextSection('early'), setAnswer, setWriting, toggleFlag, setPart, markPlayed, leave, setSimulatedOffline, fastForward, autoFill,
   };
 }

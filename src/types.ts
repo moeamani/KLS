@@ -222,6 +222,12 @@ export interface MockBooking {
   sessionId: string;
   module: MockModule;
   delivery: MockDelivery;
+  /** The exam package (src/data/examTypes.ts). Absent on older bookings: a full mock. */
+  kind?: import('@/data/examTypes').ExamKind;
+  /** Skills in this package. Absent: all four. */
+  skills?: import('@/data/examTypes').Skill[];
+  /** Where Speaking happens: an online video session or face to face at the center. */
+  speakingMode?: 'online' | 'center';
   slotId?: string;
   status: BookingStatus;
   heldUntil?: string;

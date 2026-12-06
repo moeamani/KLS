@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { courseById } from '@/data/catalog';
+import { examType, type ExamKind, type Skill } from '@/data/examTypes';
 import { createSeed, uid, type SeedData } from '@/data/seed';
 import { balanceOf, bookingStatus, bookingTakesSeat, classState, dueInstallments, enrollmentStatus, enrollmentTakesSeat } from '@/data/status';
 import { addDays, addMinutes, iso } from '@/lib/dates';
@@ -55,7 +56,7 @@ interface AppState extends SeedData {
   /** Instant online mock: a one-seat session that opens now, plus a held booking for it. */
   holdOnDemand: (studentId: string, module: MockModule) => Result;
   /** Prototype only: an instant mock that is already paid, so the exam can be tried at once. */
-  demoMock: (studentId: string, module: MockModule) => string;
+  demoMock: (studentId: string, module: MockModule, options?: DemoMockOptions) => string;
   chooseSlot: (bookingId: string, slotId: string) => void;
   cancelBooking: (bookingId: string, reason: string, by: string) => void;
   startAttempt: (bookingId: string) => void;
@@ -87,6 +88,16 @@ interface AppState extends SeedData {
   buyBook: (studentId: string, resourceId: string) => string;
   updateSettings: (patch: Partial<Settings>, by: string) => void;
   log: (actor: string, action: string, target?: string) => void;
+}
+
+export interface DemoMockOptions {
+  kind?: ExamKind;
+  skills?: Skill[];
+  speakingMode?: 'online' | 'center';
+  /** A scheduled session instead of «now». */
+  at?: string;
+  speakingAt?: string;
+  price?: number;
 }
 
 type ListKey = { [K in keyof SeedData]: SeedData[K] extends unknown[] ? K : never }[keyof SeedData];
@@ -380,11 +391,33 @@ export const useApp = create<AppState>()(
           set((st) => ({ mockSessions: [...st.mockSessions, session] }));
           return get().holdBooking(studentId, id, module, 'online');
         },
-        demoMock: (studentId, module) => {
+        demoMock: (studentId, module, options = {}) => {
+          const kind = options.kind ?? 'full_online';
+          const type = examType(kind);
+          const atCenter = type.atCenter;
           const result = get().holdOnDemand(studentId, module);
           if (!result.ok) return '';
           const booking = get().bookings.find((b) => b.id === result.id)!;
-          get().payInvoice(booking.invoiceId!, get().settings.mock.onDemandPrice, 'online');
+          const skills = options.skills ?? type.skills;
+          const price = options.price ?? type.price;
+          set((st) => ({
+            mockSessions: st.mockSessions.map((m) => {
+              if (m.id !== booking.sessionId) return m;
+              const slots = options.speakingAt ? [{ ...m.slots[0], at: options.speakingAt }, ...m.slots.slice(1)] : m.slots;
+              return { ...m, title: type.title, price, at: options.at ?? m.at, deliveries: [atCenter ? 'center' : 'online'], slots };
+            }),
+            bookings: st.bookings.map((b) => {
+              if (b.id !== booking.id) return b;
+              const session = st.mockSessions.find((m) => m.id === b.sessionId)!;
+              return {
+                ...b, kind, skills, delivery: atCenter ? 'center' : 'online',
+                speakingMode: options.speakingMode ?? (kind === 'hybrid' || atCenter ? 'center' : 'online'),
+                slotId: skills.includes('speaking') ? session.slots[0]?.id : undefined,
+              };
+            }),
+          }));
+          if (price > 0) get().payInvoice(booking.invoiceId!, get().invoices.find((i) => i.id === booking.invoiceId)?.total ?? price, 'online');
+          else set((st) => ({ bookings: st.bookings.map((b) => (b.id === booking.id ? { ...b, status: 'confirmed', heldUntil: undefined } : b)) }));
           return booking.id;
         },
         chooseSlot: (bookingId, slotId) =>
@@ -423,8 +456,16 @@ export const useApp = create<AppState>()(
           const load = (id: string) => s.bookings.filter((b) => b.writingExaminerId === id && !b.writing).length;
           const examiner = [...examiners].sort((a, b) => load(a.id) - load(b.id))[0];
           const ended = attempt.endReason === 'timeout' ? 'با پایان زمان، پاسخ‌ها خودکار ثبت شد' : attempt.endReason === 'connection' ? 'به دلیل قطع طولانی اتصال، با پاسخ‌های ثبت‌شده پایان یافت' : undefined;
-          up.bookings(bookingId, (b) => ({ ...b, status: 'awaiting_grading', attempt: { ...attempt, submittedAt: now() }, writingExaminerId: examiner?.id, events: [...b.events, event('آزمون کتبی ثبت شد', ended), event('رایتینگ به ممتحن سپرده شد', examiner?.name)] }));
-          if (examiner) notify(examiner.id, 'رایتینگ جدید در صف تصحیح', undefined, '/teacher/grading');
+          const booking = s.bookings.find((x) => x.id === bookingId);
+          const skills = booking?.skills ?? ['listening', 'reading', 'writing', 'speaking'];
+          // Listening/Reading-only packages are scored by the key at once and released.
+          if (!skills.includes('writing') && !skills.includes('speaking')) {
+            up.bookings(bookingId, (b) => ({ ...b, status: 'released', releasedAt: now(), attempt: { ...attempt, submittedAt: now() }, events: [...b.events, event('آزمون ثبت و خودکار تصحیح شد', ended), event('کارنامه منتشر شد')] }));
+            return;
+          }
+          const writes = skills.includes('writing');
+          up.bookings(bookingId, (b) => ({ ...b, status: 'awaiting_grading', attempt: { ...attempt, submittedAt: now() }, writingExaminerId: writes ? examiner?.id : undefined, events: [...b.events, event('آزمون ثبت شد', ended), ...(writes ? [event('رایتینگ به ممتحن سپرده شد', examiner?.name)] : [])] }));
+          if (examiner && writes) notify(examiner.id, 'رایتینگ جدید در صف تصحیح', undefined, '/teacher/grading');
         },
         markNoShow: (bookingId, by) => {
           up.bookings(bookingId, (b) => ({ ...b, status: 'no_show', events: [...b.events, event('غیبت در آزمون ثبت شد', undefined, nameOf(get(), by), 'danger')] }));
