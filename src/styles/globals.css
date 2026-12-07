@@ -279,3 +279,9 @@
   .modal__container, .alert-dialog__container { padding: 0.5rem; }
   .modal__dialog, .alert-dialog__dialog { max-height: calc(var(--visual-viewport-height, 100dvh) - 1rem); }
 }
+
+/* Landing marquee: two copies of the row slide by half their width, so the loop is seamless. */
+@keyframes kls-marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+.kls-marquee { animation: kls-marquee var(--marquee-duration, 40s) linear infinite; }
+.kls-marquee[data-reverse] { animation-direction: reverse; }
+@media (prefers-reduced-motion: reduce) { .kls-marquee { animation: none; } }
