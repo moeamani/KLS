@@ -2,7 +2,8 @@ import { useEffect, useRef } from 'react';
 import { clamp, pinProgress, range } from '@/lib/math';
 import { onFrame } from '@/lib/scroll';
 import { C, history } from './content';
-import { Eyebrow, Hex } from './ui';
+import type { ShapeKind } from './shapes';
+import { Eyebrow, Shape } from './ui';
 
 /**
  * Twenty-five years, as a reel. The section pins and the reel slides sideways
@@ -15,12 +16,13 @@ const SECTION_SVH = 360;
 /** Focus line, as a fraction of the viewport width (left of centre: the reel arrives from the left). */
 const FOCUS = 0.4;
 
-const FRAMES = [
-  { bg: C.navy, fg: C.saffron, mark: C.blue },
-  { bg: C.saffron, fg: C.navy, mark: C.saffronDeep },
-  { bg: C.lilac, fg: C.navy, mark: '#a9aee4' },
-  { bg: C.ink, fg: C.lilac, mark: C.navy },
-  { bg: C.blue, fg: C.white, mark: C.saffron },
+/** Each frame has its own colour field and its own pair of shapes, cropped by the frame's edge. */
+const FRAMES: { bg: string; fg: string; mark: string; big: ShapeKind; small: ShapeKind }[] = [
+  { bg: C.navy, fg: C.saffron, mark: C.blue, big: 'arch', small: 'circle' },
+  { bg: C.saffron, fg: C.navy, mark: C.saffronDeep, big: 'flower', small: 'star' },
+  { bg: C.lilac, fg: C.navy, mark: '#a9aee4', big: 'tile', small: 'clover' },
+  { bg: C.ink, fg: C.lilac, mark: C.navy, big: 'star', small: 'flower' },
+  { bg: C.blue, fg: C.white, mark: C.saffron, big: 'clover', small: 'tile' },
 ];
 
 export function Reel() {
@@ -77,7 +79,7 @@ export function Reel() {
         <div className="relative z-10 shrink-0 px-4 sm:px-6 md:flex md:w-[34vw] md:flex-col md:justify-center md:self-stretch md:ps-[5vw] md:pe-10 short:hidden" style={{ background: C.lilacSoft }}>
           {/* The reel slides in under this panel; a short fade softens its edge. */}
           <span aria-hidden className="pointer-events-none absolute inset-y-0 -left-20 hidden w-20 bg-linear-to-l from-[#eef0fb] to-transparent md:block" />
-          <Eyebrow>{history.eyebrow}</Eyebrow>
+          <Eyebrow mark="arch">{history.eyebrow}</Eyebrow>
           <h2 id="history-title" className="mt-3 text-[clamp(1.75rem,3.6vw,3rem)] leading-[1.22] font-black text-[#1e1f63]">
             {history.heading}
           </h2>
@@ -105,8 +107,8 @@ export function Reel() {
               >
                 <figure>
                   <div className="relative aspect-[3/4] overflow-hidden rounded-[28px] [container-type:inline-size] short:aspect-[4/3]" style={{ background: f.bg, color: f.fg }}>
-                    <Hex className="absolute -top-[18%] -left-[22%] w-[78%]" color={f.mark} />
-                    <Hex className="absolute top-[30%] -right-[16%] w-[34%] opacity-60" color={f.mark} />
+                    <Shape kind={f.big} className="absolute -top-[14%] -left-[22%] w-[78%]" color={f.mark} />
+                    <Shape kind={f.small} className="absolute top-[30%] -right-[14%] w-[34%] opacity-60" color={f.mark} />
                     <div
                       ref={(el) => {
                         if (el) driftRefs.current[i] = el;

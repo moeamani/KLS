@@ -25,7 +25,7 @@ export const MENU: { label: string; columns: { title: string; links: MenuLink[] 
   {
     label: 'زبان انگلیسی عمومی',
     columns: [
-      { title: 'خدمات آموزشی', links: [{ label: 'سیستم آموزشی', to: '#system' }, { label: 'مسیر یادگیری A1 تا C1', to: '#path' }, { label: 'تقویم آموزشی', to: '#calendar' }] },
+      { title: 'خدمات آموزشی', links: [{ label: 'سیستم آموزشی', to: '#system' }, { label: 'مسیر یادگیری A1 تا C2', to: '#path' }, { label: 'تقویم آموزشی', to: '#calendar' }] },
       { title: 'دوره‌های گروهی', links: [{ label: 'کودکان (۷ تا ۱۱ سال)', to: '#ages:kids' }, { label: 'نوجوانان (۱۲ تا ۱۸ سال)', to: '#ages:teens' }, { label: 'بزرگسالان (۲۰ سال به بالا)', to: '#ages:adults' }] },
       { title: 'خصوصی و کارگاه', links: [{ label: 'دوره‌های خصوصی', to: '#private' }, { label: 'کارگاه‌های تخصصی', to: '#workshops' }, { label: 'کارگاه‌های تکمیلی و رایگان', to: '#workshops' }] },
     ],
@@ -61,15 +61,13 @@ export interface Side {
   word: string;
   /** Short name in the side index. */
   short: string;
-  /** Outlined Latin word behind the scene. */
-  ghost: string;
   meta: string;
   text: string;
   cta: string;
   to: string;
   bg: string;
   ink: string;
-  /** Fill of the hexagon window the next side bursts out of. */
+  /** Fill of the side's window (its shape is in scenes.WINDOW); the next side bursts out of it. */
   window: string;
 }
 
@@ -85,32 +83,32 @@ export const hero = {
 
 export const SIDES: Side[] = [
   {
-    id: 'kids', word: 'کودکان', short: 'کودکان', ghost: 'KIDS', meta: '۷ تا ۱۱ سال · دو روز در هفته',
+    id: 'kids', word: 'کودکان', short: 'کودکان', meta: '۷ تا ۱۱ سال · دو روز در هفته',
     text: 'بازی، قصه و آواز؛ کلاس‌هایی که کودک در آن با اعتمادبه‌نفس انگلیسی حرف می‌زند.',
     cta: 'دوره کودکان', to: '#ages:kids', bg: C.saffron, ink: C.navy, window: C.cream,
   },
   {
-    id: 'teens', word: 'نوجوانان', short: 'نوجوانان', ghost: 'TEENS', meta: '۱۲ تا ۱۸ سال · مبتدی تا پیشرفته',
+    id: 'teens', word: 'نوجوانان', short: 'نوجوانان', meta: '۱۲ تا ۱۸ سال · مبتدی تا پیشرفته',
     text: 'بازی‌سازی، تمرین هدفمند و کتاب‌های کمبریج؛ یادگیری‌ای که جذاب و ماندگار است.',
     cta: 'دوره نوجوانان', to: '#ages:teens', bg: C.lilac, ink: C.navy, window: C.blue,
   },
   {
-    id: 'adults', word: 'بزرگسالان', short: 'بزرگسالان', ghost: 'ADULTS', meta: '۲۰ سال به بالا · ۸ صبح تا ۸ شب',
+    id: 'adults', word: 'بزرگسالان', short: 'بزرگسالان', meta: '۲۰ سال به بالا · ۸ صبح تا ۸ شب',
     text: 'مکالمه‌محور، در سه مدل ترمیک، فشرده و فوق‌فشرده، با کتاب‌های انتشارات آکسفورد.',
     cta: 'دوره بزرگسالان', to: '#ages:adults', bg: C.blue, ink: C.white, window: C.navy,
   },
   {
-    id: 'private', word: 'کلاس خصوصی', short: 'خصوصی', ghost: 'PRIVATE', meta: '۱ تا ۴ نفر · آنلاین یا حضوری',
+    id: 'private', word: 'کلاس خصوصی', short: 'خصوصی', meta: '۱ تا ۴ نفر · آنلاین یا حضوری',
     text: 'گروه‌های کوچک، با برنامه دقیق جلسات، آزمون کتبی و مصاحبه شفاهی پایان دوره.',
     cta: 'دوره‌های خصوصی', to: '#private', bg: C.cream, ink: C.navy, window: C.saffron,
   },
   {
-    id: 'ielts', word: 'آیلتس', short: 'آیلتس', ghost: 'IELTS', meta: 'کلاس آمادگی · کارگاه · آزمون ماک',
+    id: 'ielts', word: 'آیلتس', short: 'آیلتس', meta: 'کلاس آمادگی · کارگاه · آزمون ماک',
     text: 'برای مهاجرت یا ادامه تحصیل؛ آموزش، تمرین و آزمون آزمایشی با کارنامه تفکیکی.',
     cta: 'آزمون ماک آیلتس', to: '/exam', bg: C.ink, ink: C.white, window: C.blue,
   },
   {
-    id: 'ttc', word: 'مدرسان آینده', short: 'تربیت مدرس', ghost: 'TEACHERS', meta: 'تربیت مدرس · ۴۰ تا ۵۰ ساعت',
+    id: 'ttc', word: 'مدرسان آینده', short: 'تربیت مدرس', meta: 'تربیت مدرس · ۴۰ تا ۵۰ ساعت',
     text: 'دوره تربیت مدرس متدمحور؛ برای قبول‌شدگان، مدرک قابل استعلام از وزارت علوم.',
     cta: 'دوره تربیت مدرس', to: '#special', bg: C.saffronDeep, ink: C.navy, window: C.cream,
   },
@@ -135,7 +133,7 @@ export const system = {
     { value: '۷', label: 'ترم آموزشی در سال' },
     { value: '۳', label: 'رده سنی، با کلاس‌های جدا' },
     { value: '۱۷', label: 'حداکثر نفرات هر کلاس' },
-    { value: 'A1→C1', label: 'از پایه تا پیشرفته', latin: true },
+    { value: 'A1→C2', label: 'همه سطوح CEFR', latin: true },
   ],
 };
 
@@ -143,7 +141,7 @@ export const system = {
 
 export const path = {
   eyebrow: 'مسیر یادگیری',
-  heading: 'از اولین جمله تا C1، قدم‌به‌قدم.',
+  heading: 'از اولین جمله تا C2، قدم‌به‌قدم.',
   readout: 'سطح',
   note: 'سطح‌بندی بر اساس چارچوب اروپایی CEFR؛ نقطه شروع را آزمون تعیین سطح رایگان مشخص می‌کند.',
   levels: [
@@ -152,6 +150,7 @@ export const path = {
     { code: 'B1', name: 'متوسط', body: 'در سفر از پس بیشتر موقعیت‌ها برمی‌آیید و نظرتان را با دلیل توضیح می‌دهید.' },
     { code: 'B2', name: 'فوق‌متوسط', body: 'روان و راحت گفت‌وگو می‌کنید و متن‌های تخصصی رشته خودتان را می‌فهمید.' },
     { code: 'C1', name: 'پیشرفته', body: 'زبان را در تحصیل و کار دقیق به کار می‌برید؛ آماده آیلتس یا دوره تربیت مدرس.' },
+    { code: 'C2', name: 'تسلط کامل', body: 'بالاترین سطح CEFR: تقریباً هر چه را می‌شنوید و می‌خوانید بی‌زحمت می‌فهمید و ظرافت‌های معنا را دقیق بیان می‌کنید.' },
   ],
 };
 

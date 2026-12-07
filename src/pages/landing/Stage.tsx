@@ -4,16 +4,19 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { easeOutCubic, lerp, pinProgress, range, smoothstep, Spring, stretch } from '@/lib/math';
 import { isReduced, onFrame, scrollToY, scrollVelocity } from '@/lib/scroll';
 import { C, hero, SIDES, type Side } from './content';
-import { HexWindow, SCENES, sceneLine, type Piece } from './scenes';
+import { SCENES, sceneLine, Window, WINDOW, type Piece } from './scenes';
+import { SHAPES, shapeClip } from './shapes';
 import { Mixed, pill } from './ui';
 
 /**
  * The hero. Six sides of the school, each a full-screen slide in its own KLS
- * colour, stacked and pinned. One scroll range runs them:
+ * colour and its own window shape (a flower for kids, a tile for teens, a
+ * Persian arch for adults, a round table, an eight-pointed star for IELTS and
+ * a quatrefoil for teacher training), stacked and pinned. One scroll range runs them:
  *
  *   0.00 – 0.90  the sides in turn. Each one holds; then the next bursts out of
- *                the current side's hexagon window as a growing hexagon of its
- *                own colour, while the old window zooms past the camera and its
+ *                the middle of the current window, growing in its own shape and
+ *                colour, while the old window zooms past the camera and its
  *                pieces fly outwards. The new side's pieces spring up into place.
  *   0.90 – 1.00  the stage lifts away as a card onto the cream page below.
  *
@@ -35,15 +38,6 @@ const trans = (u: number, k: number) => smoothstep(range(u, k + 0.35, k + 0.85))
 
 const PIECES: Piece[][] = SIDES.map((s) => SCENES[s.id]());
 
-function hexClip(cx: number, cy: number, r: number) {
-  const pts: string[] = [];
-  for (let i = 0; i < 6; i++) {
-    const a = ((-90 + 60 * i) * Math.PI) / 180;
-    pts.push(`${(cx + r * Math.cos(a)).toFixed(1)}px ${(cy + r * Math.sin(a)).toFixed(1)}px`);
-  }
-  return `polygon(${pts.join(',')})`;
-}
-
 interface Rig {
   el: HTMLElement;
   anchor: HTMLElement;
@@ -51,13 +45,11 @@ interface Rig {
   text: HTMLElement;
   pill: HTMLElement;
   word: HTMLElement;
-  ghost: HTMLElement;
   pieces: { el: HTMLElement; spec: Piece; x: Spring; y: Spring; s: Spring; phase: number }[];
   sWin: Spring;
   sText: Spring;
   sPill: Spring;
   sWord: Spring;
-  sGhost: Spring;
   shown: boolean;
 }
 
@@ -109,7 +101,6 @@ export function Stage({ onFollow }: { onFollow: (to: string) => void }) {
       text: el.querySelector<HTMLElement>('[data-text]')!,
       pill: el.querySelector<HTMLElement>('[data-pill]')!,
       word: el.querySelector<HTMLElement>('[data-word]')!,
-      ghost: el.querySelector<HTMLElement>('[data-ghost]')!,
       // Every spring starts in the "not yet arrived" state, so the first side springs in on load.
       pieces: [...el.querySelectorAll<HTMLElement>('[data-piece]')].map((pe, i) => {
         const spec = PIECES[k][i];
@@ -124,7 +115,6 @@ export function Stage({ onFollow }: { onFollow: (to: string) => void }) {
       sText: new Spring(60, 120, 16),
       sPill: new Spring(0.15, 240, 10),
       sWord: new Spring(1.15, 210, 13),
-      sGhost: new Spring(200, 90, 15),
       shown: k === 0,
     }));
 
@@ -144,7 +134,6 @@ export function Stage({ onFollow }: { onFollow: (to: string) => void }) {
       const { p, rect, vh } = pinProgress(root);
       if (rect.bottom < 0 || rect.top > vh) return;
       const reduced = isReduced();
-      const vw = window.innerWidth;
       const t = time / 1000;
 
       const u = toU(p);
@@ -187,9 +176,10 @@ export function Stage({ onFollow }: { onFollow: (to: string) => void }) {
           else {
             const w = slideRect.width;
             const h = slideRect.height;
-            // Circumradius that still covers the farthest corner with the hexagon's flat sides.
-            const R = Math.hypot(Math.max(cx, w - cx), Math.max(cy, h - cy)) / 0.866 + 12;
-            r.el.style.clipPath = hexClip(cx, cy, enter * enter * R);
+            // Grow until the shape's nearest edge is past the farthest corner of the screen.
+            const shape = WINDOW[SIDES[k].id];
+            const R = Math.hypot(Math.max(cx, w - cx), Math.max(cy, h - cy)) / SHAPES[shape].inset + 12;
+            r.el.style.clipPath = shapeClip(shape, cx, cy, enter * enter * R);
           }
         }
 
@@ -206,9 +196,6 @@ export function Stage({ onFollow }: { onFollow: (to: string) => void }) {
         const wy = step(r.sWord, (1 - enter) * 1.15);
         const [wsx, wsy] = reduced ? [1, 1] : stretch(r.sWord.velocity, 0.055, 0.32);
         r.word.style.transform = `translate3d(0, ${(wy * 100).toFixed(2)}%, 0) scale(${wsx.toFixed(4)}, ${wsy.toFixed(4)})`;
-
-        const gx = step(r.sGhost, (1 - enter) * 0.2 * vw - leave * 0.12 * vw);
-        r.ghost.style.transform = `translate3d(${gx.toFixed(1)}px, 0, 0)`;
 
         for (const pc of r.pieces) {
           const { spec } = pc;
@@ -328,17 +315,6 @@ function Slide({ side, k, active, onFollow }: { side: Side; k: number; active: b
       className="absolute inset-0 overflow-hidden"
       style={{ background: side.bg, color: side.ink, visibility: k === 0 ? 'visible' : 'hidden', clipPath: k === 0 ? undefined : 'polygon(0 0, 0 0, 0 0)' }}
     >
-      {/* Outlined Latin word, far behind everything. */}
-      <div
-        data-ghost
-        aria-hidden
-        dir="ltr"
-        className="latin pointer-events-none absolute bottom-[-0.14em] left-0 text-[min(30vw,30svh)] leading-none font-bold whitespace-nowrap opacity-10 select-none will-change-transform md:text-[min(22vw,40svh)] md:opacity-[0.17]"
-        style={{ color: 'transparent', WebkitTextStroke: `2px ${side.ink}` }}
-      >
-        {side.ghost}
-      </div>
-
       <div className="relative mx-auto grid h-full max-w-[1320px] 2xl:max-w-[1560px] grid-rows-[auto_minmax(0,1fr)] gap-3 px-4 pt-[92px] pb-[78px] sm:px-6 md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] md:grid-rows-1 md:items-center md:gap-10 md:pt-24 md:pb-28 lg:px-8 short:grid-rows-1 short:pt-[72px] short:pb-[60px]">
         <div data-text className="min-w-0 will-change-transform">
           <p className="text-[12.5px] font-extrabold opacity-75 sm:text-[14px]">
@@ -367,7 +343,7 @@ function Slide({ side, k, active, onFollow }: { side: Side; k: number; active: b
         <div className="relative min-h-0 self-stretch [container-type:size] short:hidden">
           <div data-anchor className="absolute top-1/2 left-1/2 size-[100cqmin] -translate-x-1/2 -translate-y-1/2">
             <div data-win className="absolute inset-0 will-change-transform">
-              <HexWindow id={side.id} fill={side.window} line={line} />
+              <Window id={side.id} fill={side.window} line={line} />
             </div>
             <div className="absolute inset-0 [container-type:size]">
               {PIECES[k].map((pc, i) => (

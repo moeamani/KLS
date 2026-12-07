@@ -1,7 +1,7 @@
 import { ArrowDownToLine, ArrowLeft, Bars, ChevronDown, CircleCheck, CircleCheckFill, Handset, LogoTelegram, MapPin, Person, Picture, Xmark } from '@gravity-ui/icons';
 import { cn } from '@heroui/react';
 import { motion } from 'motion/react';
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import { DitherSwap } from '@/components/DitherSwap';
 import { LogoMark } from '@/components/Logo';
@@ -11,18 +11,19 @@ import { useReveals } from '@/hooks/useReveals';
 import { clamp, range } from '@/lib/math';
 import { isReduced, onFrame, pauseScroll, scrollToId, scrollToY, startScroll } from '@/lib/scroll';
 import {
-  AGES, C, calendar, contact, DOWNLOADS, GALLERY, ielts, INSTAGRAM, MENU, PHONES, programs, system, TELEGRAM, WEEK, WHY, type Age,
+  AGES, C, calendar, contact, DOWNLOADS, GALLERY, ielts, INSTAGRAM, MENU, path, PHONES, programs, system, TELEGRAM, WEEK, WHY, type Age,
 } from './landing/content';
 import { Marquee } from './landing/Marquee';
 import { Path } from './landing/Path';
 import { Reel } from './landing/Reel';
 import { Stage } from './landing/Stage';
-import { Container, Display, Eyebrow, Hex, Mixed, pill } from './landing/ui';
+import { CYCLE, type ShapeKind } from './landing/shapes';
+import { Container, Display, Eyebrow, Mixed, pill, Shape } from './landing/ui';
 
 // The KLS School homepage, from the initial proposal («پروپوزال اولیه»): one page for the whole
 // institute. Three scroll moments carry it — the hero's six sides bursting out of each other's
-// hexagon window, the route from A1 to C1 drawing itself, and the school's history as a reel —
-// with quiet, revealed sections between them. One rAF loop (lib/scroll) drives all of it.
+// windows, each in its own shape; the route from A1 to C2 drawing itself; and the school's history
+// as a reel — with quiet, revealed sections between them. One rAF loop (lib/scroll) drives all of it.
 
 /* ------------------------------------------------------------- following links */
 
@@ -71,10 +72,10 @@ function MegaMenu({ onFollow }: { onFollow: (to: string) => void }) {
           {/* The panel scrolls inside itself, so it never runs off a short screen. */}
           <div className="invisible absolute start-0 top-full z-40 translate-y-1 pt-3 opacity-0 transition-[opacity,visibility,translate] duration-200 group-focus-within:visible group-focus-within:translate-y-0 group-focus-within:opacity-100 group-hover:visible group-hover:translate-y-0 group-hover:opacity-100">
             <div data-lenis-prevent className="flex max-h-[calc(100dvh-6rem)] gap-8 overflow-y-auto rounded-[28px] bg-white p-6 shadow-[0_30px_70px_-20px_rgb(18_19_58/0.35)] ring-1 ring-[#1e1f63]/10">
-              {item.columns.map((col) => (
+              {item.columns.map((col, ci) => (
                 <div key={col.title} className="w-48">
                   <div className="mb-2 flex items-center gap-1.5 text-[12.5px] font-extrabold text-[#9c5a00]">
-                    <Hex className="h-2.5 w-2" color={C.saffronDeep} />
+                    <Shape kind={CYCLE[ci % CYCLE.length]} className="size-2.5" color={C.saffronDeep} />
                     {col.title}
                   </div>
                   <ul className="grid gap-0.5">
@@ -202,6 +203,12 @@ function Statement() {
 
 /* --------------------------------------------------------------- age groups */
 
+/** Badges of the twenty reasons: four shapes that leave room for a number, in turn. */
+const WHY_SHAPES: ShapeKind[] = ['flower', 'tile', 'circle', 'clover'];
+
+/** Same shapes as the hero's windows for these three sides. */
+const AGE_SHAPE: Record<Age, ShapeKind> = { kids: 'flower', teens: 'tile', adults: 'arch' };
+
 function AgeGroups({ onFollow }: { onFollow: (to: string) => void }) {
   const [age, setAge] = useAge();
   const keys = Object.keys(AGES) as Age[];
@@ -210,7 +217,7 @@ function AgeGroups({ onFollow }: { onFollow: (to: string) => void }) {
     const dark = x.fg === C.white;
     return (
       <div className="relative grid gap-8 overflow-hidden p-6 sm:p-10 lg:grid-cols-[1fr_1.1fr] lg:gap-14" style={{ background: x.bg, color: x.fg }}>
-        <Hex className="pointer-events-none absolute -bottom-24 -left-16 w-64 opacity-25 sm:w-80" color={dark ? C.navy : C.white} />
+        <Shape kind={AGE_SHAPE[k]} className="pointer-events-none absolute -bottom-20 -left-16 w-64 opacity-25 sm:w-80" color={dark ? C.navy : C.white} />
         <div className="relative">
           <div className="text-[14px] font-extrabold opacity-75">{x.range}</div>
           <h3 className="mt-1 text-[clamp(2.6rem,6vw,4.25rem)] leading-[1.1] font-black">{x.label}</h3>
@@ -263,6 +270,21 @@ function Wordmark() {
       <span ref={ref} className="inline-block pt-[0.08em] leading-[1.15] font-black whitespace-nowrap text-[#f2b54a]">
         {contact.wordmark}
       </span>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------- tapes */
+
+/**
+ * Tapes laid across the seam between two sections. The wrapper has no height, so
+ * the sections keep their own spacing; the tapes sit centred on the seam and above
+ * both sections, so neither section's background can cover them.
+ */
+function Seam({ children }: { children: ReactNode }) {
+  return (
+    <div aria-hidden className="relative z-30 h-0">
+      <div className="absolute inset-x-0 top-0 grid -translate-y-1/2 *:[grid-area:1/1]">{children}</div>
     </div>
   );
 }
@@ -326,7 +348,7 @@ export function LandingPage() {
         {/* the system, in one sentence */}
         <section id="system" className="relative py-24 sm:py-36">
           <Container>
-            <div data-reveal><Eyebrow>{system.eyebrow}</Eyebrow></div>
+            <div data-reveal><Eyebrow mark="circle">{system.eyebrow}</Eyebrow></div>
             <div className="mt-6 max-w-[62rem]">
               <Statement />
             </div>
@@ -355,7 +377,7 @@ export function LandingPage() {
         <section id="ages" className="py-24 sm:py-32">
           <Container>
             <div data-reveal>
-              <Eyebrow>دوره زبان انگلیسی گروهی</Eyebrow>
+              <Eyebrow mark="flower">دوره زبان انگلیسی گروهی</Eyebrow>
               <Display>کلاسی که برای سن شما ساخته شده.</Display>
               <p className="mt-4 max-w-2xl text-[16px] leading-8 text-[#4b4d7d]">کلاس‌ها بر اساس رده سنی جدا شده‌اند تا ارتباط مدرس و زبان‌آموز یکدست‌تر باشد.</p>
             </div>
@@ -365,16 +387,20 @@ export function LandingPage() {
           </Container>
         </section>
 
-        <Marquee reverse duration={38} dot={C.blue} className="-mx-[3%] rotate-[1.4deg] bg-[#f2b54a] py-3.5 text-[18px] font-black text-[#1e1f63] sm:py-4 sm:text-[24px]"
-          items={['Listening', 'شنیدن', 'Reading', 'خواندن', 'Writing', 'نوشتن', 'Speaking', 'صحبت کردن', 'Grammar', 'Vocabulary', 'کلاس بحث آزاد']} />
+        {/* Two tapes crossed over the seam between the age groups and IELTS. */}
+        <Seam>
+          <Marquee duration={46} dot={C.blue} className="-mx-[4%] rotate-[3.4deg] bg-[#bec2ec] py-2.5 text-[15px] font-black text-[#1e1f63] sm:py-3 sm:text-[19px]"
+            items={path.levels.map((l) => <><span className="latin">{l.code}</span> {l.name}</>)} />
+          <Marquee reverse duration={38} dot={C.blue} className="-mx-[4%] -rotate-[2deg] bg-[#f2b54a] py-3.5 text-[18px] font-black text-[#1e1f63] shadow-[0_14px_30px_-14px_rgb(18_19_58/0.45)] sm:py-4 sm:text-[24px]"
+            items={['Listening', 'شنیدن', 'Reading', 'خواندن', 'Writing', 'نوشتن', 'Speaking', 'صحبت کردن', 'Grammar', 'Vocabulary', 'کلاس بحث آزاد']} />
+        </Seam>
 
         {/* IELTS department */}
         <section id="ielts" className="relative overflow-hidden py-24 text-white sm:py-32" style={{ background: C.ink }}>
-          <div aria-hidden dir="ltr" className="latin pointer-events-none absolute -top-[0.12em] right-0 text-[min(32vw,22rem)] leading-none font-bold text-transparent select-none" style={{ WebkitTextStroke: '2px rgb(255 255 255 / 0.1)' }}>IELTS</div>
           <Container className="relative">
             <div className="flex flex-wrap items-end justify-between gap-8" data-reveal>
               <div className="max-w-3xl">
-                <Eyebrow light>{ielts.eyebrow}</Eyebrow>
+                <Eyebrow light mark="star">{ielts.eyebrow}</Eyebrow>
                 <Display light>
                   از کلاس آمادگی تا <span className="text-[#f2b54a]">آزمون آزمایشی</span>
                 </Display>
@@ -410,7 +436,7 @@ export function LandingPage() {
         <section className="py-24 sm:py-32">
           <Container>
             <div data-reveal>
-              <Eyebrow>{programs.eyebrow}</Eyebrow>
+              <Eyebrow mark="tile">{programs.eyebrow}</Eyebrow>
               <Display>{programs.heading}</Display>
             </div>
             <div className="mt-10 grid gap-4 lg:grid-cols-2">
@@ -431,7 +457,7 @@ export function LandingPage() {
                 <ul className="mt-4 border-t border-[#1e1f63]/10">
                   {programs.workshops.items.map(([t, d]) => (
                     <li key={t} className="flex gap-3 border-b border-[#1e1f63]/10 py-4 last:border-0">
-                      <Hex className="mt-1.5 h-3.5 w-3 shrink-0" color={C.saffronDeep} />
+                      <Shape kind="flower" className="mt-1.5 size-3.5 shrink-0" color={C.saffronDeep} />
                       <span>
                         <span className="block text-[16px] font-black">{t}</span>
                         <span className="block text-[14.5px] leading-7 text-[#4b4d7d]">{d}</span>
@@ -470,12 +496,16 @@ export function LandingPage() {
           </Container>
         </section>
 
+        <Seam>
+          <Marquee duration={44} dot={C.saffron} className="-mx-[4%] rotate-[1.5deg] bg-[#12133a] py-3 text-[17px] font-black text-[#fff6e5] shadow-[0_14px_30px_-14px_rgb(18_19_58/0.5)] sm:py-3.5 sm:text-[21px]"
+            items={['کودکان', 'نوجوانان', 'بزرگسالان', 'کلاس خصوصی', <span key="i" className="latin">IELTS</span>, <span key="t" className="latin">TTC</span>, 'دوره‌های سازمانی', 'کارگاه‌ها']} />
+        </Seam>
+
         {/* why KLS, and the calendar */}
         <section id="why" className="relative overflow-hidden py-24 text-white sm:py-32" style={{ background: C.blue }}>
-          <div aria-hidden className="pointer-events-none absolute -bottom-[0.3em] -left-[0.05em] text-[min(60vw,34rem)] leading-none font-black text-transparent select-none" style={{ WebkitTextStroke: '3px rgb(242 181 74 / 0.22)' }}>۲۰</div>
           <Container className="relative">
             <div data-reveal>
-              <Eyebrow light>چرا خانه زبان کرمانشاه؟</Eyebrow>
+              <Eyebrow light mark="clover">چرا خانه زبان کرمانشاه؟</Eyebrow>
               <Display light>
                 <span className="text-[#f2b54a]">بیست</span> دلیل برای انتخاب ما.
               </Display>
@@ -484,7 +514,7 @@ export function LandingPage() {
               {WHY.map((w, i) => (
                 <li key={w} data-reveal style={{ '--i': i % 4 } as CSSProperties} className="flex items-center gap-4 border-b border-white/15 py-4 text-[15.5px] leading-7">
                   <span className="relative grid h-10 w-9 shrink-0 place-items-center">
-                    <Hex className="absolute inset-0 size-full" color={i % 2 ? C.lilac : C.saffron} />
+                    <Shape kind={WHY_SHAPES[i % WHY_SHAPES.length]} className="absolute inset-0 size-full" color={i % 2 ? C.lilac : C.saffron} />
                     <span className="relative text-[13px] font-black text-[#1e1f63] tabular">{(i + 1).toLocaleString('fa-IR')}</span>
                   </span>
                   <span className="min-w-0 text-white/90">{w}</span>
@@ -494,7 +524,7 @@ export function LandingPage() {
 
             <div id="calendar" className="mt-24 grid gap-10 lg:grid-cols-[1fr_1.4fr] lg:items-start">
               <div data-reveal>
-                <Eyebrow light>{calendar.eyebrow}</Eyebrow>
+                <Eyebrow light mark="circle">{calendar.eyebrow}</Eyebrow>
                 <h2 className="mt-3 text-[clamp(1.75rem,3.6vw,2.75rem)] leading-[1.25] font-black">{calendar.heading}</h2>
                 <p className="mt-4 text-[15.5px] leading-8 text-white/70">{calendar.body}</p>
               </div>
@@ -527,7 +557,8 @@ export function LandingPage() {
         <section className="py-24 sm:py-32">
           <Container className="grid gap-4 lg:grid-cols-[1fr_1.3fr]">
             <div id="portal" data-reveal className="relative flex flex-col overflow-hidden rounded-[32px] p-7 text-white sm:p-9" style={{ background: C.ink }}>
-              <Hex className="pointer-events-none absolute -top-12 -left-10 w-44" color={C.blue} />
+              {/* The portal is a doorway: the Persian arch, rising from the card's bottom edge. */}
+              <Shape kind="arch" className="pointer-events-none absolute -bottom-14 left-6 w-36 sm:w-44" color={C.blue} />
               <span className="relative grid size-12 place-items-center rounded-full bg-[#f2b54a] text-[#1e1f63]"><Person className="size-6" /></span>
               <h2 className="relative mt-5 text-[28px] font-black">پورتال زبان‌آموز</h2>
               <p className="relative mt-2 flex-1 text-[15px] leading-8 text-white/70">ثبت‌نام آنلاین و مشاهده نمرات از سامانه گنبد دانش. اولین قدم ثبت‌نام، تعیین سطح است.</p>
@@ -562,7 +593,7 @@ export function LandingPage() {
           <Container className="mt-24">
             <div id="gallery" className="flex flex-wrap items-end justify-between gap-3" data-reveal>
               <div>
-                <Eyebrow>گالری</Eyebrow>
+                <Eyebrow mark="flower">گالری</Eyebrow>
                 <Display>تازه‌ترین‌ها در اینستاگرام.</Display>
               </div>
               <a href={INSTAGRAM} target="_blank" rel="noreferrer" dir="ltr" className={cn(pill, 'latin h-11 bg-[#1e1f63] px-5 text-[14px] text-white')}>@KLSchool.ir</a>
@@ -571,7 +602,7 @@ export function LandingPage() {
               {GALLERY.map((g, i) => (
                 <li key={g.cap} data-reveal style={{ '--i': i } as CSSProperties}>
                   <a href={INSTAGRAM} target="_blank" rel="noreferrer" className="group relative flex aspect-[4/5] items-end overflow-hidden rounded-[24px] p-3 outline-none transition-transform duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)] hover:-translate-y-1.5 hover:-rotate-1 focus-visible:ring-4 focus-visible:ring-[#7f83d9] sm:p-5 lg:aspect-[5/4]" style={{ background: g.bg, color: g.fg }}>
-                    <Hex className="absolute -top-10 -left-10 w-40 transition-transform duration-700 group-hover:rotate-30" color={g.fg === C.navy ? 'rgb(255 255 255 / 0.4)' : 'rgb(255 255 255 / 0.1)'} />
+                    <Shape kind={CYCLE[i % CYCLE.length]} className="absolute -top-10 -left-10 w-40 transition-transform duration-700 group-hover:rotate-30" color={g.fg === C.navy ? 'rgb(255 255 255 / 0.4)' : 'rgb(255 255 255 / 0.1)'} />
                     <span className="latin absolute top-3 right-3 rounded-full bg-current/15 px-2 py-0.5 text-[10.5px] font-semibold sm:top-4 sm:right-4">{g.tag}</span>
                     <span className="relative text-[12px] leading-5 font-black sm:text-[18px] sm:leading-7"><Mixed text={g.cap} /></span>
                   </a>
@@ -637,9 +668,9 @@ export function LandingPage() {
             { title: 'دوره‌ها', links: [['دوره کودکان', '#ages:kids'], ['دوره نوجوانان', '#ages:teens'], ['دوره بزرگسالان', '#ages:adults'], ['دوره‌های خصوصی', '#private'], ['تربیت مدرس (TTC)', '#special']] },
             { title: 'آیلتس', links: [['کلاس آمادگی آیلتس', '#ielts'], ['آزمون ماک آیلتس', '/exam'], ['ماک تک‌مهارت', '/exam?type=single'], ['تعیین سطح آنلاین', '/exam?type=placement']] },
             { title: 'خانه زبان', links: [['چرا خانه زبان؟', '#why'], ['تاریخچه', '#history'], ['تقویم آموزشی', '#calendar'], ['دانلود', '#downloads'], ['تماس با ما', '#contact']] },
-          ].map((col) => (
+          ].map((col, ci) => (
             <div key={col.title}>
-              <div className="flex items-center gap-1.5 text-[13.5px] font-black text-[#f2b54a]"><Hex className="h-2.5 w-2" color={C.saffron} />{col.title}</div>
+              <div className="flex items-center gap-1.5 text-[13.5px] font-black text-[#f2b54a]"><Shape kind={CYCLE[ci % CYCLE.length]} className="size-2.5" color={C.saffron} />{col.title}</div>
               <ul className="mt-3 grid gap-1">
                 {col.links.map(([l, to]) => (
                   <li key={l}><button type="button" onClick={() => follow(to)} className="py-1 text-start text-[14px] text-white/70 hover:text-white">{l}</button></li>

@@ -1,6 +1,7 @@
 import { cn } from '@heroui/react';
 import type { CSSProperties, ReactNode } from 'react';
 import { C } from './content';
+import { shapePath, type ShapeKind } from './shapes';
 
 /** Yekan Bakh draws ASCII digits as Persian ones; runs like "A1", "7.5" or "8:00" keep their Latin digits. */
 export function Mixed({ text }: { text: string }) {
@@ -13,10 +14,11 @@ export function Mixed({ text }: { text: string }) {
   );
 }
 
-export function Hex({ className, color, style }: { className?: string; color: string; style?: CSSProperties }) {
+/** One of the page's shapes (landing/shapes), flat, in a square box. */
+export function Shape({ kind, className, color, style }: { kind: ShapeKind; className?: string; color: string; style?: CSSProperties }) {
   return (
-    <svg viewBox="0 0 100 115" className={className} style={style} aria-hidden>
-      <path d="M50 0 L100 28.75 L100 86.25 L50 115 L0 86.25 L0 28.75Z" fill={color} />
+    <svg viewBox="-1 -1 2 2" className={className} style={style} aria-hidden>
+      <path d={shapePath(kind)} fill={color} />
     </svg>
   );
 }
@@ -25,11 +27,11 @@ export function Container({ children, className }: { children: ReactNode; classN
   return <div className={cn('mx-auto w-full max-w-[1320px] px-4 sm:px-6 lg:px-8', className)}>{children}</div>;
 }
 
-/** Section eyebrow: a small hexagon in the accent and a short label. */
-export function Eyebrow({ children, light, className }: { children: ReactNode; light?: boolean; className?: string }) {
+/** Section eyebrow: the section's own small shape in the accent, and a short label. */
+export function Eyebrow({ children, light, className, mark = 'star' }: { children: ReactNode; light?: boolean; className?: string; mark?: ShapeKind }) {
   return (
     <p className={cn('flex items-center gap-2 text-[13px] font-extrabold sm:text-[14px]', light ? 'text-white/80' : 'text-[#1e1f63]/75', className)}>
-      <Hex className="h-3 w-2.5 shrink-0" color={C.saffronDeep} />
+      <Shape kind={mark} className="size-3 shrink-0" color={light ? C.saffron : C.saffronDeep} />
       {children}
     </p>
   );

@@ -2,18 +2,23 @@ import { useEffect, useRef, useState } from 'react';
 import { clamp, easeOutCubic, pinProgress, range, Spring } from '@/lib/math';
 import { isReduced, onFrame } from '@/lib/scroll';
 import { C, path } from './content';
-import { Eyebrow } from './ui';
+import { shapePath, type ShapeKind } from './shapes';
+import { Eyebrow, Mixed } from './ui';
 
 /**
- * A1 → C1, drawn as you scroll. The section pins while the four legs between
- * the five CEFR levels ink themselves one after another; a hexagon rider rides
- * the leg being drawn on springs, so it lags into each bend and stretches along
- * its own direction of travel. Each level's node pops when the line reaches it.
- * Landscape and portrait screens get their own route.
+ * A1 → C2, drawn as you scroll. The section pins while the legs between the six
+ * CEFR levels ink themselves one after another; a round rider rides the leg
+ * being drawn on springs, so it lags into each bend and stretches along its own
+ * direction of travel. Each level has its own shape, and pops when the line
+ * reaches it; the eight-pointed star waits at the top. Landscape and portrait
+ * screens get their own route.
  */
 
-const SECTION_SVH = 400;
+const LEGS = path.levels.length - 1;
+const SECTION_SVH = 90 * LEGS + 40;
 const WINDOW = [0.06, 0.92] as const;
+/** One shape per level, from the plainest to the star at the top. */
+const LEVEL_SHAPES: ShapeKind[] = ['circle', 'tile', 'flower', 'clover', 'arch', 'star'];
 
 interface Route {
   view: string;
@@ -23,41 +28,30 @@ interface Route {
   label: number;
 }
 
-const WIDE: Route = {
-  view: '0 0 1200 560',
-  nodes: [[1090, 400], [840, 190], [600, 370], [360, 170], [120, 330]],
-  legs: [
-    'M1090 400 C 990 400, 950 190, 840 190',
-    'M840 190 C 730 190, 710 370, 600 370',
-    'M600 370 C 490 370, 470 170, 360 170',
-    'M360 170 C 250 170, 230 330, 120 330',
-  ],
-  r: 40,
-  label: 78,
-};
+/** Legs between neighbouring nodes, leaving and arriving level (wide) or upright (tall). */
+const across = (nodes: [number, number][]) =>
+  nodes.slice(1).map(([x2, y2], i) => {
+    const [x1, y1] = nodes[i];
+    const k = (x1 - x2) * 0.45;
+    return `M${x1} ${y1} C ${x1 - k} ${y1}, ${x2 + k} ${y2}, ${x2} ${y2}`;
+  });
+const down = (nodes: [number, number][]) =>
+  nodes.slice(1).map(([x2, y2], i) => {
+    const [x1, y1] = nodes[i];
+    const k = (y2 - y1) * 0.62;
+    return `M${x1} ${y1} C ${x1} ${y1 + k}, ${x2} ${y2 - k}, ${x2} ${y2}`;
+  });
 
-const TALL: Route = {
-  view: '0 0 400 640',
-  nodes: [[300, 64], [104, 188], [296, 318], [104, 448], [292, 576]],
-  legs: [
-    'M300 64 C 300 140, 104 110, 104 188',
-    'M104 188 C 104 266, 296 240, 296 318',
-    'M296 318 C 296 396, 104 370, 104 448',
-    'M104 448 C 104 526, 292 500, 292 576',
-  ],
-  r: 34,
-  label: 0,
-};
+// Right to left, like the page, climbing towards C2 at the top left.
+const WIDE_NODES: [number, number][] = [[1105, 440], [905, 250], [705, 390], [505, 200], [305, 320], [105, 120]];
+const WIDE: Route = { view: '0 0 1210 560', nodes: WIDE_NODES, legs: across(WIDE_NODES), r: 40, label: 76 };
 
-const HEX = (r: number) =>
-  Array.from({ length: 6 }, (_, i) => {
-    const a = ((-90 + 60 * i) * Math.PI) / 180;
-    return `${(r * Math.cos(a)).toFixed(1)},${(r * Math.sin(a)).toFixed(1)}`;
-  }).join(' ');
+const TALL_NODES: [number, number][] = [[300, 56], [104, 176], [296, 296], [104, 416], [296, 536], [104, 656]];
+const TALL: Route = { view: '0 0 400 712', nodes: TALL_NODES, legs: down(TALL_NODES), r: 34, label: 0 };
 
 function RouteSvg({ route, className }: { route: Route; className: string }) {
   return (
-    <svg data-route viewBox={route.view} className={className} role="img" aria-label="مسیر سطح‌ها از A1 تا C1، در چهار گام.">
+    <svg data-route viewBox={route.view} className={className} role="img" aria-label="مسیر سطح‌ها از A1 تا C2، در پنج گام.">
       {/* Ghost of the whole route, then the inked legs over it. */}
       {route.legs.map((d, i) => (
         <path key={`g${i}`} d={d} fill="none" stroke="#fff" strokeOpacity="0.22" strokeWidth="2" strokeDasharray="2 9" strokeLinecap="round" />
@@ -68,7 +62,7 @@ function RouteSvg({ route, className }: { route: Route; className: string }) {
       {route.nodes.map(([x, y], i) => (
         <g key={i} transform={`translate(${x} ${y})`}>
           <g data-node>
-            <polygon points={HEX(route.r)} fill={C.blue} stroke="#fff" strokeOpacity="0.35" strokeWidth="2" data-node-fill />
+            <path d={shapePath(LEVEL_SHAPES[i], 0, 0, route.r)} fill={C.blue} stroke="#fff" strokeOpacity="0.35" strokeWidth="2" strokeLinejoin="round" data-node-fill />
             <text textAnchor="middle" dominantBaseline="central" className="latin" fontSize={route.r * 0.62} fontWeight="700" fill="#fff" data-node-text>
               {path.levels[i].code}
             </text>
@@ -82,8 +76,8 @@ function RouteSvg({ route, className }: { route: Route; className: string }) {
       ))}
       <g data-rider transform={`translate(${route.nodes[0][0]} ${route.nodes[0][1]})`}>
         <g data-rider-body>
-          <polygon points={HEX(16)} fill={C.saffron} opacity="0.3" />
-          <polygon points={HEX(9)} fill={C.cream} stroke={C.navy} strokeWidth="2.5" />
+          <circle r="16" fill={C.saffron} opacity="0.3" />
+          <circle r="8.5" fill={C.cream} stroke={C.navy} strokeWidth="2.5" />
         </g>
       </g>
     </svg>
@@ -102,7 +96,7 @@ export function Path() {
       legs: [...svg.querySelectorAll<SVGPathElement>('[data-leg]')],
       nodes: [...svg.querySelectorAll<SVGGElement>('[data-node]')].map((g) => ({
         g,
-        fill: g.querySelector<SVGPolygonElement>('[data-node-fill]')!,
+        fill: g.querySelector<SVGPathElement>('[data-node-fill]')!,
         text: g.querySelector<SVGTextElement>('[data-node-text]')!,
         s: new Spring(0.8, 260, 11),
         lit: false,
@@ -119,8 +113,8 @@ export function Path() {
       const { p, rect, vh } = pinProgress(root);
       if (rect.bottom < 0 || rect.top > vh) return;
       const reduced = isReduced();
-      const u = range(p, ...WINDOW) * 4;
-      const lv = clamp(Math.floor(u + 0.001), 0, 4);
+      const u = range(p, ...WINDOW) * LEGS;
+      const lv = clamp(Math.floor(u + 0.001), 0, LEGS);
       if (lv !== current) {
         current = lv;
         setLevel(lv);
@@ -129,7 +123,7 @@ export function Path() {
 
       for (const r of routes) {
         if (r.svg.getBoundingClientRect().width === 0) continue; // the other orientation's route
-        const s = clamp(Math.floor(u), 0, 3);
+        const s = clamp(Math.floor(u), 0, LEGS - 1);
         let px = 0;
         let py = 0;
         r.legs.forEach((leg, i) => {
@@ -161,7 +155,10 @@ export function Path() {
         const speed = Math.hypot(r.rx.velocity, r.ry.velocity);
         const angle = (Math.atan2(r.ry.velocity, r.rx.velocity) * 180) / Math.PI;
         const st = reduced ? 0 : Math.min(0.5, speed * 0.0012);
-        r.rider.setAttribute('transform', `translate(${x.toFixed(2)} ${y.toFixed(2)})`);
+        // The rider only travels: it grows out of A1 as the first leg starts and sinks into C2 at the end,
+        // so it never sits on top of a level's name.
+        const show = range(u, 0, 0.08) * (1 - range(u, LEGS - 0.08, LEGS));
+        r.rider.setAttribute('transform', `translate(${x.toFixed(2)} ${y.toFixed(2)}) scale(${show.toFixed(3)})`);
         r.body.setAttribute('transform', st > 0.01 ? `rotate(${angle.toFixed(1)}) scale(${(1 + st).toFixed(3)} ${(1 - st * 0.45).toFixed(3)})` : '');
       }
     });
@@ -175,9 +172,9 @@ export function Path() {
         <div className="mx-auto flex w-full max-w-[1320px] min-h-0 flex-1 flex-col px-4 pt-24 pb-5 sm:px-6 sm:pb-8 lg:px-8 short:pt-4 short:pb-3">
           <div className="flex items-end justify-between gap-4">
             <div>
-              <Eyebrow light>{path.eyebrow}</Eyebrow>
+              <Eyebrow light mark="clover">{path.eyebrow}</Eyebrow>
               <h2 id="path-title" className="mt-3 max-w-[16ch] text-[clamp(1.75rem,4.6vw,3.5rem)] leading-[1.2] font-black short:text-[1.5rem]">
-                {path.heading.split('C1').map((part, i) => (i ? [<span key={i} className="latin">C1</span>, part] : part))}
+                <Mixed text={path.heading} />
               </h2>
             </div>
             <p className="shrink-0 text-end" aria-hidden>

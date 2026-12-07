@@ -1,13 +1,7 @@
 import { cn } from '@heroui/react';
 import { Fragment, type CSSProperties, type ReactNode } from 'react';
-
-function HexDot({ color }: { color: string }) {
-  return (
-    <svg viewBox="0 0 100 115" className="mx-1 h-[0.7em] w-[0.62em] shrink-0" aria-hidden>
-      <path d="M50 0 L100 28.75 L100 86.25 L50 115 L0 86.25 L0 28.75Z" fill={color} />
-    </svg>
-  );
-}
+import { CYCLE } from './shapes';
+import { Shape } from './ui';
 
 /** An endless ticker: two copies of the row slide by half their width. Paused under reduced motion. */
 export function Marquee({ items, dot, className, style, reverse, duration = 40 }: {
@@ -23,7 +17,8 @@ export function Marquee({ items, dot, className, style, reverse, duration = 40 }
       {items.map((item, i) => (
         <Fragment key={i}>
           <span dir="auto" className="px-4 whitespace-nowrap sm:px-6">{item}</span>
-          <HexDot color={dot} />
+          {/* Each gap gets the next shape in the set, never the same one twice running. */}
+          <Shape kind={CYCLE[i % CYCLE.length]} className="mx-1 size-[0.66em] shrink-0" color={dot} />
         </Fragment>
       ))}
     </div>

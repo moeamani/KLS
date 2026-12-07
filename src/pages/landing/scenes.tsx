@@ -1,9 +1,10 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { C, type SideId } from './content';
+import { shapePath, type ShapeKind } from './shapes';
 
 /**
- * The pieces inside each side's hexagon window. One hand for all of them: a flat
- * KLS colour, an outline in the slide's line colour and a hard offset shadow.
+ * The pieces inside each side's window. One hand for all of them: a flat KLS
+ * colour, an outline in the slide's line colour and a hard offset shadow.
  * Sizes are in `cqmin` of the window box, so a scene keeps its composition from a
  * 150px phone window to a 700px desktop one. Positions are the piece's centre, in %
  * of the box; `depth` scales how far it travels (springs, parallax, the zoom-through).
@@ -63,12 +64,13 @@ function Chip({ line, bg, fg, children, latin = false, size = 4.2 }: { line: str
   );
 }
 
-function Hexagon({ line, bg, fg, children, size = 20 }: { line: string; bg: string; fg: string; children: ReactNode; size?: number }) {
+function Badge({ kind, line, bg, fg, children, size = 21 }: { kind: ShapeKind; line: string; bg: string; fg: string; children: ReactNode; size?: number }) {
+  const d = shapePath(kind, 0, 0, 0.94);
   return (
-    <div className="relative grid place-items-center" style={{ width: `${size}cqmin`, height: `${size * 1.12}cqmin`, color: fg }}>
-      <svg viewBox="0 0 100 112" className="absolute inset-0 size-full overflow-visible" aria-hidden>
-        <path d="M50 6 L94 31 L94 81 L50 106 L6 81 L6 31Z" fill={line} transform="translate(5 5)" />
-        <path d="M50 6 L94 31 L94 81 L50 106 L6 81 L6 31Z" fill={bg} stroke={line} strokeWidth="3" strokeLinejoin="round" />
+    <div className="relative grid place-items-center" style={{ width: `${size}cqmin`, height: `${size}cqmin`, color: fg }}>
+      <svg viewBox="-1 -1 2 2" className="absolute inset-0 size-full overflow-visible" aria-hidden>
+        <path d={d} fill={line} transform="translate(0.1 0.1)" />
+        <path d={d} fill={bg} stroke={line} strokeWidth="0.057" strokeLinejoin="round" />
       </svg>
       <span className="relative">{children}</span>
     </div>
@@ -130,7 +132,7 @@ function teens(): Piece[] {
         </div>
       ),
     },
-    { x: 76, y: 27, depth: 1.75, rot: 8, node: <Hexagon line={l} bg={C.saffron} fg={C.navy}><span className={`${LATIN} text-[7cqmin]`}>B2</span></Hexagon> },
+    { x: 76, y: 27, depth: 1.75, rot: 8, node: <Badge kind="flower" line={l} bg={C.saffron} fg={C.navy}><span className={`${LATIN} text-[7cqmin]`}>B2</span></Badge> },
     { x: 22, y: 82, depth: 2, rot: -6, node: <Chip line={l} bg={C.white} fg={C.navy} latin>Level up!</Chip> },
   ];
 }
@@ -272,18 +274,24 @@ export const SCENES: Record<SideId, () => Piece[]> = {
   kids, teens, adults, private: privateClass, ielts: ieltsScene, ttc,
 };
 
-/** The window itself: a hexagon with an inner outline and a fine dot grid. */
-export function HexWindow({ id, fill, line }: { id: string; fill: string; line: string }) {
+/** Each side's window has its own outline (landing/shapes); the next side bursts out of it in its own. */
+export const WINDOW: Record<SideId, ShapeKind> = {
+  kids: 'flower', teens: 'tile', adults: 'arch', private: 'circle', ielts: 'star', ttc: 'clover',
+};
+
+/** The window itself: the side's shape, a fine dot grid, and a dashed inner outline. */
+export function Window({ id, fill, line }: { id: SideId; fill: string; line: string }) {
+  const kind = WINDOW[id];
   return (
-    <svg viewBox="0 0 100 100" className="absolute inset-0 size-full overflow-visible" aria-hidden>
+    <svg viewBox="-1 -1 2 2" className="absolute inset-0 size-full overflow-visible" aria-hidden>
       <defs>
-        <pattern id={`dots-${id}`} width="4" height="4" patternUnits="userSpaceOnUse">
-          <circle cx="2" cy="2" r="0.42" fill={line} opacity="0.22" />
+        <pattern id={`dots-${id}`} width="0.08" height="0.08" patternUnits="userSpaceOnUse">
+          <circle cx="0.04" cy="0.04" r="0.0084" fill={line} opacity="0.22" />
         </pattern>
       </defs>
-      <path d="M50 2 L91.6 26 L91.6 74 L50 98 L8.4 74 L8.4 26Z" fill={fill} />
-      <path d="M50 2 L91.6 26 L91.6 74 L50 98 L8.4 74 L8.4 26Z" fill={`url(#dots-${id})`} />
-      <path d="M50 8 L86.4 29 L86.4 71 L50 92 L13.6 71 L13.6 29Z" fill="none" stroke={line} strokeOpacity="0.28" strokeWidth="0.5" strokeDasharray="1.4 1.6" />
+      <path d={shapePath(kind, 0, 0, 0.96)} fill={fill} />
+      <path d={shapePath(kind, 0, 0, 0.96)} fill={`url(#dots-${id})`} />
+      <path d={shapePath(kind, 0, 0, 0.85)} fill="none" stroke={line} strokeOpacity="0.28" strokeWidth="0.01" strokeDasharray="0.028 0.032" />
     </svg>
   );
 }
