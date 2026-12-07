@@ -1,13 +1,15 @@
 import { ArrowLeft } from '@gravity-ui/icons';
-import { Alert, Card, cn, Tabs } from '@heroui/react';
+import { Alert, cn, Tabs } from '@heroui/react';
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
+import { Stat, Ticket } from '@/components/exam/kit';
 import { BandTile } from '@/components/ui/Band';
 import { Section } from '@/components/ui/Page';
 import { MODULE_LABEL } from '@/data/status';
 import { formatDate } from '@/lib/dates';
 import { faNumber, faPercent } from '@/lib/format';
 import { bandLabel, byType, cefrOf, criteriaBand, formatBand, isCorrect, QUESTION_TYPE_LABEL, SPEAKING_CRITERIA, WRITING_CRITERIA, wordCount } from '@/lib/ielts';
+import { Shape } from '@/pages/landing/ui';
 import { bookingScores, testFor } from '@/store/selectors';
 import type { MockBooking, MockSession, Student } from '@/types';
 import { GroupView } from './ExamParts';
@@ -39,25 +41,28 @@ export function ResultReport({ booking, session, student, staffView = false }: {
 
   return (
     <div className="grid gap-5">
-      <Card className="grid gap-5 p-5 sm:grid-cols-[auto_1fr] sm:items-center sm:p-6">
-        <div className="grid size-[124px] place-items-center rounded-2xl bg-accent text-white">
-          <div className="text-center">
-            <div className="text-xs opacity-80">{single ? `${single[0].toUpperCase()}${single.slice(1)} Band` : partial ? 'Skill bands' : 'Overall Band'}</div>
-            <div className="text-[44px] leading-[52px] font-extrabold tabular">{headline != null ? formatBand(headline) : '—'}</div>
-            {headline != null ? <div className="text-xs opacity-90">CEFR {cefrOf(headline)}</div> : null}
+      <Ticket head={
+        <div className="grid gap-5 sm:grid-cols-[auto_1fr] sm:items-center">
+          <div className="relative grid size-[124px] shrink-0 place-items-center">
+            <Shape kind="star" className="absolute inset-0 size-full" color="#f2b54a" />
+            <div className="relative text-center text-[#1e1f63]">
+              <div className="latin text-[10.5px] font-bold opacity-75">{single ? `${single[0].toUpperCase()}${single.slice(1)} Band` : partial ? 'Skill bands' : 'Overall Band'}</div>
+              <div className="text-[40px] leading-[46px] font-black tabular">{headline != null ? formatBand(headline) : '—'}</div>
+              {headline != null ? <div className="latin text-[11px] font-bold opacity-80">CEFR {cefrOf(headline)}</div> : null}
+            </div>
+          </div>
+          <div className="min-w-0">
+            <div className="text-[13px] text-white/65">کارنامه آزمون آزمایشی آیلتس · {MODULE_LABEL[booking.module]}</div>
+            <h2 className="mt-1 text-[22px] font-black">{student.name}</h2>
+            <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-4">
+              <Stat label="کد رزرو"><bdi className="latin">{booking.code}</bdi></Stat>
+              <Stat label="تاریخ آزمون">{session ? formatDate(session.at) : '—'}</Stat>
+              <Stat label="سطح">{headline != null ? bandLabel(headline) : partial && !single ? 'هر مهارت جداگانه' : 'در حال تصحیح'}</Stat>
+              <Stat label="آزمون"><span className="latin">{test.title}</span></Stat>
+            </dl>
           </div>
         </div>
-        <div className="min-w-0">
-          <div className="text-[13px] text-muted">کارنامه آزمون آزمایشی آیلتس · {MODULE_LABEL[booking.module]}</div>
-          <h2 className="mt-1 text-xl font-extrabold">{student.name}</h2>
-          <dl className="mt-3 grid grid-cols-2 gap-x-6 gap-y-2 text-[13px] sm:grid-cols-4">
-            <div><dt className="text-muted">کد رزرو</dt><dd className="font-semibold tabular">{booking.code}</dd></div>
-            <div><dt className="text-muted">تاریخ آزمون</dt><dd className="font-semibold">{session ? formatDate(session.at) : '—'}</dd></div>
-            <div><dt className="text-muted">سطح</dt><dd className="font-semibold">{headline != null ? bandLabel(headline) : partial && !single ? 'نمره هر مهارت جداگانه' : 'در حال تصحیح'}</dd></div>
-            <div><dt className="text-muted">آزمون</dt><dd className="ltr text-start font-semibold">{test.title}</dd></div>
-          </dl>
-        </div>
-      </Card>
+      } />
 
       <div className={cn('grid gap-3', included.length >= 4 ? 'grid-cols-2 lg:grid-cols-4' : included.length === 3 ? 'grid-cols-2 sm:grid-cols-3' : included.length === 2 ? 'grid-cols-2' : 'grid-cols-1')}>
         {has('listening') ? <BandTile label="Listening" band={scores.listening?.band} sub={scores.listening ? `${faNumber(scores.listening.raw)} از ${faNumber(scores.listening.total)} درست` : undefined} /> : null}
@@ -76,13 +81,13 @@ export function ResultReport({ booking, session, student, staffView = false }: {
       ) : null}
 
       {suggestion ? (
-        <Card className="flex-row flex-wrap items-center gap-3 border-accent-soft-hover bg-accent-soft p-4">
+        <div className="flex flex-wrap items-center gap-3 rounded-[20px] bg-[#fff6e5] p-4 ring-1 ring-[#e3961a]/25">
           <div className="min-w-0 flex-1 text-[13.5px] leading-6">
             <span className="font-bold">پیشنهاد برای نمره بالاتر: </span>
             کمترین نمره شما در <span className="ltr font-bold">{weakest!.label}</span> است. کلاس تکمیلی <span className="ltr font-semibold">{suggestion[0]}</span> برای همین مهارت طراحی شده است.
           </div>
-          {!staffView ? <button type="button" onClick={() => navigate(suggestion[1])} className="flex items-center gap-1 text-[13px] font-semibold text-link">مشاهده کلاس<ArrowLeft className="size-3.5" /></button> : null}
-        </Card>
+          {!staffView ? <button type="button" onClick={() => navigate(suggestion[1])} className="flex items-center gap-1 text-[13px] font-bold text-[#2f3194]">مشاهده کلاس<ArrowLeft className="size-3.5" /></button> : null}
+        </div>
       ) : null}
 
       <Tabs selectedKey={tab} onSelectionChange={(k) => setTab(String(k))} variant="secondary">

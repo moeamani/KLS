@@ -1,8 +1,8 @@
-import { ArrowLeft, CircleCheckFill, Clock, MapPin, Printer } from '@gravity-ui/icons';
-import { Button, Card } from '@heroui/react';
+import { ArrowLeft, Clock, MapPin, Microphone, Printer } from '@gravity-ui/icons';
+import { Button } from '@heroui/react';
 import { Navigate, useNavigate, useParams } from 'react-router';
 import { DitherSwap } from '@/components/DitherSwap';
-import { Page } from '@/components/ui/Page';
+import { Panel, Screen, Ticket, Title } from '@/components/exam/kit';
 import { examType, SKILL_INFO, SKILL_LABEL, type Skill } from '@/data/examTypes';
 import { MODULE_LABEL } from '@/data/status';
 import { formatDateTime } from '@/lib/dates';
@@ -32,71 +32,70 @@ export function ExamPassPage() {
     ? ['کارت ملی یا گذرنامه (همان مدرکی که با آن ثبت‌نام کردید)', ...(booking.kind === 'full_paper' ? ['مداد، پاک‌کن و تراش'] : []), '۳۰ دقیقه زودتر برای پذیرش و تحویل تلفن همراه']
     : ['هدفون و اینترنت پایدار', ...(skills.includes('speaking') ? ['دوربین و میکروفون برای جلسه Speaking'] : []), 'یک اتاق آرام برای کل زمان آزمون'];
 
+  const canTry = written.length > 0 && booking.kind !== 'full_paper';
+  const rows = [
+    ...(written.length ? [{ id: 'w', icon: Clock, title: written.map((s) => SKILL_LABEL[s]).join(' · '), detail: `${formatDateTime(session.at)} · ${faNumber(writtenMinutes)} دقیقه · ${center ? 'سالن کامپیوتر مؤسسه' : 'آنلاین در سایت'}` }] : []),
+    ...(skills.includes('speaking') ? [{ id: 's', icon: Microphone, title: 'Speaking', detail: `${slot ? formatDateTime(slot.at) : 'زمان آن پیامک می‌شود'} · ۱۵ دقیقه · ${booking.speakingMode === 'center' ? 'حضوری' : 'جلسه تصویری'}${examiner ? ` با ${examiner.name}` : ''}` }] : []),
+  ];
+  const bar = (
+    <>
+      <Button variant="secondary" isIconOnly className="sm:hidden" aria-label="چاپ کارت ورود" onPress={() => window.print()}><Printer /></Button>
+      <Button variant="secondary" className="max-sm:hidden" onPress={() => window.print()}><Printer />چاپ کارت ورود</Button>
+      <span className="flex-1 max-sm:hidden" />
+      {canTry
+        ? <Button size="lg" className="max-sm:flex-1" onPress={() => navigate(`/exam/${booking.id}?start=1`)}>دیدن محیط آزمون<ArrowLeft /></Button>
+        : <Button size="lg" className="max-sm:flex-1" onPress={() => navigate('/')}>صفحه اصلی<ArrowLeft /></Button>}
+    </>
+  );
+
   return (
-    <Page width="narrow">
-      <div className="grid gap-5">
-        <div className="flex flex-col items-center pt-2 text-center">
-          <span className="grid size-14 place-items-center rounded-full bg-success-soft text-success"><CircleCheckFill className="size-7" /></span>
-          <h1 className="mt-4 text-[22px] font-bold">نوبت شما رزرو شد</h1>
-          <p className="mt-2 max-w-md text-sm leading-7 text-ink-2">کارت ورود را نگه دارید. یادآوری پیامکی ۲۴ ساعت قبل از آزمون {center ? 'و آدرس سالن' : 'همراه لینک ورود'} برایتان فرستاده می‌شود.</p>
-        </div>
+    <Screen width="sm" bar={bar}>
+      <Title eyebrow="نوبت شما رزرو شد" title="کارت ورود به آزمون" sub={`کارت را نگه دارید. یادآوری پیامکی ۲۴ ساعت قبل از آزمون ${center ? 'همراه آدرس سالن' : 'همراه لینک ورود'} برایتان فرستاده می‌شود.`} />
 
-        <DitherSwap swapKey={booking.id} appear duration={1400} className="overflow-hidden rounded-2xl">
-          <div className="rounded-2xl bg-[var(--kl-blue-600)] p-5 text-white shadow-[0_12px_32px_rgb(47_49_148/0.25)] sm:p-6">
-            <div className="flex flex-wrap items-start justify-between gap-4">
-              <div className="min-w-0">
-                <div className="latin w-fit text-[11.5px] font-semibold tracking-[0.18em] text-white/65">ENTRY PASS · {booking.module === 'academic' ? 'ACADEMIC' : 'GENERAL TRAINING'}</div>
-                <div className="mt-1.5 text-xl font-extrabold">{type.title}{booking.kind === 'single' ? <> · <span className="ltr">{SKILL_LABEL[skills[0]]}</span></> : null}</div>
-                <div className="mt-1 text-[13px] text-white/75">{student.name} · {MODULE_LABEL[booking.module]}</div>
-              </div>
-              <div className="text-end">
-                <div className="text-[12px] text-white/65">کد ورود</div>
-                <div className="latin text-[26px] leading-9 font-extrabold tracking-wider">{booking.code}</div>
-              </div>
+      <DitherSwap swapKey={booking.id} appear duration={1400} className="mt-6 rounded-[28px] short:mt-4">
+        <Ticket head={
+          <div className="flex items-start justify-between gap-4">
+            <div className="min-w-0">
+              <div className="latin w-fit text-[11.5px] font-semibold tracking-[0.18em] text-white/60">ENTRY PASS · {booking.module === 'academic' ? 'ACADEMIC' : 'GENERAL TRAINING'}</div>
+              <div className="mt-1.5 text-[19px] leading-8 font-black sm:text-[22px]">{type.title}{booking.kind === 'single' ? <> · <span className="latin">{SKILL_LABEL[skills[0]]}</span></> : null}</div>
+              <div className="mt-0.5 truncate text-[13px] text-white/70">{student.name} · {MODULE_LABEL[booking.module]}</div>
             </div>
-            <ol className="mt-5 grid gap-2">
-              {written.length ? (
-                <li className="flex items-center gap-3 rounded-xl bg-white/[0.09] p-3.5 ring-1 ring-white/15 ring-inset">
-                  <Clock className="size-5 shrink-0 text-[var(--kl-saffron-200)]" />
-                  <div className="min-w-0 flex-1">
-                    <div className="text-[14px] font-bold"><span className="ltr">{written.map((s) => SKILL_LABEL[s]).join(' · ')}</span></div>
-                    <div className="mt-0.5 text-[12.5px] text-white/75">{formatDateTime(session.at)} · {faNumber(writtenMinutes)} دقیقه · {center ? 'سالن کامپیوتر مؤسسه' : 'آنلاین در سایت'}</div>
-                  </div>
-                </li>
-              ) : null}
-              {skills.includes('speaking') ? (
-                <li className="flex items-center gap-3 rounded-xl bg-white/[0.09] p-3.5 ring-1 ring-white/15 ring-inset">
-                  <Clock className="size-5 shrink-0 text-[var(--kl-saffron-200)]" />
-                  <div className="min-w-0 flex-1">
-                    <div className="text-[14px] font-bold"><span className="ltr">Speaking</span></div>
-                    <div className="mt-0.5 text-[12.5px] text-white/75">{slot ? formatDateTime(slot.at) : 'زمان آن پیامک می‌شود'} · ۱۵ دقیقه · {booking.speakingMode === 'center' ? 'حضوری' : 'جلسه تصویری'}{examiner ? ` با ${examiner.name}` : ''}</div>
-                  </div>
-                </li>
-              ) : null}
-            </ol>
-            {center || booking.speakingMode === 'center' ? (
-              <div className="mt-3 flex items-center gap-2 text-[13px] text-white/85"><MapPin className="size-4 shrink-0" />خانه زبان کرمانشاه</div>
-            ) : null}
+            <div className="shrink-0 text-end">
+              <div className="text-[12px] text-white/60">کد ورود</div>
+              <div className="latin text-[24px] leading-9 font-black tracking-wider text-[#f2b54a]">{booking.code}</div>
+            </div>
           </div>
-        </DitherSwap>
-
-        <Card className="p-4 sm:p-5">
-          <h2 className="text-[15px] font-bold">همراه داشته باشید</h2>
-          <ul className="mt-3 grid gap-2 text-sm leading-7 text-ink-2">
-            {bring.map((b) => <li key={b} className="flex gap-2"><CircleCheckFill className="mt-1.5 size-4 shrink-0 text-accent" />{b}</li>)}
-          </ul>
-          <p className="mt-3 border-t border-separator pt-3 text-[12.5px] leading-6 text-muted">تا ۴۸ ساعت قبل از آزمون می‌توانید نوبت را تغییر دهید یا لغو کنید.</p>
-        </Card>
-
-        <div className="no-print flex flex-col-reverse gap-2 sm:flex-row sm:justify-center">
-          <Button variant="tertiary" onPress={() => navigate('/')}>صفحه اصلی</Button>
-          <Button variant="secondary" onPress={() => window.print()}><Printer />چاپ کارت ورود</Button>
-          {written.length && booking.kind !== 'full_paper' ? (
-            <Button onPress={() => navigate(`/exam/${booking.id}?start=1`)}>دیدن محیط آزمون<ArrowLeft /></Button>
+        }>
+          <ol className="grid gap-4">
+            {rows.map((r) => (
+              <li key={r.id} className="flex items-start gap-3">
+                <span className="grid size-9 shrink-0 place-items-center rounded-full bg-white/10"><r.icon className="size-[18px] text-[#f2b54a]" /></span>
+                <div className="min-w-0 flex-1">
+                  <div className="latin w-fit text-[14.5px] font-bold">{r.title}</div>
+                  <div className="mt-0.5 text-[12.5px] leading-6 text-white/75">{r.detail}</div>
+                </div>
+              </li>
+            ))}
+          </ol>
+          {center || booking.speakingMode === 'center' ? (
+            <div className="mt-4 flex items-center gap-2 border-t border-white/10 pt-4 text-[13px] text-white/85"><MapPin className="size-4 shrink-0 text-[#f2b54a]" />خانه زبان کرمانشاه</div>
           ) : null}
-        </div>
-        {written.length && booking.kind !== 'full_paper' ? <p className="no-print -mt-2 text-center text-[12px] text-muted">نمونه اولیه: آزمون را همین حالا و در همان محیطی که روز آزمون می‌بینید امتحان کنید.</p> : null}
-      </div>
-    </Page>
+        </Ticket>
+      </DitherSwap>
+
+      <Panel className="mt-4">
+        <h2 className="text-[15.5px] font-black text-[#1e1f63]">همراه داشته باشید</h2>
+        <ul className="mt-3 grid gap-2">
+          {bring.map((b) => (
+            <li key={b} className="flex gap-3 text-[14px] leading-7 text-ink-2">
+              <span aria-hidden className="mt-[11px] size-1.5 shrink-0 rounded-full bg-[#e3961a]" />
+              <span className="min-w-0">{b}</span>
+            </li>
+          ))}
+        </ul>
+        <p className="mt-4 border-t border-[#1e1f63]/[0.07] pt-3 text-[12.5px] leading-6 text-muted">تا ۴۸ ساعت قبل از آزمون می‌توانید نوبت را تغییر دهید یا لغو کنید.</p>
+      </Panel>
+      {canTry ? <p className="no-print mt-3 px-1 text-[12px] leading-6 text-muted">نمونه اولیه: آزمون را همین حالا و در همان محیطی که روز آزمون می‌بینید امتحان کنید.</p> : null}
+    </Screen>
   );
 }

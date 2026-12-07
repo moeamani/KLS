@@ -10,6 +10,7 @@
 
 /* Phones in landscape and other short viewports: the exam drops non-essential chrome. */
 @custom-variant short (@media (max-height: 540px));
+@custom-variant low (@media (max-height: 780px));
 
 @font-face {
   font-family: "Yekan Bakh";
