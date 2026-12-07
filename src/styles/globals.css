@@ -285,3 +285,30 @@
 .kls-marquee { animation: kls-marquee var(--marquee-duration, 40s) linear infinite; }
 .kls-marquee[data-reverse] { animation-direction: reverse; }
 @media (prefers-reduced-motion: reduce) { .kls-marquee { animation: none; } }
+
+/* --------------------------------------------------------------------------
+   Landing scroll engine (lib/scroll.ts)
+   -------------------------------------------------------------------------- */
+/* Lenis' own stylesheet (its package exports don't expose the .css path). */
+html.lenis, html.lenis body { height: auto; }
+.lenis:not(.lenis-autoToggle).lenis-stopped { overflow: clip; }
+.lenis.lenis-smooth iframe { pointer-events: none; }
+html, body { overflow-x: clip; }
+
+/* Reveals: hidden only once script has run, so nothing is ever stuck invisible. */
+.js [data-reveal] {
+  opacity: 0;
+  transform: translate3d(0, 28px, 0);
+  transition: opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1), transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+  transition-delay: calc(var(--i, 0) * 70ms);
+}
+.js [data-reveal].is-in { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  .js [data-reveal] { opacity: 1; transform: none; transition: none; }
+}
+
+/* The hero's pieces wait for the loop's first frame, then spring in from there. */
+.kls-stage:not([data-ready]) [data-piece],
+.kls-stage:not([data-ready]) [data-word] { opacity: 0; }
+
+@keyframes leg-in { from { opacity: 0; transform: translate3d(0, 12px, 0); } }
