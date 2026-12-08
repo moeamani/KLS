@@ -564,7 +564,7 @@ export function LandingPage() {
               <p className="relative mt-2 flex-1 text-[15px] leading-8 text-white/70">ثبت‌نام آنلاین و مشاهده نمرات از سامانه گنبد دانش. اولین قدم ثبت‌نام، تعیین سطح است.</p>
               <div className="relative mt-6 flex flex-wrap gap-2">
                 <button type="button" onClick={() => navigate('/exam?type=placement')} className={cn(pill, 'h-12 bg-white px-6 text-[15px] text-[#1e1f63]')}>ثبت‌نام آنلاین</button>
-                <button type="button" onClick={() => follow('#contact')} className={cn(pill, 'h-12 px-6 text-[15px] text-white ring-2 ring-white/30 ring-inset')}>مشاهده نمرات</button>
+                <button type="button" onClick={() => navigate('/login')} className={cn(pill, 'h-12 px-6 text-[15px] text-white ring-2 ring-white/30 ring-inset')}>ورود به پنل و نمرات</button>
               </div>
             </div>
             <div id="downloads" data-reveal className="rounded-[32px] bg-white p-6 ring-1 ring-[#1e1f63]/10 sm:p-9">
@@ -666,7 +666,7 @@ export function LandingPage() {
           </div>
           {[
             { title: 'دوره‌ها', links: [['دوره کودکان', '#ages:kids'], ['دوره نوجوانان', '#ages:teens'], ['دوره بزرگسالان', '#ages:adults'], ['دوره‌های خصوصی', '#private'], ['تربیت مدرس (TTC)', '#special']] },
-            { title: 'آیلتس', links: [['کلاس آمادگی آیلتس', '#ielts'], ['آزمون ماک آیلتس', '/exam'], ['ماک تک‌مهارت', '/exam?type=single'], ['تعیین سطح آنلاین', '/exam?type=placement']] },
+            { title: 'آیلتس', links: [['کلاس آمادگی آیلتس', '#ielts'], ['آزمون ماک آیلتس', '/exam'], ['ماک تک‌مهارت', '/exam?type=single'], ['تعیین سطح آنلاین', '/exam?type=placement'], ['ورود به پنل', '/login']] },
             { title: 'خانه زبان', links: [['چرا خانه زبان؟', '#why'], ['تاریخچه', '#history'], ['تقویم آموزشی', '#calendar'], ['دانلود', '#downloads'], ['تماس با ما', '#contact']] },
           ].map((col, ci) => (
             <div key={col.title}>

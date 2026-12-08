@@ -10,15 +10,26 @@ import { speakingBand, writingBand } from '@/lib/ielts';
 import { overlaps } from '@/lib/schedule';
 import type {
   Approval, ClassGroup, Correction, CorrectionTask, DiscountCode, Enrollment, GradeSheet, Invoice, Lead, Mark, MockAttempt, MockBooking, MockDelivery, MockModule, MockSession,
-  Panel, PaymentMethod, Session, Settings, SpeakingGrade, Staff, Student, Term, TimelineEvent, WritingGrade, WritingCriterion,
+  MockTest, Panel, PaymentMethod, Session, Settings, SpeakingGrade, Staff, Student, Term, TimelineEvent, WritingGrade, WritingCriterion,
 } from '@/types';
 
 export const MOCK_SESSION_KEY = 'kls.mockExam';
-const STORE_VERSION = 5;
+const STORE_VERSION = 6;
 
 export type Result<T = string> = { ok: true; id: T } | { ok: false; error: string; code?: 'full' | 'closed' | 'conflict' | 'duplicate' | 'expired' };
 
 const now = () => iso(new Date());
+
+/** What a test still lacks before it can be published (empty when complete). */
+export const testGaps = (t: MockTest) => {
+  const gaps: string[] = [];
+  const count = (groups: { questions: unknown[] }[]) => groups.reduce((n, g) => n + g.questions.length, 0);
+  if (!t.listening.length || t.listening.some((p) => !p.script.trim() || !count(p.groups))) gaps.push('Listening');
+  if (!t.reading.length || t.reading.some((p) => !p.text.trim() || !count(p.groups))) gaps.push('Reading');
+  if (!t.writing.t1.prompt.trim() || !t.writing.t2.prompt.trim()) gaps.push('Writing');
+  if (!t.speaking.p1.length || !t.speaking.p2.topic.trim() || !t.speaking.p3.length) gaps.push('Speaking');
+  return gaps;
+};
 const event = (title: string, detail?: string, by?: string, tone?: TimelineEvent['tone']): TimelineEvent => ({ id: uid('ev'), at: now(), title, detail, by, tone });
 
 interface AppState extends SeedData {
@@ -70,6 +81,13 @@ interface AppState extends SeedData {
   requestRemark: (bookingId: string, skill: 'writing' | 'speaking', reason: string) => void;
   saveMockSession: (input: Omit<MockSession, 'id' | 'slots'> & { id?: string; slotCount: number; examiners: string[] }, by: string) => string;
   cancelMockSession: (id: string, reason: string, by: string) => void;
+
+  // test bank (exam authors)
+  createTest: (module: MockModule, by: string) => string;
+  saveTest: (test: MockTest, by: string) => void;
+  duplicateTest: (id: string, by: string) => string;
+  /** Publish, retire or return a test to draft. Publishing checks the test is complete. */
+  setTestStatus: (id: string, status: MockTest['status'], by: string) => Result;
 
   // correction service
   holdCorrection: (input: { studentId: string; task: CorrectionTask; prompt: string; text: string; express: boolean }) => string;
@@ -542,6 +560,46 @@ export const useApp = create<AppState>()(
           }));
           affected.forEach((b) => { refund(b.invoiceId, 100, nameOf(get(), by)); notify(b.studentId, `آزمون ${session.title} لغو شد`, 'مبلغ رزرو کامل به حساب شما بازگردانده می‌شود.', '/portal/mock'); });
           log(nameOf(get(), by), 'لغو جلسه آزمون ماک', session.title);
+        },
+
+        // ---------- test bank ----------
+        createTest: (module, by) => {
+          const id = uid('test');
+          const letter = String.fromCharCode(65 + get().tests.filter((t) => t.module === module).length);
+          const test: MockTest = {
+            id, title: `Mock Test ${letter} · ${module === 'academic' ? 'Academic' : 'General Training'}`, module, status: 'draft',
+            listening: [], reading: [], writing: { t1: { prompt: '', letter: module === 'general' || undefined }, t2: { prompt: '' } },
+            speaking: { p1: [], p2: { topic: '', bullets: [], closing: '' }, p3: [] }, updatedAt: now(),
+          };
+          set((s) => ({ tests: [test, ...s.tests] }));
+          log(nameOf(get(), by), 'ایجاد آزمون جدید', test.title);
+          return id;
+        },
+        saveTest: (test, by) => {
+          set((s) => ({ tests: s.tests.map((t) => (t.id === test.id ? { ...test, updatedAt: now() } : t)) }));
+          log(nameOf(get(), by), 'ویرایش آزمون', test.title);
+        },
+        duplicateTest: (id, by) => {
+          const source = get().tests.find((t) => t.id === id);
+          if (!source) return '';
+          const copy: MockTest = { ...structuredClone(source), id: uid('test'), title: `${source.title} (کپی)`, status: 'draft', updatedAt: now() };
+          set((s) => ({ tests: [copy, ...s.tests] }));
+          log(nameOf(get(), by), 'کپی آزمون', source.title);
+          return copy.id;
+        },
+        setTestStatus: (id, status, by) => {
+          const test = get().tests.find((t) => t.id === id);
+          if (!test) return { ok: false, error: 'آزمون پیدا نشد.' };
+          if (status === 'published') {
+            const missing = testGaps(test);
+            if (missing.length) return { ok: false, error: `پیش از انتشار کامل کنید: ${missing.join('، ')}` };
+          }
+          if (status !== 'published' && get().mockSessions.some((m) => !m.cancelled && Object.values(m.testIds).includes(id) && new Date(m.at).getTime() > Date.now() - 8 * 3600_000)) {
+            return { ok: false, error: 'این آزمون در یک جلسه پیش‌رو استفاده می‌شود. اول آزمون جلسه را عوض کنید.', code: 'conflict' };
+          }
+          set((s) => ({ tests: s.tests.map((t) => (t.id === id ? { ...t, status, updatedAt: now() } : t)) }));
+          log(nameOf(get(), by), status === 'published' ? 'انتشار آزمون' : status === 'retired' ? 'بایگانی آزمون' : 'برگرداندن آزمون به پیش‌نویس', test.title);
+          return { ok: true, id };
         },
 
         // ---------- correction service ----------

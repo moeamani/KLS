@@ -1,5 +1,6 @@
 import { courseById, levelTitle } from '@/data/catalog';
 import { testById } from '@/data/mockTests';
+import { useApp } from '@/store/app';
 import type { SeedData } from '@/data/seed';
 import { bookingStatus, bookingTakesSeat, classState, enrollmentStatus, enrollmentTakesSeat, termState } from '@/data/status';
 import { overallBand, scoreSection, speakingBand, writingBand, type SectionScore } from '@/lib/ielts';
@@ -95,8 +96,12 @@ export interface BookingScores {
   speaking?: number;
   overall?: number;
 }
+/** A test from the bank in the store (authors edit it there), falling back to the built-in forms. */
+export const findTest = (id: string | undefined) => (id ? useApp.getState().tests?.find((t) => t.id === id) ?? testById(id) : undefined);
+const fallbackTest = (b: MockBooking) => findTest(b.module === 'academic' ? 'test-a-ac' : 'test-a-gt');
+
 export const bookingScores = (b: MockBooking, session?: MockSession): BookingScores => {
-  const test = testById(session?.testIds[b.module]) ?? testById(b.module === 'academic' ? 'test-a-ac' : 'test-a-gt');
+  const test = findTest(session?.testIds[b.module]) ?? fallbackTest(b);
   if (!b.attempt || !test) return {};
   const listening = scoreSection(test, 'listening', b.attempt.answers);
   const reading = scoreSection(test, 'reading', b.attempt.answers);
@@ -106,6 +111,6 @@ export const bookingScores = (b: MockBooking, session?: MockSession): BookingSco
   return { listening, reading, writing, speaking, overall };
 };
 
-export const testFor = (b: MockBooking, session?: MockSession) => testById(session?.testIds[b.module]) ?? testById(b.module === 'academic' ? 'test-a-ac' : 'test-a-gt')!;
+export const testFor = (b: MockBooking, session?: MockSession) => findTest(session?.testIds[b.module]) ?? fallbackTest(b)!;
 
 export const effectiveBooking = bookingStatus;

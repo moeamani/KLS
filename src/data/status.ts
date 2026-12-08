@@ -134,8 +134,8 @@ export const MARK_META = {
   excused: { label: 'غیبت موجه', short: 'م', tone: 'default' },
 } as const;
 
-export const PANEL_LABEL = { student: 'پنل زبان‌آموز', parent: 'پنل والدین', teacher: 'پنل استاد', admin: 'پنل مدیریت' } as const;
-export const STAFF_ROLE_LABEL = { manager: 'مدیر آموزشگاه', reception: 'پذیرش و آموزش', finance: 'امور مالی' } as const;
+export const PANEL_LABEL = { student: 'پنل زبان‌آموز', parent: 'پنل والدین', teacher: 'پنل ممتحن', admin: 'پنل مدیریت', author: 'پنل طراح آزمون' } as const;
+export const STAFF_ROLE_LABEL = { manager: 'مدیر آموزشگاه', reception: 'پذیرش و آموزش', finance: 'امور مالی', author: 'طراح آزمون' } as const;
 export const MODULE_LABEL = { academic: 'آکادمیک', general: 'جنرال' } as const;
 export const DELIVERY_LABEL = { center: 'در آموزشگاه (کامپیوتری)', online: 'آنلاین از خانه' } as const;
 export const METHOD_LABEL = { online: 'درگاه آنلاین', pos: 'کارت‌خوان', cash: 'نقدی', transfer: 'کارت به کارت' } as const;

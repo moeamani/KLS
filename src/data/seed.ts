@@ -3,7 +3,7 @@ import { questionsOf } from '@/lib/ielts';
 import { sessionDates } from '@/lib/schedule';
 import type {
   Approval, AttendanceSheet, AuditEntry, ClassFormat, ClassGroup, Correction, DiscountCode, Enrollment, GradeSheet, Holiday, Homework, Invoice, Lead, LeaveRequest,
-  Mark, MockBooking, MockModule, MockSession, NewsItem, Notice, Parent, Resource, Room, Settings, SpeakingGrade, Staff, Student, Teacher, Term, TimelineEvent, Weekday, WritingGrade,
+  Mark, MockBooking, MockModule, MockSession, MockTest, NewsItem, Notice, Parent, Resource, Room, Settings, SpeakingGrade, Staff, Student, Teacher, Term, TimelineEvent, Weekday, WritingGrade,
 } from '@/types';
 import { courseById } from './catalog';
 import { MOCK_TESTS, SAMPLE_WRITING, testById } from './mockTests';
@@ -16,7 +16,7 @@ export const uid = (prefix: string) => `${prefix}-${Date.now().toString(36)}-${(
 /** Deterministic pseudo-random numbers so the seed is the same on every reset. */
 const rng = (seed: number) => () => ((seed = (seed * 1664525 + 1013904223) % 4294967296) / 4294967296);
 
-export const CURRENT = { student: 'st1', parent: 'pa1', teacher: 'te1', admin: 'sf1' } as const;
+export const CURRENT = { student: 'st1', parent: 'pa1', teacher: 'te1', admin: 'sf1', author: 'sf5' } as const;
 
 const ev = (title: string, at: string, detail?: string, by?: string, tone?: TimelineEvent['tone']): TimelineEvent => ({ id: uid('ev'), at, title, detail, by, tone });
 
@@ -51,6 +51,8 @@ export interface SeedData {
   homework: Homework[];
   mockSessions: MockSession[];
   bookings: MockBooking[];
+  /** The test bank: authors write and publish here; sessions point at a test per module. */
+  tests: MockTest[];
   corrections: Correction[];
   invoices: Invoice[];
   discounts: DiscountCode[];
@@ -100,6 +102,7 @@ export function createSeed(): SeedData {
     { id: 'sf2', name: 'لیلا اکبری', mobile: '09121112002', nationalId: '0089012343', role: 'reception', status: 'active', lastActiveAt: daysFromNow(0, 8, 30) },
     { id: 'sf3', name: 'بهروز کیانی', mobile: '09121112003', nationalId: '0090123450', role: 'finance', status: 'active', lastActiveAt: daysFromNow(-1, 16) },
     { id: 'sf4', name: 'مینا حیدری', mobile: '09121112004', nationalId: '0101234567', role: 'reception', status: 'invited' },
+    { id: 'sf5', name: 'نرگس امینی', mobile: '09121112005', nationalId: '0112345678', role: 'author', status: 'active', lastActiveAt: daysFromNow(-1, 11) },
   ];
 
   const rooms: Room[] = [
@@ -260,6 +263,7 @@ export function createSeed(): SeedData {
   todayAt.setSeconds(0, 0);
 
   const mockSessions: MockSession[] = [
+    { id: 'ms-older', title: 'آزمون ماک شهریور', at: daysFromNow(-80, 9), modules: ['academic', 'general'], deliveries: ['center'], testIds: { academic: 'test-a-ac', general: 'test-a-gt' }, capacity: 24, price: 1_800_000, regClose: daysFromNow(-82, 23), slots: slotsFor(daysFromNow(-80, 9), 16, ['te1', 'te6']) },
     { id: 'ms-past', title: 'آزمون ماک مهر', at: daysFromNow(-24, 9), modules: ['academic', 'general'], deliveries: ['center', 'online'], testIds: { academic: 'test-a-ac', general: 'test-a-gt' }, capacity: 30, price: 1_900_000, regClose: daysFromNow(-26, 23), slots: slotsFor(daysFromNow(-24, 9), 24, ['te1', 'te3', 'te6']) },
     { id: 'ms-recent', title: 'آزمون ماک آبان (۱)', at: daysFromNow(-3, 9), modules: ['academic', 'general'], deliveries: ['center', 'online'], testIds: { academic: 'test-a-ac', general: 'test-a-gt' }, capacity: 30, price: 1_900_000, regClose: daysFromNow(-5, 23), slots: slotsFor(daysFromNow(-3, 9), 24, ['te1', 'te3', 'te6']) },
     { id: 'ms-today', title: 'آزمون ماک آنلاین امروز', at: iso(todayAt), modules: ['academic', 'general'], deliveries: ['online'], testIds: { academic: 'test-a-ac', general: 'test-a-gt' }, capacity: 20, price: 1_700_000, regClose: iso(addMinutes(todayAt, -60 * 12)), slots: slotsFor(iso(todayAt), 12, ['te1', 'te6']), note: 'آزمون آنلاین تا ۸ ساعت پس از شروع باز است.' },
@@ -324,6 +328,9 @@ export function createSeed(): SeedData {
     return booking;
   };
 
+  // released results (summer): the demo candidate's first mock, so the dashboard shows a trend
+  book('ms-older', 'st1', 'academic', 'released', { level: 5.6, accuracy: 0.55, writer: 'te1', delivery: 'center' });
+  [['st3', 0.7, 6.6], ['st7', 0.62, 6.2], ['st10', 0.8, 7.1]].forEach(([s, a, l]) => book('ms-older', s as string, 'academic', 'released', { accuracy: a as number, level: l as number, writer: 'te6', delivery: 'center' }));
   // released results (one month ago)
   book('ms-past', 'st1', 'academic', 'released', { level: 6.4, accuracy: 0.68, writer: 'te6', delivery: 'center' });
   [['st2', 0.55, 5.6], ['st3', 0.8, 7.2], ['st4', 0.45, 5.2], ['st7', 0.72, 6.8], ['st8', 0.6, 6.1], ['st9', 0.5, 5.7], ['st10', 0.85, 7.6]].forEach(([s, a, l], i) =>
@@ -419,7 +426,7 @@ export function createSeed(): SeedData {
   ];
 
   return {
-    students, parents, teachers, staff, rooms, terms, holidays, classes, enrollments, attendance, homework, mockSessions, bookings, corrections, invoices, discounts,
+    students, parents, teachers, staff, rooms, terms, holidays, classes, enrollments, attendance, homework, mockSessions, bookings, tests: structuredClone(MOCK_TESTS), corrections, invoices, discounts,
     leads, approvals, leaves, notices, audit, resources, news, settings: structuredClone(DEFAULT_SETTINGS),
   };
 }

@@ -1,8 +1,8 @@
 // Domain model for KLS School. Every entity here is documented in docs/08-data-model-api.md.
 // Dates are ISO strings; money is in toman (integer).
 
-export type Panel = 'student' | 'parent' | 'teacher' | 'admin';
-export type StaffRole = 'manager' | 'reception' | 'finance';
+export type Panel = 'student' | 'parent' | 'teacher' | 'admin' | 'author';
+export type StaffRole = 'manager' | 'reception' | 'finance' | 'author';
 
 export interface Session { panel: Panel; userId: string }
 
