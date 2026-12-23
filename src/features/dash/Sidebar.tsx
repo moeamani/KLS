@@ -46,16 +46,16 @@ function NavRow({ to, end, icon: IconC, label, badge, collapsed, onNavigate }: {
           'flex h-10 items-center justify-between overflow-hidden rounded-2lg p-2 outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring',
           'transition-[width,background-color] duration-300 ease-in-out motion-reduce:transition-none',
           collapsed ? 'w-9' : 'w-full',
-          isActive ? 'bg-[#eff1f4]' : 'hover:bg-background-secondary-hover',
+          isActive ? 'bg-accent-100' : 'hover:bg-background-primary-hover',
         )
       }
     >
       {({ isActive }) => (
         <>
           <span className="flex min-w-0 items-center gap-2">
-            <IconC className={cx('size-5 shrink-0', isActive ? 'text-text-primary' : 'text-foreground-icon-secondary')} aria-hidden />
+            <IconC className={cx('size-5 shrink-0', isActive ? 'text-accent-700' : 'text-foreground-icon-secondary')} aria-hidden />
             <Collapsible collapsed={collapsed}>
-              <span className={cx('text-body-medium whitespace-nowrap', isActive ? 'text-text-primary font-semibold' : 'text-text-secondary')}>{label}</span>
+              <span className={cx('text-body-medium whitespace-nowrap', isActive ? 'text-accent-700 font-semibold' : 'text-text-secondary')}>{label}</span>
             </Collapsible>
           </span>
           {badge ? (
@@ -98,9 +98,9 @@ export function Sidebar({ role, mobile = false, onClose }: { role: Role; mobile?
       aria-label={`ناوبری ${info.title}`}
       className={cx(
         'flex h-full shrink-0 flex-col justify-between overflow-hidden',
-        mobile ? 'w-full bg-white p-3' : 'border-e border-separator-border bg-white',
+        mobile ? 'w-full bg-background-primary-default p-3' : 'border-e border-separator-border bg-background-secondary-default',
         'transition-[width] duration-300 ease-in-out motion-reduce:transition-none',
-        !mobile && (collapsed ? 'w-[60px] px-[11px] py-3' : 'w-[244px] px-4 py-5'),
+        !mobile && (collapsed ? 'w-[60px] px-[11px] py-3' : 'w-[224px] px-3 py-4'),
       )}
     >
       <div className="-m-2 flex min-h-0 w-[calc(100%+16px)] flex-col gap-4 overflow-y-auto p-2 [scrollbar-width:none]">

@@ -1,7 +1,8 @@
-import { ArrowLeft, ArrowRight, Clock, Printer } from '@gravity-ui/icons';
-import { Button } from '@heroui/react';
+import { RiArrowRightLine, RiHome5Line, RiPrinterLine, RiTicketLine, RiTimeLine } from '@remixicon/react';
+import { Button, ButtonLink } from '@/components/base/buttons/button';
+import { DirectionProvider } from '@/components/foundations/direction/direction';
 import { useEffect } from 'react';
-import { Link, Navigate, Outlet, useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
+import { Link, Navigate, Outlet, useHref, useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
 import { LogoMark } from '@/components/Logo';
 import { Screen, Title } from '@/components/exam/kit';
 import { MockRunner } from '@/features/mock/MockRunner';
@@ -16,24 +17,26 @@ import type { Student } from '@/types';
 export function ExamLayout() {
   const { pathname } = useLocation();
   useEffect(() => { window.scrollTo({ top: 0 }); }, [pathname]);
+  const home = useHref('/');
+  const exams = useHref('/exam');
   return (
-    <div className="min-h-dvh bg-canvas text-[#191c22]">
-      <header className="sticky top-0 z-30 border-b border-[#191c22]/[0.08] bg-white/85 backdrop-blur-xl print:hidden short:static">
-        <div className="mx-auto flex h-14 max-w-[1040px] items-center justify-between gap-3 px-4 sm:px-6 short:h-12">
-          <Link to="/" aria-label="خانه زبان کرمانشاه، صفحه اصلی" className="flex items-center gap-2.5 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-focus">
-            <LogoMark className="size-8" />
-            <span className="leading-tight">
-              <span className="latin block text-[14px] font-extrabold text-[#1762df]">KLS <span className="font-semibold">Exams</span></span>
-              <span className="block text-[11.5px] font-semibold text-ink-2">آیلتس و تعیین سطح</span>
-            </span>
-          </Link>
-          <Link to="/" className="flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-bold text-[#191c22]/75 transition-colors hover:bg-[#191c22]/[0.06] hover:text-[#191c22]">
-            <ArrowRight className="size-3.5" />صفحه اصلی
-          </Link>
-        </div>
-      </header>
-      <main id="main"><Outlet /></main>
-    </div>
+    <DirectionProvider locale="fa-IR">
+      <div className="bui min-h-dvh bg-background-full text-text-primary">
+        <header className="sticky top-0 z-30 border-b border-separator-border bg-background-primary-default print:hidden short:static">
+          <div className="mx-auto flex h-14 max-w-[1184px] items-center justify-between gap-3 px-4 sm:px-6 short:h-12">
+            <Link to="/" aria-label="خانه زبان کرمانشاه، صفحه اصلی" className="flex items-center gap-2.5 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring">
+              <LogoMark className="size-8" />
+              <span className="grid"><span className="latin text-body-semibold">KLS Exams</span><span className="text-caption-1-medium text-text-secondary">خانه زبان کرمانشاه</span></span>
+            </Link>
+            <nav className="flex items-center gap-2" aria-label="آزمون">
+              {pathname !== '/exam' && <ButtonLink href={exams} variant="secondary" size="small" leadingIcon={RiTicketLine}>آزمون‌ها</ButtonLink>}
+              <ButtonLink href={home} variant="secondary" size="small" iconOnly aria-label="صفحه اصلی" leadingIcon={RiHome5Line} />
+            </nav>
+          </div>
+        </header>
+        <main id="main"><Outlet /></main>
+      </div>
+    </DirectionProvider>
   );
 }
 
@@ -70,26 +73,26 @@ export function ExamResultPage() {
     const reason = booking.attempt?.endReason;
     return (
       <Screen width="sm" className="grid place-items-center">
-        <section role="status" className="w-full rounded-3xl border border-border bg-white px-6 py-12 text-center shadow-sm sm:p-14">
-          <div className="mx-auto grid size-16 place-items-center rounded-[22px] bg-accent-soft text-accent">
-            <Clock className="size-8" aria-hidden />
+        <section role="status" className="grid w-full justify-items-center gap-4 rounded-3xl border border-border-button-default bg-background-primary-default px-6 py-12 text-center sm:p-14">
+          <div className="grid size-14 place-items-center rounded-2xl bg-accent-100 text-accent-700">
+            <RiTimeLine className="size-7" aria-hidden />
           </div>
-          <h1 className="mt-6 text-2xl font-bold">در انتظار اعلام نتیجه</h1>
-          <p className="mx-auto mt-3 max-w-sm leading-8 text-muted">
+          <h1 className="text-title-1-semibold">در انتظار اعلام نتیجه</h1>
+          <p className="max-w-sm text-body-regular text-text-secondary">
             {reason === 'timeout' ? 'زمان آزمون تمام شد و پاسخ‌ها ذخیره شدند.' : reason === 'connection' ? 'پس از قطع اتصال، پاسخ‌های شما ذخیره شدند.' : 'آزمون شما ثبت شد.'}
             {' '}پس از تکمیل تصحیح، همه نمره‌ها را یکجا در بخش کارنامه‌ها می‌بینید.
           </p>
-          <Button className="mt-8" onPress={() => navigate('/me')}>بازگشت به پنل داوطلب<ArrowLeft /></Button>
+          <Button className="mt-2" trailingIcon={RiArrowRightLine} onClick={() => navigate('/me')}>بازگشت به پنل داوطلب</Button>
         </section>
       </Screen>
     );
   }
   const bar = (
     <>
-      <Button variant="secondary" isIconOnly className="sm:hidden" aria-label="چاپ کارنامه" onPress={() => window.print()}><Printer /></Button>
-      <Button variant="secondary" className="max-sm:hidden" onPress={() => window.print()}><Printer />چاپ کارنامه</Button>
+      <Button variant="secondary" iconOnly className="sm:hidden" leadingIcon={RiPrinterLine} aria-label="چاپ کارنامه" onClick={() => window.print()} />
+      <Button variant="secondary" className="max-sm:hidden" leadingIcon={RiPrinterLine} onClick={() => window.print()}>چاپ کارنامه</Button>
       <span className="flex-1 max-sm:hidden" />
-      <Button size="lg" className="max-sm:flex-1" onPress={() => navigate('/exam')}>شروع آزمون تازه<ArrowLeft /></Button>
+      <Button className="h-10 max-sm:flex-1" trailingIcon={RiArrowRightLine} onClick={() => navigate('/exam')}>شروع آزمون تازه</Button>
     </>
   );
   return (

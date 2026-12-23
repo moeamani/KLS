@@ -1,5 +1,7 @@
 import { ArrowLeft } from '@gravity-ui/icons';
-import { Alert, cn, Tabs } from '@heroui/react';
+import { Alert } from '@heroui/react';
+import { Tabs, TabList, Tab, TabPanel } from '@/components/base/tabs/tabs';
+import { cx } from '@/utils/cx';
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { Stat, Ticket } from '@/components/exam/kit';
@@ -47,7 +49,7 @@ export function ResultReport({ booking, session, student, staffView = false }: {
               <circle cx="50" cy="50" r="46" className="stroke-default" />
               {headline != null && <circle cx="50" cy="50" r="46" pathLength="9" strokeDasharray={`${headline} 9`} strokeLinecap="round" className="stroke-accent" />}
             </svg>
-            <div className="relative text-center text-[#191c22]">
+            <div className="relative text-center text-text-primary">
               <div className="latin text-[10.5px] font-bold opacity-75">{single ? `${single[0].toUpperCase()}${single.slice(1)} Band` : partial ? 'Skill bands' : 'Overall Band'}</div>
               <div className="text-[40px] leading-[46px] font-black tabular">{headline != null ? formatBand(headline) : '—'}</div>
               {headline != null ? <div className="latin text-[11px] font-bold opacity-80">CEFR {cefrOf(headline)}</div> : null}
@@ -66,7 +68,7 @@ export function ResultReport({ booking, session, student, staffView = false }: {
         </div>
       } />
 
-      <div className={cn('grid gap-3', included.length >= 4 ? 'grid-cols-2 lg:grid-cols-4' : included.length === 3 ? 'grid-cols-2 sm:grid-cols-3' : included.length === 2 ? 'grid-cols-2' : 'grid-cols-1')}>
+      <div className={cx('grid gap-3', included.length >= 4 ? 'grid-cols-2 lg:grid-cols-4' : included.length === 3 ? 'grid-cols-2 sm:grid-cols-3' : included.length === 2 ? 'grid-cols-2' : 'grid-cols-1')}>
         {has('listening') ? <BandTile label="Listening" band={scores.listening?.band} sub={scores.listening ? `${faNumber(scores.listening.raw)} از ${faNumber(scores.listening.total)} درست` : undefined} /> : null}
         {has('reading') ? <BandTile label="Reading" band={scores.reading?.band} sub={scores.reading ? `${faNumber(scores.reading.raw)} از ${faNumber(scores.reading.total)} درست` : undefined} /> : null}
         {has('writing') ? <BandTile label="Writing" band={scores.writing} /> : null}
@@ -88,19 +90,17 @@ export function ResultReport({ booking, session, student, staffView = false }: {
             <span className="font-bold">پیشنهاد برای نمره بالاتر: </span>
             کمترین نمره شما در <span className="ltr font-bold">{weakest!.label}</span> است. کلاس تکمیلی <span className="ltr font-semibold">{suggestion}</span> برای همین مهارت طراحی شده است.
           </div>
-          {!staffView ? <button type="button" onClick={() => navigate(`/exam?type=single&skill=${weakest!.skill}`)} className="flex items-center gap-1 text-[13px] font-bold text-[#1762df]">آزمون تک‌مهارت<ArrowLeft className="size-3.5" /></button> : null}
+          {!staffView ? <button type="button" onClick={() => navigate(`/exam?type=single&skill=${weakest!.skill}`)} className="flex items-center gap-1 text-[13px] font-bold text-accent-600">آزمون تک‌مهارت<ArrowLeft className="size-3.5" /></button> : null}
         </div>
       ) : null}
 
-      <Tabs selectedKey={tab} onSelectionChange={(k) => setTab(String(k))} variant="secondary">
-        <Tabs.ListContainer>
-          <Tabs.List aria-label="بخش‌های کارنامه" className="mb-4">
-            {graded ? <Tabs.Tab id="feedback">بازخورد ممتحن<Tabs.Indicator /></Tabs.Tab> : null}
-            {has('listening') || has('reading') ? <Tabs.Tab id="analysis">تحلیل نوع سؤال<Tabs.Indicator /></Tabs.Tab> : null}
-            {has('listening') || has('reading') ? <Tabs.Tab id="review">پاسخ‌نامه<Tabs.Indicator /></Tabs.Tab> : null}
-          </Tabs.List>
-        </Tabs.ListContainer>
-        <Tabs.Panel id="feedback" className="grid gap-4">
+      <Tabs selectedKey={tab} onSelectionChange={(k) => setTab(String(k))} >
+          <TabList aria-label="بخش‌های کارنامه" className="flex-wrap">
+            {graded ? <Tab id="feedback">بازخورد ممتحن</Tab> : null}
+            {has('listening') || has('reading') ? <Tab id="analysis">تحلیل نوع سؤال</Tab> : null}
+            {has('listening') || has('reading') ? <Tab id="review">پاسخ‌نامه</Tab> : null}
+          </TabList>
+        <TabPanel id="feedback" className="grid gap-4">
           {!has('writing') ? null : booking.writing ? (
             <Section title="Writing" description="هر معیار از ۰ تا ۹؛ Task 2 دو برابر Task 1 وزن دارد.">
               <div className="grid gap-4 md:grid-cols-2">
@@ -130,8 +130,8 @@ export function ResultReport({ booking, session, student, staffView = false }: {
           ) : (
             <Section title="Speaking"><p className="text-[13.5px] text-muted">{booking.speakingNoShow ? 'در آزمون اسپیکینگ حاضر نشدید؛ نمره این مهارت صفر است.' : 'پس از آزمون اسپیکینگ، نمره و بازخورد اینجا می‌آید.'}</p></Section>
           )}
-        </Tabs.Panel>
-        <Tabs.Panel id="analysis">
+        </TabPanel>
+        <TabPanel id="analysis">
           <Section title="دقت به تفکیک نوع سؤال" description={has('listening') && has('reading') ? 'لیسنینگ و ریدینگ با هم.' : undefined}>
             {analysis.length ? (
               <ul className="grid gap-3">
@@ -140,7 +140,7 @@ export function ResultReport({ booking, session, student, staffView = false }: {
                   return (
                     <li key={row.type} className="grid grid-cols-[minmax(0,180px)_1fr_auto] items-center gap-3 text-[13px]">
                       <span className="truncate">{QUESTION_TYPE_LABEL[row.type]}</span>
-                      <span className="h-2.5 overflow-hidden rounded-full bg-default"><span className={cn('block h-full rounded-full', ratio >= 0.75 ? 'bg-success' : ratio >= 0.5 ? 'bg-accent' : 'bg-warning')} style={{ width: `${ratio * 100}%` }} /></span>
+                      <span className="h-2.5 overflow-hidden rounded-full bg-default"><span className={cx('block h-full rounded-full', ratio >= 0.75 ? 'bg-success' : ratio >= 0.5 ? 'bg-accent' : 'bg-warning')} style={{ width: `${ratio * 100}%` }} /></span>
                       <span className="w-24 text-end tabular text-ink-2">{faNumber(row.correct)} از {faNumber(row.total)} · {faPercent(ratio)}</span>
                     </li>
                   );
@@ -148,8 +148,8 @@ export function ResultReport({ booking, session, student, staffView = false }: {
               </ul>
             ) : <p className="text-sm text-muted">پاسخی ثبت نشده است.</p>}
           </Section>
-        </Tabs.Panel>
-        <Tabs.Panel id="review" className="grid gap-4">
+        </TabPanel>
+        <TabPanel id="review" className="grid gap-4">
           {booking.attempt ? (
             (['listening', 'reading'] as const).filter(has).map((section) => (
               <Section key={section} title={<span className="ltr">{section === 'listening' ? 'Listening' : 'Reading'}</span>}>
@@ -166,7 +166,7 @@ export function ResultReport({ booking, session, student, staffView = false }: {
               </Section>
             ))
           ) : <p className="text-sm text-muted">پاسخی ثبت نشده است.</p>}
-        </Tabs.Panel>
+        </TabPanel>
       </Tabs>
       <p className="text-xs leading-6 text-muted">این کارنامه نتیجه آزمون آزمایشی خانه زبان کرمانشاه است و مدرک رسمی IELTS محسوب نمی‌شود.</p>
     </div>

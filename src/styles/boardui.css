@@ -3,7 +3,7 @@
    scale and the component animations, for the dashboards.
 
    Re-branded for KLS in the token layer only, as BoardUI's theming guide asks:
-   - the accent ramp sits on the primary action blue
+   - the accent ramp sits on the primary action green
    - chart series use the same colours as the skill badges
    - the page ground is the KLS canvas and primary text the KLS ink
    Left out on purpose: BoardUI's Inter family (the app uses Yekan Bakh and
@@ -57,17 +57,17 @@
    * primitives above. Content/data blues (charts, status chips, calendar
    * events, info notifications) deliberately keep referencing blue-*.
    * --------------------------------------------------------------------------*/
-  --color-accent-50:  #eaf3ff;
-  --color-accent-100: #d6e8ff;
-  --color-accent-200: #b5d5ff;
-  --color-accent-300: #86b7ff;
-  --color-accent-400: #4c92ff;
-  --color-accent-500: #1762df;
-  --color-accent-600: #114fbd;
-  --color-accent-700: #191c22;
-  --color-accent-800: #16386c;
-  --color-accent-900: #11151d;
-  --color-accent-950: #0b0c26;
+  --color-accent-50:  #edf7f1;
+  --color-accent-100: #d8eee0;
+  --color-accent-200: #b7e0c8;
+  --color-accent-300: #a8ebc7;
+  --color-accent-400: #447d64;
+  --color-accent-500: #2b684f;
+  --color-accent-600: #21573f;
+  --color-accent-700: #174733;
+  --color-accent-800: #123a2a;
+  --color-accent-900: #132d23;
+  --color-accent-950: #0d2119;
 
   /* ----- Typography ----------------------------------------------------------
    * Font sizes, weights, line-heights, and tracking all match Tailwind v4
@@ -1994,13 +1994,13 @@ input[type="search"]::-webkit-search-cancel-button {
 
 /* ---- KLS brand on the BoardUI semantic layer ---- */
 :root {
-  --color-background-full: #f7f8fa;
-  --color-text-primary: #11151d;
-  --color-foreground-icon-primary: #11151d;
+  --color-background-full: #f2f4f1;
+  --color-text-primary: #19231e;
+  --color-foreground-icon-primary: #19231e;
 
-  --color-chart-1: #3282ff; --color-chart-1-active: #155edb;
-  --color-chart-2: #ff8d38; --color-chart-2-active: #cc5300;
-  --color-chart-3: #2cc6ac; --color-chart-3-active: #087564;
+  --color-chart-1: #418264; --color-chart-1-active: #21573f;
+  --color-chart-2: #b8783e; --color-chart-2-active: #925620;
+  --color-chart-3: #a2cdb2; --color-chart-3-active: #447d64;
   --color-chart-4: #e95898; --color-chart-4-active: #b31d63;
   --color-chart-5: #875ee8; --color-chart-5-active: #5836b7;
   --color-chart-6: #509dd8; --color-chart-6-active: #1e6ca8;

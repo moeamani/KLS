@@ -1,682 +1,266 @@
-import { ArrowDownToLine, ArrowLeft, Bars, ChevronDown, CircleCheck, CircleCheckFill, Handset, LogoTelegram, MapPin, Person, Picture, Xmark } from '@gravity-ui/icons';
-import { cn } from '@heroui/react';
-import { motion } from 'motion/react';
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { useNavigate } from 'react-router';
-import { DitherSwap } from '@/components/DitherSwap';
-import { LogoMark } from '@/components/Logo';
-import { useFitText } from '@/hooks/useFitText';
-import { useReducedMotion } from '@/hooks/useReducedMotion';
-import { useReveals } from '@/hooks/useReveals';
-import { clamp, range } from '@/lib/math';
-import { isReduced, onFrame, pauseScroll, scrollToId, scrollToY, startScroll } from '@/lib/scroll';
+import { useEffect, useState, type ReactNode } from 'react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { Link, useHref } from 'react-router';
 import {
-  AGES, C, calendar, contact, DOWNLOADS, GALLERY, ielts, INSTAGRAM, MENU, path, PHONES, programs, system, TELEGRAM, WEEK, WHY, type Age,
-} from './landing/content';
-import { Marquee } from './landing/Marquee';
-import { Path } from './landing/Path';
-import { Reel } from './landing/Reel';
-import { Stage } from './landing/Stage';
-import { CYCLE, type ShapeKind } from './landing/shapes';
-import { Container, Display, Eyebrow, Mixed, pill, Shape } from './landing/ui';
+  RiArrowDownLine, RiArrowLeftLine, RiArrowRightLine, RiBookOpenLine, RiCalendarLine, RiCheckboxCircleLine,
+  RiGraduationCapLine, RiHeadphoneLine, RiLayoutGridLine, RiLoginBoxLine, RiMenuLine,
+  RiMicLine, RiPencilLine, RiPhoneLine, RiQuestionAnswerLine, RiTimeLine,
+} from '@remixicon/react';
+import { Accordion, AccordionItem } from '@/components/base/accordion/accordion';
+import { Chip } from '@/components/base/badges/chip';
+import { Button, ButtonLink } from '@/components/base/buttons/button';
+import { Drawer, DrawerBody, DrawerHeader } from '@/components/base/drawer/drawer';
+import { SegmentedControl, SegmentedControlItem } from '@/components/base/segmented-control/segmented-control';
+import { Tabs, TabList, Tab, TabPanel } from '@/components/base/tabs/tabs';
+import { LogoMark } from '@/components/Logo';
+import { AGES, calendar, DOWNLOADS, history, ielts, INSTAGRAM, path, PHONES, programs, system, TELEGRAM, WHY } from './landing/content';
+import './landing/stage.css';
 
-/* ------------------------------------------------------------- following links */
+const navigation = [
+  { id: 'exams', label: 'آزمون‌ها' },
+  { id: 'courses', label: 'دوره‌ها' },
+  { id: 'about', label: 'درباره مؤسسه' },
+  { id: 'contact', label: 'تماس' },
+];
 
-let ageListeners: ((a: Age) => void)[] = [];
-let currentAge: Age = 'kids';
-function useAge(): [Age, (a: Age) => void] {
-  const [age, setLocal] = useState<Age>(currentAge);
-  useEffect(() => {
-    ageListeners.push(setLocal);
-    return () => {
-      ageListeners = ageListeners.filter((f) => f !== setLocal);
-    };
-  }, []);
-  return [age, (a) => {
-    currentAge = a;
-    ageListeners.forEach((f) => f(a));
-  }];
-}
+const offerings = [
+  { title: 'ماک کامل آیلتس', detail: 'هر چهار مهارت در شرایط آزمون، با کارنامه و بازخورد ممتحن.', to: '/exam', icon: RiLayoutGridLine },
+  { title: 'ماک تک‌مهارت', detail: 'یک مهارت را انتخاب کنید و همان بخش را تمرین کنید.', to: '/exam?type=single', icon: RiHeadphoneLine },
+  { title: 'تعیین سطح زبان', detail: 'سطح زبان و دوره مناسب خود را با ۱۵ سؤال پیدا کنید.', to: '/exam?type=placement', icon: RiGraduationCapLine },
+  { title: 'آزمون کلاس', detail: 'با کد مدرس وارد آزمون ارزیابی پیشرفت شوید.', to: '/exam?type=progress', icon: RiBookOpenLine },
+];
 
-/** `/path` routes, `#id` scrolls, `#ages:kids` scrolls and picks an age. */
-function useFollow() {
-  const navigate = useNavigate();
-  const [, setAge] = useAge();
-  return (to: string) => {
-    if (to.startsWith('/')) {
-      navigate(to);
-      return;
-    }
-    const [id, age] = to.slice(1).split(':');
-    if (age) setAge(age as Age);
-    scrollToId(id);
-  };
-}
+const skills = [
+  { id: 'listening', name: 'Listening', icon: RiHeadphoneLine, time: '30 min', title: 'Community library', detail: 'Listen to a conversation and complete the notes.', prompt: 'Membership includes access to…' },
+  { id: 'reading', name: 'Reading', icon: RiBookOpenLine, time: '60 min', title: 'Designing greener cities', detail: 'Read the passage and match each heading to a paragraph.', prompt: 'Which heading fits paragraph B?' },
+  { id: 'writing', name: 'Writing', icon: RiPencilLine, time: '60 min', title: 'Compare the figures', detail: 'Summarise the information and report the main features.', prompt: 'Write at least 150 words.' },
+  { id: 'speaking', name: 'Speaking', icon: RiMicLine, time: '15 min', title: 'A place you like to visit', detail: 'Describe the place and explain why it matters to you.', prompt: 'Prepare for a conversation with your examiner.' },
+] as const;
 
-/* ------------------------------------------------------------------- menus */
+const ease = [0.22, 1, 0.36, 1] as const;
+const appear = { opacity: 0, scale: 0.95, filter: 'blur(2px)' };
+const settle = { opacity: 1, scale: 1, filter: 'blur(0px)' };
 
-function MegaMenu({ onFollow }: { onFollow: (to: string) => void }) {
+function Jump({ id, children, onSelect }: { id: string; children: ReactNode; onSelect?: () => void }) {
+  const reduced = useReducedMotion();
+  const href = useHref('/');
   return (
-    <nav aria-label="منوی اصلی" className="hidden items-center gap-0.5 lg:flex" onKeyDown={(e) => { if (e.key === 'Escape') e.currentTarget.querySelector<HTMLElement>(':focus')?.blur(); }}>
-      {MENU.map((item) => (
-        <div key={item.label} className="group relative">
-          <button type="button" aria-haspopup="true" className="flex h-10 items-center gap-1 rounded-full px-3.5 text-[14px] font-bold text-[#191c22] outline-none transition-colors hover:bg-[#191c22]/[0.06] focus-visible:ring-2 focus-visible:ring-focus">
-            {item.label}
-            <ChevronDown className="size-3.5 transition-transform group-focus-within:rotate-180 group-hover:rotate-180" />
-          </button>
-          {/* The panel scrolls inside itself, so it never runs off a short screen. */}
-          <div className="invisible absolute start-0 top-full z-40 translate-y-1 pt-3 opacity-0 transition-[opacity,visibility,translate] duration-200 group-focus-within:visible group-focus-within:translate-y-0 group-focus-within:opacity-100 group-hover:visible group-hover:translate-y-0 group-hover:opacity-100">
-            <div data-lenis-prevent className="flex max-h-[calc(100dvh-6rem)] gap-5 overflow-y-auto rounded-[20px] bg-white p-6 shadow-[0_30px_70px_-20px_rgb(18_19_58/0.35)] ring-1 ring-[#191c22]/10">
-              {item.columns.map((col, ci) => (
-                <div key={col.title} className="w-44 shrink-0">
-                  <div className="mb-2 flex items-center gap-1.5 text-[12.5px] font-extrabold text-brand">
-                    <Shape kind={CYCLE[ci % CYCLE.length]} className="size-2.5" color={C.saffronDeep} />
-                    {col.title}
-                  </div>
-                  <ul className="grid gap-0.5">
-                    {col.links.map((l) => (
-                      <li key={l.label}>
-                        <button type="button" onClick={(e) => { e.currentTarget.blur(); onFollow(l.to); }} className="w-full rounded-lg px-2 py-1.5 text-start text-[13.5px] text-[#515864] outline-none hover:bg-[#eaf3ff] hover:text-[#191c22] focus-visible:ring-2 focus-visible:ring-focus">
-                          <Mixed text={l.label} />
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ))}
+    <a href={href} onClick={(event) => {
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      onSelect?.();
+      document.getElementById(id)?.scrollIntoView({ behavior: reduced ? 'instant' : 'smooth', block: 'start' });
+    }} className="flex min-h-10 items-center rounded-xl px-3 text-body-medium text-text-secondary outline-none transition-colors hover:bg-background-secondary-hover hover:text-text-primary focus-visible:ring-2 focus-visible:ring-border-focus-ring">
+      {children}
+    </a>
+  );
+}
+
+function ExamPreview() {
+  const reduced = useReducedMotion();
+  const [selected, setSelected] = useState<(typeof skills)[number]['id']>('listening');
+  const skill = skills.find((entry) => entry.id === selected)!;
+  return (
+    <motion.div initial={reduced ? false : appear} animate={settle} transition={{ duration: reduced ? 0 : 0.4, ease, delay: reduced ? 0 : 0.08 }}
+      className="landing-window text-text-primary">
+      <div className="landing-window-bar">
+        <span className="landing-skilled-icon"><RiLayoutGridLine className="size-4" aria-hidden /></span>
+        <span className="text-body-medium">پیش‌نمایش آزمون</span>
+        <span className="ms-auto"><Chip variant="subtle" color="neutral">نمونه</Chip></span>
+      </div>
+      <div className="grid min-w-0 gap-3 p-3 sm:gap-4 sm:p-4" dir="ltr" lang="en">
+        <SegmentedControl className="w-full flex-wrap justify-stretch" aria-label="Exam skill preview" selectedKeys={[selected]} onSelectionChange={(keys) => {
+          const next = skills.find((entry) => keys.has(entry.id));
+          if (next) setSelected(next.id);
+        }}>
+          {skills.map((entry) => <SegmentedControlItem key={entry.id} id={entry.id} className="min-w-0 flex-1 px-1.5">{entry.name}</SegmentedControlItem>)}
+        </SegmentedControl>
+        <AnimatePresence initial={false} mode="wait">
+          <motion.div key={selected} initial={reduced ? false : appear} animate={settle} exit={reduced ? undefined : { opacity: 0 }}
+            transition={{ duration: reduced ? 0 : 0.22, ease }} className="landing-preview" aria-live="polite">
+            <div className="flex items-center justify-between gap-3">
+              <span className="landing-skilled-icon"><skill.icon aria-hidden className="size-5" /></span>
+              <span className="inline-flex items-center gap-1.5 rounded-lg bg-background-secondary-default px-2 py-1.5 text-caption-1-medium text-text-secondary"><RiTimeLine aria-hidden />{skill.time}</span>
             </div>
-          </div>
-        </div>
-      ))}
-    </nav>
-  );
-}
-
-function MobileMenu({ open, onClose, onFollow }: { open: boolean; onClose: () => void; onFollow: (to: string) => void }) {
-  const dialogRef = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    if (!open || !dialogRef.current) return;
-    const dialog = dialogRef.current;
-    const prev = document.body.style.overflow;
-    dialog.showModal();
-    pauseScroll(true);
-    document.body.style.overflow = 'hidden';
-    return () => {
-      dialog.close();
-      pauseScroll(false);
-      document.body.style.overflow = prev;
-    };
-  }, [open]);
-  if (!open) return null;
-  const quick = [
-    { label: 'پورتال زبان‌آموز', to: '/login', icon: Person, bg: C.blue, fg: C.white },
-    { label: 'دانلود', to: '#downloads', icon: ArrowDownToLine, bg: C.saffron, fg: C.navy },
-    { label: 'تماس', to: '#contact', icon: Handset, bg: C.lilac, fg: C.navy },
-  ];
-  // A full-screen sheet with its own close button: it works at any height and any scroll position.
-  return (
-    <dialog ref={dialogRef} id="mobile-menu" data-lenis-prevent aria-label="منو" onCancel={(e) => { e.preventDefault(); onClose(); }} className="fixed inset-0 h-dvh max-h-none w-full max-w-none overflow-y-auto overscroll-contain bg-canvas">
-      <div className="sticky top-0 z-10 flex h-16 items-center justify-between bg-white/95 px-4 backdrop-blur">
-        <span className="flex items-center gap-2.5">
-          <LogoMark className="size-8" />
-          <span className="text-[15px] font-black text-[#191c22]">خانه زبان کرمانشاه</span>
-        </span>
-        <button autoFocus type="button" aria-label="بستن منو" onClick={onClose} className="grid size-10 place-items-center rounded-full bg-[#191c22]/[0.07] text-[#191c22]">
-          <Xmark />
-        </button>
-      </div>
-      <div className="grid gap-2 px-4 pt-2 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
-        {MENU.map((item) => (
-          <details key={item.label} className="group rounded-[22px] bg-white shadow-[0_1px_0_rgb(18_19_58/0.06)]">
-            <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-4 text-[16px] font-black text-[#191c22] [&::-webkit-details-marker]:hidden">
-              {item.label}
-              <ChevronDown className="size-4 transition-transform group-open:rotate-180" />
-            </summary>
-            <div className="grid gap-3 border-t border-[#191c22]/[0.06] px-4 py-3">
-              {item.columns.map((col) => (
-                <div key={col.title}>
-                  <div className="text-[12px] font-extrabold text-brand">{col.title}</div>
-                  {col.links.map((l) => (
-                    <button key={l.label} type="button" onClick={() => { onClose(); requestAnimationFrame(() => onFollow(l.to)); }} className="block w-full py-2 text-start text-[14.5px] text-[#515864]">
-                      <Mixed text={l.label} />
-                    </button>
-                  ))}
-                </div>
-              ))}
+            <div className="grid gap-1">
+              <h2 className="text-title-2-semibold">{skill.title}</h2>
+              <p className="text-body-regular text-text-secondary">{skill.detail}</p>
             </div>
-          </details>
-        ))}
-        <div className="mt-2 grid grid-cols-3 gap-2">
-          {quick.map((q) => (
-            <button key={q.label} type="button" onClick={() => { onClose(); requestAnimationFrame(() => onFollow(q.to)); }} className="flex flex-col items-center gap-1.5 rounded-[22px] px-2 py-4 text-[12.5px] font-extrabold" style={{ background: q.bg, color: q.fg }}>
-              <q.icon className="size-5" />
-              {q.label}
-            </button>
-          ))}
-        </div>
+            {selected === 'listening' ? (
+              <div aria-hidden className="landing-wave">
+                {[8, 15, 13, 23, 18, 32, 24, 35, 30, 12, 26, 37, 22, 30, 16, 25, 10, 17, 8, 12, 9, 5, 10, 7, 12, 8, 15, 6].map((height, i) => (
+                  <motion.span key={i} style={{ height }} initial={reduced ? false : { scaleY: 0.25 }}
+                    animate={{ scaleY: 1 }} transition={{ duration: reduced ? 0 : 0.36, delay: reduced ? 0 : i * 0.016, ease }}
+                    className={i < 15 ? 'bg-accent-500' : 'bg-accent-200'} />
+                ))}
+              </div>
+            ) : <div aria-hidden className="grid h-12 content-center gap-2 px-1"><span className="h-1.5 w-full rounded-full bg-accent-200" /><span className="h-1.5 w-4/5 rounded-full bg-accent-100" /><span className="h-1.5 w-2/3 rounded-full bg-accent-100" /></div>}
+            <div className="flex items-center gap-2 border-t border-separator-border pt-3 text-body-medium text-text-primary">
+              <RiQuestionAnswerLine className="size-4 shrink-0 text-text-tertiary" aria-hidden />{skill.prompt}
+            </div>
+          </motion.div>
+        </AnimatePresence>
       </div>
-    </dialog>
+      <div className="flex items-center justify-between gap-3 border-t border-separator-border px-4 py-2.5 text-caption-1-medium text-text-secondary">
+        <span className="flex items-center gap-1.5"><RiCheckboxCircleLine className="size-4 text-accent-600" aria-hidden />آشنایی با محیط آزمون</span>
+        <bdi className="latin">KLS EXAMS</bdi>
+      </div>
+    </motion.div>
   );
 }
 
-/* --------------------------------------------------------------- statement */
-
-/** The system in one sentence, lit word by word as it passes through the screen. */
-function Statement() {
-  const ref = useRef<HTMLParagraphElement>(null);
-  useEffect(() => {
-    const el = ref.current!;
-    const words = [...el.querySelectorAll<HTMLSpanElement>('[data-w]')];
-    let last = -1;
-    return onFrame(() => {
-      const r = el.getBoundingClientRect();
-      const vh = window.innerHeight;
-      if (r.bottom < -vh * 0.2 || r.top > vh) return;
-      const prog = isReduced() ? 1 : range(vh * 0.85 - r.top, 0, r.height + vh * 0.3);
-      if (Math.abs(prog - last) < 0.0005) return;
-      last = prog;
-      const n = words.length;
-      words.forEach((w, i) => {
-        w.style.opacity = (0.7 + 0.3 * clamp(prog * n * 1.15 - i)).toFixed(3);
-      });
-    });
-  }, []);
+function SectionHeading({ title, children }: { title: string; children?: ReactNode }) {
   return (
-    <p ref={ref} className="text-[clamp(1.6rem,4.2vw,3.4rem)] leading-[1.55] font-black text-[#191c22]">
-      {system.statement.split(' ').map((w, i) => {
-        const marked = system.marked.some((m) => w.startsWith(m));
-        return (
-          <span key={i}>
-            <span data-w className={cn('inline-block', marked && 'text-[#114eb9] [background:linear-gradient(transparent_62%,#d6e8ff_62%,#d6e8ff_92%,transparent_92%)]')} style={{ opacity: 0.7 }}>
-              {w}
-            </span>{' '}
-          </span>
-        );
-      })}
-    </p>
-  );
-}
-
-/* --------------------------------------------------------------- age groups */
-
-/** Badges of the twenty reasons: four shapes that leave room for a number, in turn. */
-const WHY_SHAPES: ShapeKind[] = ['flower', 'tile', 'circle', 'clover'];
-
-/** Shapes for the three age groups. */
-const AGE_SHAPE: Record<Age, ShapeKind> = { kids: 'flower', teens: 'tile', adults: 'arch' };
-
-function AgeGroups({ onFollow }: { onFollow: (to: string) => void }) {
-  const [age, setAge] = useAge();
-  const keys = Object.keys(AGES) as Age[];
-  const body = (k: Age) => {
-    const x = AGES[k];
-    const dark = x.fg === C.white;
-    return (
-      <div className="relative grid gap-8 overflow-hidden p-6 sm:p-10 lg:grid-cols-[1fr_1.1fr] lg:gap-14" style={{ background: x.bg, color: x.fg }}>
-        <Shape kind={AGE_SHAPE[k]} className="pointer-events-none absolute -bottom-20 -left-16 w-64 opacity-25 sm:w-80" color={dark ? C.navy : C.white} />
-        <div className="relative">
-          <div className="text-[14px] font-extrabold opacity-75">{x.range}</div>
-          <h3 className="mt-1 text-[clamp(2.6rem,6vw,4.25rem)] leading-[1.1] font-black">{x.label}</h3>
-          <p className="mt-4 text-[15.5px] leading-8 opacity-90"><Mixed text={x.intro} /></p>
-          <button type="button" onClick={() => onFollow('#contact')} className={cn(pill, 'mt-6 h-12 px-6 text-[15px]')} style={{ background: x.fg, color: x.bg }}>
-            مشاوره و ثبت‌نام
-            <ArrowLeft className="size-4" />
-          </button>
-        </div>
-        <ul className="relative grid content-start">
-          <li className="flex items-center gap-2 border-b pb-4 text-[15px] font-extrabold" style={{ borderColor: dark ? 'rgb(255 255 255 / 0.18)' : 'rgb(30 31 99 / 0.15)' }}>
-            {x.when}
-          </li>
-          {x.reasons.map(([t, d]) => (
-            <li key={t} className="flex gap-3 border-b py-4 last:border-0" style={{ borderColor: dark ? 'rgb(255 255 255 / 0.18)' : 'rgb(30 31 99 / 0.15)' }}>
-              <CircleCheckFill className="mt-1 size-4 shrink-0" style={{ color: dark ? C.saffron : C.blue }} />
-              <span>
-                <span className="block text-[15.5px] font-black">{t}</span>
-                <span className="mt-0.5 block text-[14px] leading-7 opacity-80"><Mixed text={d} /></span>
-              </span>
-            </li>
-          ))}
-        </ul>
-      </div>
-    );
-  };
-  return (
-    <div>
-      <div role="tablist" aria-label="رده سنی" className="mb-5 inline-flex gap-1 rounded-full bg-white p-1.5 ring-1 ring-[#191c22]/10">
-        {keys.map((k) => (
-          <button key={k} type="button" role="tab" aria-selected={age === k} onClick={() => setAge(k)} className="relative rounded-full px-4 py-2 text-[14.5px] font-extrabold outline-none focus-visible:ring-2 focus-visible:ring-focus sm:px-6" style={{ color: age === k ? AGES[k].fg : C.navy }}>
-            {age === k ? <motion.span layoutId="age-pill" className="absolute inset-0 rounded-full" style={{ background: AGES[k].bg }} transition={{ type: 'spring', stiffness: 420, damping: 20 }} /> : null}
-            <span className="relative">{AGES[k].label}</span>
-          </button>
-        ))}
-      </div>
-      <DitherSwap swapKey={age} duration={900} reserve={keys.map((k) => <div key={k}>{body(k)}</div>)} className="overflow-hidden rounded-[32px]">
-        <div aria-label={AGES[age].label}>{body(age)}</div>
-      </DitherSwap>
+    <div className="grid max-w-2xl gap-2">
+      <h2 className="text-title-1-semibold text-text-primary">{title}</h2>
+      {children ? <p className="text-body-regular text-text-secondary">{children}</p> : null}
     </div>
   );
 }
-
-/* -------------------------------------------------------------- the wordmark */
-
-function Wordmark() {
-  const ref = useFitText<HTMLSpanElement>();
-  return (
-    <div aria-hidden className="overflow-hidden px-4 sm:px-6 lg:px-8">
-      <span ref={ref} className="inline-block pt-[0.08em] leading-[1.15] font-black whitespace-nowrap text-[#f2b54a]">
-        {contact.wordmark}
-      </span>
-    </div>
-  );
-}
-
-/* ------------------------------------------------------------------- tapes */
-
-/**
- * Tapes laid across the seam between two sections. The wrapper has no height, so
- * the sections keep their own spacing; the tapes sit centred on the seam and above
- * both sections, so neither section's background can cover them.
- */
-function Seam({ children }: { children: ReactNode }) {
-  return (
-    <div aria-hidden className="relative z-30 h-0">
-      <div className="absolute inset-x-0 top-0 grid -translate-y-1/2 *:[grid-area:1/1]">{children}</div>
-    </div>
-  );
-}
-
-/* --------------------------------------------------------------------- page */
 
 export function LandingPage() {
-  const navigate = useNavigate();
-  const follow = useFollow();
   const reduced = useReducedMotion();
   const [menu, setMenu] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
-  const pageRef = useReveals<HTMLDivElement>();
-
+  const href = useHref('/');
+  const book = useHref('/exam');
+  const placement = useHref('/exam?type=placement');
+  const login = useHref('/login');
   useEffect(() => {
     document.title = 'خانه زبان کرمانشاه · KLS School';
-  }, []);
-  useEffect(() => startScroll(reduced), [reduced]);
-  useEffect(() => {
-    let last = false;
-    return onFrame(() => {
-      const s = window.scrollY > 24;
-      if (s !== last) {
-        last = s;
-        setScrolled(s);
-      }
-    });
+    window.scrollTo(0, 0);
   }, []);
 
   return (
-    <div ref={pageRef} className="min-h-dvh overflow-x-clip bg-white text-foreground">
-      <header className={cn('sticky top-0 z-40 border-b border-black/5 bg-white/95 backdrop-blur-xl short:static', scrolled && 'shadow-sm')}>
-        <Container className="flex h-16 items-center gap-2 sm:h-[76px] sm:gap-4">
-          <a href="#/" className="flex shrink-0 items-center gap-2.5 rounded-lg" onClick={(e) => { e.preventDefault(); scrollToY(0); }}>
-            <LogoMark className="size-9 sm:size-10" />
-            <span className="flex flex-col">
-              <span className="text-[15px] leading-6 font-extrabold sm:text-[17px]">خانه زبان کرمانشاه</span>
-              <span className="latin text-[10px] font-semibold tracking-[0.18em] text-ink-2">KLS SCHOOL</span>
-            </span>
-          </a>
-          <div className="flex flex-1 items-center justify-center">
-            <MegaMenu onFollow={follow} />
-            <button type="button" onClick={() => follow('#downloads')} className="hidden h-10 rounded-full px-3 text-sm font-bold hover:bg-canvas xl:block">دانلود</button>
-            <button type="button" onClick={() => follow('#contact')} className="hidden h-10 rounded-full px-3 text-sm font-bold hover:bg-canvas lg:block">تماس با ما</button>
+    <div className="bui landing bg-background-full text-text-primary">
+      <header className="landing-header">
+        <div className="landing-container flex h-16 items-center justify-between gap-2 sm:gap-5">
+          <Link to="/" className="flex shrink-0 items-center gap-2.5 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring">
+            <LogoMark className="size-8" />
+            <span className="grid text-body-semibold">خانه زبان کرمانشاه<span className="latin text-caption-1-medium text-text-secondary">KLS School</span></span>
+          </Link>
+          <nav className="hidden items-center md:flex" aria-label="منوی اصلی">{navigation.map((item) => <Jump key={item.id} id={item.id}>{item.label}</Jump>)}</nav>
+          <div className="flex items-center gap-2">
+            <ButtonLink href={login} variant="secondary" leadingIcon={RiLoginBoxLine}>ورود به پنل</ButtonLink>
+            <Button className="md:hidden" variant="secondary" iconOnly leadingIcon={RiMenuLine} aria-label="منو" aria-expanded={menu} onClick={() => setMenu(true)} />
           </div>
-          <button type="button" onClick={() => navigate('/login')} className="flex h-10 items-center gap-2 rounded-xl bg-foreground px-3 text-sm font-bold text-white transition hover:bg-brand sm:h-11 sm:px-5">
-            <Person className="size-4" aria-hidden /><span>ورود<span className="hidden sm:inline"> به پنل</span></span>
-          </button>
-          <button type="button" aria-label="منو" aria-expanded={menu} aria-controls="mobile-menu" onClick={() => setMenu(true)} className="grid size-10 place-items-center rounded-xl bg-canvas lg:hidden">
-            <Bars />
-          </button>
-        </Container>
+        </div>
       </header>
-      <MobileMenu open={menu} onClose={() => setMenu(false)} onFollow={follow} />
-
+      <Drawer isOpen={menu} onOpenChange={setMenu} placement="start" size="sm" aria-label="منو">
+        <DrawerHeader title="خانه زبان کرمانشاه" />
+        <DrawerBody>{navigation.map((item) => <Jump key={item.id} id={item.id} onSelect={() => setMenu(false)}>{item.label}</Jump>)}</DrawerBody>
+      </Drawer>
       <main>
-        <Stage />
-
-        {/* the system, in one sentence */}
-        <section id="system" className="relative py-20 sm:py-24">
-          <Container>
-            <div data-reveal><Eyebrow mark="circle">{system.eyebrow}</Eyebrow></div>
-            <div className="mt-6 max-w-[62rem]">
-              <Statement />
-            </div>
-            <ul className="mt-10 flex flex-wrap gap-2.5" data-reveal>
-              {system.skills.map((s, i) => (
-                <li key={s.en} className="flex items-center gap-2 rounded-full px-4 py-2.5 text-[15px] font-extrabold" style={{ background: [C.blue, C.saffron, C.lilac, C.navy][i], color: i % 3 === 0 ? C.white : C.navy, rotate: `${[-3, 2, -1.5, 3][i]}deg` }}>
-                  <span className="latin">{s.en}</span>
-                  <span className="opacity-70">· {s.fa}</span>
-                </li>
-              ))}
-            </ul>
-            <dl className="mt-16 grid grid-cols-2 border-t border-[#191c22]/15 lg:grid-cols-4">
-              {system.stats.map((s, i) => (
-                <div key={s.label} data-reveal style={{ '--i': i } as CSSProperties} className={cn('border-b border-[#191c22]/15 py-6 lg:border-b-0', i % 2 === 1 && 'ps-5 lg:ps-0', i > 0 && 'lg:border-s lg:ps-6', i % 2 === 1 && 'border-s')}>
-                  <dd className={cn('leading-none font-black text-[#1762df]', s.latin ? 'latin text-[clamp(2.2rem,4.6vw,3.6rem)]' : 'text-[clamp(3rem,7vw,5.5rem)]')}>{s.value}</dd>
-                  <dt className="mt-3 text-[14px] font-bold text-[#515864]">{s.label}</dt>
-                </div>
-              ))}
-            </dl>
-          </Container>
-        </section>
-
-        <Path />
-
-        {/* age groups */}
-        <section id="ages" className="py-24 sm:py-32">
-          <Container>
-            <div data-reveal>
-              <Eyebrow mark="flower">دوره زبان انگلیسی گروهی</Eyebrow>
-              <Display>کلاسی که برای سن شما ساخته شده.</Display>
-              <p className="mt-4 max-w-2xl text-[16px] leading-8 text-[#515864]">کلاس‌ها بر اساس رده سنی جدا شده‌اند تا ارتباط مدرس و زبان‌آموز یکدست‌تر باشد.</p>
-            </div>
-            <div className="mt-10" data-reveal>
-              <AgeGroups onFollow={follow} />
-            </div>
-          </Container>
-        </section>
-
-        {/* Two tapes crossed over the seam between the age groups and IELTS. */}
-        <Seam>
-          <Marquee duration={46} dot={C.blue} className="-mx-[4%] rotate-[3.4deg] bg-[#b5d5ff] py-2.5 text-[15px] font-black text-[#191c22] sm:py-3 sm:text-[19px]"
-            items={path.levels.map((l) => <><span className="latin">{l.code}</span> {l.name}</>)} />
-          <Marquee reverse duration={38} dot={C.blue} className="-mx-[4%] -rotate-[2deg] bg-[#f2b54a] py-3.5 text-[18px] font-black text-[#191c22] shadow-[0_14px_30px_-14px_rgb(18_19_58/0.45)] sm:py-4 sm:text-[24px]"
-            items={['Listening', 'شنیدن', 'Reading', 'خواندن', 'Writing', 'نوشتن', 'Speaking', 'صحبت کردن', 'Grammar', 'Vocabulary', 'کلاس بحث آزاد']} />
-        </Seam>
-
-        {/* IELTS department */}
-        <section id="ielts" className="relative overflow-hidden py-24 text-white sm:py-32" style={{ background: C.ink }}>
-          <Container className="relative">
-            <div className="flex flex-wrap items-end justify-between gap-8" data-reveal>
-              <div className="max-w-3xl">
-                <Eyebrow light mark="star">{ielts.eyebrow}</Eyebrow>
-                <Display light>
-                  از کلاس آمادگی تا <span className="text-[#f2b54a]">آزمون آزمایشی</span>
-                </Display>
-                <p className="mt-4 max-w-xl text-[16px] leading-8 text-white/70">{ielts.body}</p>
+        <section className="landing-hero">
+          <div className="landing-container grid items-center gap-8 py-12 lg:grid-cols-[0.9fr_1.1fr] lg:gap-14 lg:py-16">
+            <motion.div initial={reduced ? false : appear} animate={settle} transition={{ duration: reduced ? 0 : 0.4, ease }} className="grid justify-items-start gap-5">
+              <span className="landing-hero-label"><span className="size-2 rounded-full bg-accent-300" aria-hidden />آزمون‌ها و آموزش زبان</span>
+              <h1 className="max-w-2xl text-display-2-semibold sm:text-display-1-semibold">
+                برای آیلتس<br className="hidden sm:block" /> <span className="text-accent-300">آماده‌تر باشید.</span>
+              </h1>
+              <p className="landing-hero-copy max-w-md text-headline-regular">
+                هر چهار مهارت را در آزمون آزمایشی تمرین کنید و پس از تصحیح ممتحن، کارنامه کامل خود را بگیرید.
+              </p>
+              <div className="flex flex-wrap gap-2.5 pt-2">
+                <ButtonLink href={book} trailingIcon={RiArrowRightLine} className="landing-cta">رزرو آزمون ماک</ButtonLink>
+                <ButtonLink href={placement} variant="secondary" className="landing-secondary">تعیین سطح رایگان</ButtonLink>
               </div>
-              <button type="button" onClick={() => navigate('/exam')} className={cn(pill, 'h-14 bg-[#f2b54a] px-8 text-[16px] text-[#191c22]')}>
-                {ielts.cta}
-                <ArrowLeft className="size-4" />
-              </button>
-            </div>
-            <ol className="mt-14 border-t border-white/15">
-              {ielts.items.map((x, i) => (
-                <li key={x.title} data-reveal style={{ '--i': i } as CSSProperties} className="grid gap-2 border-b border-white/15 py-6 sm:grid-cols-[4rem_minmax(0,16rem)_1fr_auto] sm:items-baseline sm:gap-6">
-                  <span className="latin text-[14px] font-semibold text-[#f2b54a]">0{i + 1}</span>
-                  <h3 className="text-[19px] font-black">{x.title}</h3>
-                  <p className="text-[15px] leading-7 text-white/65"><Mixed text={x.text} /></p>
-                  {x.to ? (
-                    <button type="button" onClick={() => navigate(x.to!)} className="flex w-fit items-center gap-1 rounded-full text-[14px] font-extrabold text-[#f2b54a] outline-none hover:underline focus-visible:ring-2 focus-visible:ring-white/60">
-                      {x.cta}
-                      <ArrowLeft className="size-3.5" />
-                    </button>
-                  ) : <span />}
-                </li>
-              ))}
+            </motion.div>
+            <ExamPreview />
+          </div>
+          <div className="landing-container flex items-center justify-between gap-3 border-t border-current/15 py-3">
+            <span className="latin text-caption-1-semibold text-accent-200">IELTS ACADEMIC / GENERAL TRAINING</span>
+            <a href={href} onClick={(event) => { event.preventDefault(); document.getElementById('exams')?.scrollIntoView({ behavior: reduced ? 'instant' : 'smooth' }); }}
+              className="inline-flex items-center gap-1 text-body-medium text-accent-100 hover:underline">انواع آزمون<RiArrowDownLine aria-hidden /></a>
+          </div>
+        </section>
+
+        <section id="exams" className="landing-container landing-section">
+          <SectionHeading title="آزمون مناسب خود را انتخاب کنید" />
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {offerings.map(({ title, detail, icon: Icon, to }, index) => (
+              <motion.div key={to} initial={reduced ? false : appear} whileInView={settle} viewport={{ once: true, amount: 0.15 }}
+                transition={{ duration: reduced ? 0 : 0.36, delay: reduced ? 0 : index * 0.045, ease }}>
+                <Link to={to} className="landing-choice group h-full">
+                  <div className="flex items-center justify-between"><span className="landing-skilled-icon"><Icon className="size-5" aria-hidden /></span><RiArrowLeftLine className="size-5 text-text-tertiary group-hover:text-accent-600" aria-hidden /></div>
+                  <div className="grid gap-1"><h3 className="text-headline-semibold">{title}</h3><p className="text-body-regular text-text-secondary">{detail}</p></div>
+                </Link>
+              </motion.div>
+            ))}
+          </div>
+        </section>
+
+        <section id="ielts" className="landing-band">
+          <div className="landing-container landing-section lg:grid-cols-[0.8fr_1.2fr] lg:items-start">
+            <SectionHeading title="از رزرو تا کارنامه">{ielts.note}</SectionHeading>
+            <ol className="divide-y divide-separator-border rounded-3xl border border-border-button-default bg-background-primary-default">
+              {[
+                { title: 'آزمون را رزرو کنید', copy: 'ماژول Academic یا General Training و شیوه برگزاری را انتخاب کنید.', icon: RiCalendarLine },
+                { title: 'در آزمون شرکت کنید', copy: 'بخش‌های کتبی زمان‌بندی شده‌اند. نوبت Speaking جداگانه است.', icon: RiHeadphoneLine },
+                { title: 'کارنامه کامل را دریافت کنید', copy: 'بعد از ثبت نمره رایتینگ و اسپیکینگ، همه نمره‌ها با هم در پنل منتشر می‌شوند.', icon: RiCheckboxCircleLine },
+              ].map(({ title, copy, icon: Icon }) => <li key={title} className="flex items-start gap-3 p-4 sm:p-5">
+                <span className="landing-skilled-icon"><Icon className="size-5" aria-hidden /></span>
+                <div className="grid flex-1 gap-1"><h3 className="text-headline-semibold">{title}</h3><p className="text-body-regular text-text-secondary">{copy}</p></div>
+              </li>)}
             </ol>
-            <p className="mt-5 text-[12.5px] text-white/45">{ielts.note}</p>
-          </Container>
+          </div>
         </section>
 
-        <Reel />
-
-        {/* private, workshops, teacher training, companies */}
-        <section className="py-24 sm:py-32">
-          <Container>
-            <div data-reveal>
-              <Eyebrow mark="tile">{programs.eyebrow}</Eyebrow>
-              <Display>{programs.heading}</Display>
+        <section id="courses" className="landing-container landing-section">
+          <SectionHeading title="دوره‌های زبان انگلیسی">{system.statement}</SectionHeading>
+          <div className="grid gap-4 lg:grid-cols-[1.2fr_0.8fr]">
+            <div className="landing-card grid gap-4">
+              <Tabs defaultSelectedKey="adults">
+                <TabList aria-label="رده سنی">{Object.entries(AGES).map(([id, item]) => <Tab key={id} id={id}>{item.label}</Tab>)}</TabList>
+                {Object.entries(AGES).map(([id, item]) => <TabPanel key={id} id={id} className="grid gap-3">
+                  <h3 className="text-title-3-semibold">{item.label} · {item.range}</h3>
+                  <p className="text-body-regular text-text-secondary">{item.intro}</p>
+                  <ul className="grid gap-2.5 pt-1 sm:grid-cols-2">
+                    {item.reasons.map(([title, detail]) => <li key={title} className="flex gap-2"><RiCheckboxCircleLine className="mt-0.5 size-4 shrink-0 text-accent-600" aria-hidden /><div><p className="text-body-semibold">{title}</p><p className="text-body-2-regular text-text-secondary">{detail}</p></div></li>)}
+                  </ul>
+                </TabPanel>)}
+              </Tabs>
             </div>
-            <div className="mt-10 grid gap-4 lg:grid-cols-2">
-              <article id="private" data-reveal className="relative overflow-hidden rounded-[32px] p-7 text-white sm:p-10" style={{ background: C.navy }}>
-                <div aria-hidden className="mb-7 flex -space-x-3 rtl:space-x-reverse">
-                  {[C.saffron, C.lilac, C.white, C.blue].map((c, i) => (
-                    <span key={c} className="grid size-12 place-items-center rounded-full text-[15px] font-black ring-4 ring-[#191c22]" style={{ background: c, color: i === 3 ? C.white : C.navy }}>
-                      {(i + 1).toLocaleString('fa-IR')}
-                    </span>
-                  ))}
-                </div>
-                <h3 className="text-[clamp(1.75rem,3vw,2.4rem)] font-black">{programs.private.title}</h3>
-                <p className="mt-3 max-w-lg text-[15.5px] leading-8 text-white/75">{programs.private.body}</p>
-              </article>
-              <article id="workshops" data-reveal className="relative overflow-hidden rounded-[32px] bg-white p-7 ring-1 ring-[#191c22]/10 sm:p-10">
-                <h3 className="text-[clamp(1.75rem,3vw,2.4rem)] font-black">{programs.workshops.title}</h3>
-                <p className="mt-2 text-[15.5px] leading-8 text-[#515864]">{programs.workshops.body}</p>
-                <ul className="mt-4 border-t border-[#191c22]/10">
-                  {programs.workshops.items.map(([t, d]) => (
-                    <li key={t} className="flex gap-3 border-b border-[#191c22]/10 py-4 last:border-0">
-                      <Shape kind="flower" className="mt-1.5 size-3.5 shrink-0" color={C.saffronDeep} />
-                      <span>
-                        <span className="block text-[16px] font-black">{t}</span>
-                        <span className="block text-[14.5px] leading-7 text-[#515864]">{d}</span>
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </article>
-              <article id="special" data-reveal className="relative overflow-hidden rounded-[32px] p-7 pb-32 text-white sm:p-10 sm:pb-10" style={{ background: C.blue }}>
-                <div className="latin text-[12px] font-semibold tracking-[0.2em] text-white/60">{programs.ttc.kicker}</div>
-                <h3 className="mt-2 text-[clamp(1.75rem,3vw,2.4rem)] font-black">
-                  تربیت مدرس (<span className="latin">TTC</span>)
-                </h3>
-                <p className="mt-3 max-w-md text-[15.5px] leading-8 text-white/80">{programs.ttc.body}</p>
-                <div className="mt-6 flex max-w-md flex-wrap gap-2 text-[13px] font-bold">
-                  {programs.ttc.chips.map((t) => (
-                    <span key={t} className="rounded-full bg-white/12 px-3 py-1.5">{t}</span>
-                  ))}
-                </div>
-                <span aria-hidden className="absolute -bottom-8 -left-6 grid size-32 rotate-12 place-items-center rounded-full bg-[#f2b54a] text-center text-[#191c22] sm:size-36">
-                  <span className="latin leading-tight font-bold">
-                    <span className="block text-[26px]">TTC</span>
-                    <span className="block text-[9px] tracking-[0.2em]">CERTIFIED</span>
-                  </span>
-                </span>
-              </article>
-              <article data-reveal className="relative overflow-hidden rounded-[32px] bg-white p-7 ring-1 ring-[#191c22]/10 sm:p-10">
-                <h3 className="text-[clamp(1.75rem,3vw,2.4rem)] font-black">{programs.corporate.title}</h3>
-                <p className="mt-3 max-w-md text-[15.5px] leading-8 text-[#515864]">{programs.corporate.body}</p>
-                <button type="button" onClick={() => follow('#contact')} className={cn(pill, 'mt-7 h-12 bg-[#191c22] px-6 text-[15px] text-white')}>
-                  {programs.corporate.cta}
-                  <ArrowLeft className="size-4" />
-                </button>
-              </article>
-            </div>
-          </Container>
-        </section>
-
-        <Seam>
-          <Marquee duration={44} dot={C.saffron} className="-mx-[4%] rotate-[1.5deg] bg-[#11151d] py-3 text-[17px] font-black text-[#fff6e5] shadow-[0_14px_30px_-14px_rgb(18_19_58/0.5)] sm:py-3.5 sm:text-[21px]"
-            items={['کودکان', 'نوجوانان', 'بزرگسالان', 'کلاس خصوصی', <span key="i" className="latin">IELTS</span>, <span key="t" className="latin">TTC</span>, 'دوره‌های سازمانی', 'کارگاه‌ها']} />
-        </Seam>
-
-        {/* why KLS, and the calendar */}
-        <section id="why" className="relative overflow-hidden py-24 text-white sm:py-32" style={{ background: C.blue }}>
-          <Container className="relative">
-            <div data-reveal>
-              <Eyebrow light mark="clover">چرا خانه زبان کرمانشاه؟</Eyebrow>
-              <Display light>
-                <span className="text-[#f2b54a]">بیست</span> دلیل برای انتخاب ما.
-              </Display>
-            </div>
-            <ol className="mt-12 grid gap-x-10 sm:grid-cols-2">
-              {WHY.map((w, i) => (
-                <li key={w} data-reveal style={{ '--i': i % 4 } as CSSProperties} className="flex items-center gap-4 border-b border-white/15 py-4 text-[15.5px] leading-7">
-                  <span className="relative grid h-10 w-9 shrink-0 place-items-center">
-                    <Shape kind={WHY_SHAPES[i % WHY_SHAPES.length]} className="absolute inset-0 size-full" color={i % 2 ? C.lilac : C.saffron} />
-                    <span className="relative text-[13px] font-black text-[#191c22] tabular">{(i + 1).toLocaleString('fa-IR')}</span>
-                  </span>
-                  <span className="min-w-0 text-white/90">{w}</span>
-                </li>
-              ))}
-            </ol>
-
-            <div id="calendar" className="mt-24 grid gap-10 lg:grid-cols-[1fr_1.4fr] lg:items-start">
-              <div data-reveal>
-                <Eyebrow light mark="circle">{calendar.eyebrow}</Eyebrow>
-                <h2 className="mt-3 text-[clamp(1.75rem,3.6vw,2.75rem)] leading-[1.25] font-black">{calendar.heading}</h2>
-                <p className="mt-4 text-[15.5px] leading-8 text-white/70">{calendar.body}</p>
-              </div>
-              <div data-reveal>
-                <ul className="grid gap-2.5 sm:grid-cols-2">
-                  {calendar.rows.map((c) => (
-                    <li key={c.days + c.mode + c.who} className="rounded-[24px] bg-white/[0.08] p-5 ring-1 ring-white/12 ring-inset">
-                      <div className="flex gap-1.5" aria-label={`${c.on.length.toLocaleString('fa-IR')} روز در هفته`}>
-                        {WEEK.map((d, i) => {
-                          const on = c.on.includes(i);
-                          return (
-                            <span key={d} className="grid size-8 place-items-center rounded-[10px] text-[12px] font-black" style={{ background: on ? C.saffron : 'rgb(255 255 255 / 0.08)', color: on ? C.navy : 'rgb(255 255 255 / 0.45)' }}>
-                              {d}
-                            </span>
-                          );
-                        })}
-                      </div>
-                      <div className="mt-4 text-[18px] font-black">{c.days}</div>
-                      <div className="mt-1 text-[13.5px] text-white/65">{c.mode} · {c.who}</div>
-                    </li>
-                  ))}
-                </ul>
-                <p className="mt-3 text-[12.5px] text-white/55">{calendar.note}</p>
-              </div>
-            </div>
-          </Container>
-        </section>
-
-        {/* portal, downloads, gallery */}
-        <section className="py-24 sm:py-32">
-          <Container className="grid gap-4 lg:grid-cols-[1fr_1.3fr]">
-            <div id="portal" data-reveal className="relative flex flex-col overflow-hidden rounded-[32px] p-7 text-white sm:p-9" style={{ background: C.ink }}>
-              {/* The portal is a doorway: the Persian arch, rising from the card's bottom edge. */}
-              <Shape kind="arch" className="pointer-events-none absolute -bottom-14 left-6 w-36 sm:w-44" color={C.blue} />
-              <span className="relative grid size-12 place-items-center rounded-full bg-[#f2b54a] text-[#191c22]"><Person className="size-6" /></span>
-              <h2 className="relative mt-5 text-[28px] font-black">پورتال زبان‌آموز</h2>
-              <p className="relative mt-2 flex-1 text-[15px] leading-8 text-white/70">ثبت‌نام آنلاین و مشاهده نمرات از سامانه گنبد دانش. اولین قدم ثبت‌نام، تعیین سطح است.</p>
-              <div className="relative mt-6 flex flex-wrap gap-2">
-                <button type="button" onClick={() => navigate('/exam?type=placement')} className={cn(pill, 'h-12 bg-white px-6 text-[15px] text-[#191c22]')}>ثبت‌نام آنلاین</button>
-                <button type="button" onClick={() => navigate('/login')} className={cn(pill, 'h-12 px-6 text-[15px] text-white ring-2 ring-white/30 ring-inset')}>ورود به پنل و نمرات</button>
-              </div>
-            </div>
-            <div id="downloads" data-reveal className="rounded-[32px] bg-white p-6 ring-1 ring-[#191c22]/10 sm:p-9">
-              <div className="flex items-center gap-3">
-                <span className="grid size-12 place-items-center rounded-full bg-[#eaf3ff] text-[#1762df]"><ArrowDownToLine className="size-6" /></span>
-                <h2 className="text-[28px] font-black">دانلود</h2>
-              </div>
-              <p className="mt-2 text-[15px] text-[#515864]">فایل‌های صوتی و تصویری کتاب‌ها، دسته‌بندی‌شده بر اساس رده سنی.</p>
-              <ul className="mt-5 border-t border-[#191c22]/10">
-                {DOWNLOADS.map((d) => (
-                  <li key={d.group} className="flex flex-wrap items-center justify-between gap-2 border-b border-[#191c22]/10 py-3.5 last:border-0">
-                    <span>
-                      <span className="text-[17px] font-black">{d.group}</span>
-                      <span className="ms-2 text-[13.5px] font-bold text-[#515864]">{d.books} کتاب اصلی</span>
-                    </span>
-                    <span className="flex gap-1.5 text-[12px] font-bold">
-                      <span className={cn('flex items-center gap-1 rounded-full px-2.5 py-1', d.audio ? 'bg-[#eaf3ff] text-[#1762df]' : 'text-[#515864]/50')}>{d.audio ? <CircleCheck className="size-3" /> : null}صوتی</span>
-                      <span className={cn('flex items-center gap-1 rounded-full px-2.5 py-1', d.image ? 'bg-[#eaf3ff] text-[#1762df]' : 'text-[#515864]/50 line-through')}>{d.image ? <CircleCheck className="size-3" /> : null}تصویری</span>
-                    </span>
-                  </li>
+            <div className="landing-card grid content-start gap-4">
+              <h3 className="text-title-3-semibold">دوره‌های ویژه</h3>
+              <Accordion variant="divided">
+                {[programs.private, programs.workshops, programs.ttc, programs.corporate, ...ielts.items.slice(0, 3).map((item) => ({ title: item.title, body: item.text }))].map(({ title, body }) => (
+                  <AccordionItem key={title} id={title} title={title}><p className="text-body-regular text-text-secondary">{body}</p></AccordionItem>
                 ))}
-              </ul>
+              </Accordion>
             </div>
-          </Container>
-
-          <Container className="mt-24">
-            <div id="gallery" className="flex flex-wrap items-end justify-between gap-3" data-reveal>
-              <div>
-                <Eyebrow mark="flower">گالری</Eyebrow>
-                <Display>تازه‌ترین‌ها در اینستاگرام.</Display>
-              </div>
-              <a href={INSTAGRAM} target="_blank" rel="noreferrer" dir="ltr" className={cn(pill, 'latin h-11 bg-[#191c22] px-5 text-[14px] text-white')}>@KLSchool.ir</a>
-            </div>
-            <ul className="mt-10 grid grid-cols-3 gap-2.5 sm:gap-5">
-              {GALLERY.map((g, i) => (
-                <li key={g.cap} data-reveal style={{ '--i': i } as CSSProperties}>
-                  <a href={INSTAGRAM} target="_blank" rel="noreferrer" className="group relative flex aspect-[4/5] items-end overflow-hidden rounded-[24px] p-3 outline-none transition-transform duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)] hover:-translate-y-1.5 hover:-rotate-1 focus-visible:ring-4 focus-visible:ring-[#7f83d9] sm:p-5 lg:aspect-[5/4]" style={{ background: g.bg, color: g.fg }}>
-                    <Shape kind={CYCLE[i % CYCLE.length]} className="absolute -top-10 -left-10 w-40 transition-transform duration-700 group-hover:rotate-30" color={g.fg === C.navy ? 'rgb(255 255 255 / 0.4)' : 'rgb(255 255 255 / 0.1)'} />
-                    <span className="latin absolute top-3 right-3 rounded-full bg-current/15 px-2 py-0.5 text-[10.5px] font-semibold sm:top-4 sm:right-4">{g.tag}</span>
-                    <span className="relative text-[12px] leading-5 font-black sm:text-[18px] sm:leading-7"><Mixed text={g.cap} /></span>
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </Container>
+          </div>
         </section>
 
-        {/* contact, and the name across the whole width */}
-        <section id="contact" className="overflow-hidden pt-24 text-white sm:pt-32" style={{ background: C.ink }}>
-          <Container className="relative grid gap-10 lg:grid-cols-[1fr_1.2fr] lg:items-center">
-            <div data-reveal>
-              <Display light>
-                مشاوره، <span className="text-[#f2b54a]">تعیین سطح</span> و ثبت‌نام
-              </Display>
-              <p className="mt-4 max-w-md text-[16px] leading-8 text-white/65">{contact.body}</p>
-              <button type="button" onClick={() => navigate('/exam?type=placement')} className={cn(pill, 'mt-8 h-14 bg-white px-8 text-[16px] text-[#191c22]')}>
-                {contact.cta}
-                <ArrowLeft className="size-4" />
-              </button>
-            </div>
-            <ul className="grid gap-2 sm:grid-cols-2" data-reveal>
-              {PHONES.map((p, i) => (
-                <li key={p.value}>
-                  <a href={`tel:${p.value}`} className={cn('flex items-center gap-3 rounded-[22px] p-4 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-white/60', i === 0 ? 'bg-[#f2b54a] text-[#191c22]' : 'bg-white/[0.07] ring-1 ring-white/10 ring-inset hover:bg-white/[0.12]')}>
-                    <Handset className={cn('size-5 shrink-0', i === 0 ? '' : 'text-[#f2b54a]')} />
-                    <span className="min-w-0">
-                      <span className="block text-[12px] opacity-70">{p.label}</span>
-                      <span className="block text-[17px] font-black tabular" dir="ltr">{p.show}</span>
-                    </span>
-                  </a>
-                </li>
-              ))}
-              <li>
-                <a href={INSTAGRAM} target="_blank" rel="noreferrer" className="flex items-center gap-3 rounded-[22px] bg-white/[0.07] p-4 ring-1 ring-white/10 ring-inset hover:bg-white/[0.12]">
-                  <Picture className="size-5 shrink-0 text-[#f2b54a]" />
-                  <span><span className="block text-[12px] text-white/60">اینستاگرام</span><span className="latin block text-[15px] font-semibold" dir="ltr">KLSchool.ir</span></span>
-                </a>
-              </li>
-              <li>
-                <a href={TELEGRAM} target="_blank" rel="noreferrer" className="flex items-center gap-3 rounded-[22px] bg-white/[0.07] p-4 ring-1 ring-white/10 ring-inset hover:bg-white/[0.12]">
-                  <LogoTelegram className="size-5 shrink-0 text-[#f2b54a]" />
-                  <span><span className="block text-[12px] text-white/60">تلگرام</span><span className="latin block text-[15px] font-semibold" dir="ltr">KLSchool</span></span>
-                </a>
-              </li>
-            </ul>
-          </Container>
-          <div className="mt-20 sm:mt-28">
-            <Wordmark />
+        <section id="about" className="landing-band">
+          <div className="landing-container landing-section lg:grid-cols-[0.8fr_1.2fr] lg:items-start">
+            <SectionHeading title={history.heading}>{history.body}</SectionHeading>
+            <Accordion variant="separated">
+              <AccordionItem id="levels" title="سطح‌های زبان از A1 تا C2">
+                <ul className="grid gap-3 sm:grid-cols-2">{path.levels.map((entry) => <li key={entry.code}><p className="text-body-semibold"><bdi className="latin">{entry.code}</bdi> · {entry.name}</p><p className="text-body-regular text-text-secondary">{entry.body}</p></li>)}</ul>
+              </AccordionItem>
+              <AccordionItem id="calendar" title="تقویم آموزشی"><p className="text-body-regular text-text-secondary">{calendar.body}</p><ul className="mt-3 grid gap-2">{calendar.rows.map((row) => <li key={row.who + row.mode + row.days} className="text-body-medium">{row.who} · {row.mode} · {row.days}</li>)}</ul></AccordionItem>
+              <AccordionItem id="history" title="تاریخچه مؤسسه"><ul className="grid gap-3">{history.items.map((row) => <li key={row.year}><p className="text-body-semibold">{row.year} · {row.title}</p><p className="text-body-regular text-text-secondary">{row.body}</p></li>)}</ul></AccordionItem>
+              <AccordionItem id="why" title="امکانات و شیوه آموزش"><ul className="list-disc space-y-1 ps-4 text-body-regular text-text-secondary">{WHY.map((line) => <li key={line}>{line}</li>)}</ul></AccordionItem>
+              <AccordionItem id="downloads" title="منابع آموزشی"><ul className="grid gap-2">{DOWNLOADS.map((row) => <li key={row.group} className="text-body-regular">{row.group} · {row.books} کتاب · فایل صوتی{row.image ? ' و تصویری' : ''}</li>)}</ul></AccordionItem>
+            </Accordion>
           </div>
         </section>
       </main>
 
-      <footer className="text-white" style={{ background: C.navy }}>
-        <Container className="grid gap-8 py-12 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr]">
-          <div>
-            <div className="flex items-center gap-2.5"><LogoMark className="size-9 [--brand:#fff]" /><span className="text-[17px] font-black">خانه زبان کرمانشاه</span></div>
-            <p className="mt-3 max-w-sm text-[14px] leading-7 text-white/65">آموزش زبان انگلیسی برای کودکان، نوجوانان و بزرگسالان؛ آیلتس، تربیت مدرس و دوره‌های سازمانی. دارای مجوز رسمی از وزارت علوم، تحقیقات و فناوری.</p>
-            <div className="mt-3 flex items-center gap-1.5 text-[13.5px] text-white/80"><MapPin className="size-4 text-[#f2b54a]" />کرمانشاه</div>
+      <footer id="contact" className="landing-container landing-section">
+        <div className="grid gap-5 sm:grid-cols-2">
+          <div className="grid content-start gap-3">
+            <SectionHeading title="مشاوره و ثبت‌نام">برای انتخاب دوره یا هماهنگی آزمون با خانه زبان کرمانشاه تماس بگیرید.</SectionHeading>
+            <div className="flex gap-2"><ButtonLink href={placement}>تعیین سطح رایگان</ButtonLink><ButtonLink href={login} variant="secondary">ورود به پنل</ButtonLink></div>
           </div>
-          {[
-            { title: 'دوره‌ها', links: [['دوره کودکان', '#ages:kids'], ['دوره نوجوانان', '#ages:teens'], ['دوره بزرگسالان', '#ages:adults'], ['دوره‌های خصوصی', '#private'], ['تربیت مدرس (TTC)', '#special']] },
-            { title: 'آیلتس', links: [['کلاس آمادگی آیلتس', '#ielts'], ['آزمون ماک آیلتس', '/exam'], ['ماک تک‌مهارت', '/exam?type=single'], ['تعیین سطح آنلاین', '/exam?type=placement'], ['ورود به پنل', '/login']] },
-            { title: 'خانه زبان', links: [['چرا خانه زبان؟', '#why'], ['تاریخچه', '#history'], ['تقویم آموزشی', '#calendar'], ['دانلود', '#downloads'], ['تماس با ما', '#contact']] },
-          ].map((col, ci) => (
-            <div key={col.title}>
-              <div className="flex items-center gap-1.5 text-[13.5px] font-black text-[#f2b54a]"><Shape kind={CYCLE[ci % CYCLE.length]} className="size-2.5" color={C.saffron} />{col.title}</div>
-              <ul className="mt-3 grid gap-1">
-                {col.links.map(([l, to]) => (
-                  <li key={l}><button type="button" onClick={() => follow(to)} className="py-1 text-start text-[14px] text-white/70 hover:text-white">{l}</button></li>
-                ))}
-              </ul>
-            </div>
-          ))}
-        </Container>
-        <Container className="flex flex-col gap-2 border-t border-white/10 py-5 text-xs text-white/50 sm:flex-row sm:items-center sm:justify-between">
-          <span>© ۱۴۰۵ کلیه حقوق این وب‌سایت متعلق به خانه زبان کرمانشاه است.</span>
-          <span>{ielts.note}</span>
-        </Container>
+          <div className="flex flex-wrap items-start gap-2 sm:justify-end">
+            {PHONES.map((phone) => <ButtonLink key={phone.value} href={`tel:${phone.value}`} variant="secondary" leadingIcon={RiPhoneLine}><bdi>{phone.show}</bdi></ButtonLink>)}
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-separator-border pt-4 text-body-2-regular text-text-secondary">
+          <span>خانه زبان کرمانشاه</span>
+          <div className="flex gap-4"><a href={INSTAGRAM} className="hover:underline">اینستاگرام</a><a href={TELEGRAM} className="hover:underline">تلگرام</a></div>
+        </div>
       </footer>
     </div>
   );

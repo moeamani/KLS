@@ -1,6 +1,6 @@
 /* ==========================================================================
    KLS School · global styles
-   Tailwind v4 + HeroUI v3 with the KLS identity: the school's clear blue
+   Tailwind v4 + HeroUI v3 with the KLS identity: the school's evergreen
    (from its hexagon mark) for actions and state, saffron for highlights,
    soft neutrals, Yekan Bakh type.
    ========================================================================== */
@@ -23,20 +23,20 @@
 
 /* --------------------------------------------------------------------------
    KLS primitives
-   blue     · the school's clear blue (logo #1762DF): actions, links, focus
+   blue     · the school's evergreen (logo #1762DF): actions, links, focus
    saffron  · highlights and warnings
    stone    · neutral interface surfaces
    (the --kl-blue-* names are kept as the "brand" ramp so components need no change)
    -------------------------------------------------------------------------- */
 :root {
-  --kl-blue-50: #eaf3ff;  --kl-blue-100: #d6e8ff; --kl-blue-200: #b5d5ff;
-  --kl-blue-500: #2877ff; --kl-blue-600: #1762df; --kl-blue-700: #114eb9;
-  --kl-blue-900: #163568; --kl-blue-950: #0d254f;
+  --kl-blue-50: #edf7f1;  --kl-blue-100: #d8eee0; --kl-blue-200: #b7e0c8;
+  --kl-blue-500: #447d64; --kl-blue-600: #2b684f; --kl-blue-700: #21573f;
+  --kl-blue-900: #123a2a; --kl-blue-950: #0d2119;
 
-  --kl-stone-25: #fbfbfd;  --kl-stone-50: #f7f8fa;  --kl-stone-100: #eff0f2;
-  --kl-stone-200: #e1e4e8; --kl-stone-300: #c7cbd1; --kl-stone-400: #949aa3;
+  --kl-stone-25: #fafbf9;  --kl-stone-50: #f2f4f1;  --kl-stone-100: #ecf0eb;
+  --kl-stone-200: #dce3dd; --kl-stone-300: #c7cbd1; --kl-stone-400: #949aa3;
   --kl-stone-500: #666c76; --kl-stone-600: #545b66; --kl-stone-700: #363a41;
-  --kl-stone-900: #171a20; --kl-stone-950: #0d0d14;
+  --kl-stone-900: #19231e; --kl-stone-950: #0d0d14;
 
   --kl-green-50: #edf7ee; --kl-green-200: #b5e0bb; --kl-green-500: #2f9a45;
   --kl-green-600: #24803a; --kl-green-700: #1d6630;
@@ -282,31 +282,4 @@
   .modal__dialog, .alert-dialog__dialog { max-height: calc(var(--visual-viewport-height, 100dvh) - 1rem); }
 }
 
-/* Landing marquee: two copies of the row slide by half their width, so the loop is seamless. */
-@keyframes kls-marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
-.kls-marquee { animation: kls-marquee var(--marquee-duration, 40s) linear infinite; }
-.kls-marquee[data-reverse] { animation-direction: reverse; }
-@media (prefers-reduced-motion: reduce) { .kls-marquee { animation: none; } }
-
-/* --------------------------------------------------------------------------
-   Landing scroll engine (lib/scroll.ts)
-   -------------------------------------------------------------------------- */
-/* Lenis' own stylesheet (its package exports don't expose the .css path). */
-html.lenis, html.lenis body { height: auto; }
-.lenis:not(.lenis-autoToggle).lenis-stopped { overflow: clip; }
-.lenis.lenis-smooth iframe { pointer-events: none; }
 html, body { overflow-x: clip; }
-
-/* Reveals: hidden only once script has run, so nothing is ever stuck invisible. */
-.js [data-reveal] {
-  opacity: 0;
-  transform: translate3d(0, 28px, 0);
-  transition: opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1), transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
-  transition-delay: calc(var(--i, 0) * 70ms);
-}
-.js [data-reveal].is-in { opacity: 1; transform: none; }
-@media (prefers-reduced-motion: reduce) {
-  .js [data-reveal] { opacity: 1; transform: none; transition: none; }
-}
-
-@keyframes leg-in { from { opacity: 0; transform: translate3d(0, 12px, 0); } }

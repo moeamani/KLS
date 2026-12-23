@@ -1,8 +1,11 @@
-import { ArrowLeft, BookOpen, ChartLine, Display, GraduationCap, Headphones, Microphone, Pencil } from '@gravity-ui/icons';
-import { Button, cn } from '@heroui/react';
+import { BookOpen, ChartLine, Display, GraduationCap, Headphones, Microphone, Pencil } from '@gravity-ui/icons';
+import { Button } from '@/components/base/buttons/button';
+import { Input } from '@/components/base/input/input';
+import { RiArrowRightLine, RiTimeLine, RiCalendarLine, RiLockLine } from '@remixicon/react';
+import { Chip } from '@/components/base/badges/chip';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
-import { Chips, Label, Options, Panel, Screen, Segmented, Title, type Icon } from '@/components/exam/kit';
+import { Chips, Options, Panel, Screen, Segmented, Title, type Icon } from '@/components/exam/kit';
 import {
   examType, SINGLE_PRICE, SKILL_INFO, SKILL_LABEL, SKILLS, speakingTimes, upcomingSessions, type ExamKind, type Skill,
 } from '@/data/examTypes';
@@ -16,13 +19,13 @@ import type { MockModule } from '@/types';
 
 type Family = 'full' | 'single' | 'placement' | 'progress';
 const FULL: ExamKind[] = ['full_online', 'hybrid', 'full_computer', 'full_paper'];
-const familyOf = (k: ExamKind): Family => (FULL.includes(k) ? 'full' : (k as Family));
+const familyOf = (kind: string | null): Family => kind === 'single' || kind === 'placement' || kind === 'progress' ? kind : 'full';
 
-const FAMILY: Record<Family, { title: string; line: string; time: string; price: string; icon: Icon; tone: string }> = {
-  full: { title: 'ماک کامل آیلتس', line: 'هر چهار مهارت، با زمان‌بندی آزمون رسمی', time: '۱۶۵ دقیقه', price: `از ${toman(1_600_000)}`, icon: Display, tone: 'bg-blue-50 text-blue-600' },
-  single: { title: 'ماک تک‌مهارت', line: 'فقط همان مهارتی که می‌خواهید تمرین کنید', time: '۱۵ تا ۶۰ دقیقه', price: `از ${toman(450_000)}`, icon: Headphones, tone: 'bg-orange-50 text-orange-600' },
-  placement: { title: 'تعیین سطح', line: 'سطح CEFR و کلاس مناسب شما در ۱۵ دقیقه', time: '۱۵ دقیقه', price: 'رایگان', icon: GraduationCap, tone: 'bg-emerald-50 text-emerald-700' },
-  progress: { title: 'آزمون کلاس', line: 'ارزیابی پیشرفت، با کدی که مدرس می‌دهد', time: '۹۰ دقیقه', price: 'رایگان', icon: ChartLine, tone: 'bg-violet-50 text-violet-600' },
+const FAMILY: Record<Family, { title: string; line: string; icon: Icon }> = {
+  full: { title: 'ماک کامل آیلتس', line: 'هر چهار مهارت، با زمان‌بندی آزمون رسمی', icon: Display },
+  single: { title: 'ماک تک‌مهارت', line: 'فقط همان مهارتی که می‌خواهید تمرین کنید', icon: Headphones },
+  placement: { title: 'تعیین سطح', line: 'سطح CEFR و کلاس مناسب شما در ۱۵ دقیقه', icon: GraduationCap },
+  progress: { title: 'آزمون کلاس', line: 'ارزیابی پیشرفت، با کدی که مدرس می‌دهد', icon: ChartLine },
 };
 
 const DELIVERY: Record<string, { title: string; sub: string }> = {
@@ -38,9 +41,9 @@ const DEMO_CLASS_CODE = 'KLS-B1';
 export function ChooseExamPage() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
-  const initial = (params.get('type') as ExamKind) || 'full_online';
+  const initial = params.get('type');
   const [family, setFamily] = useState<Family>(familyOf(initial));
-  const [full, setFull] = useState<ExamKind>(FULL.includes(initial) ? initial : 'full_online');
+  const [full, setFull] = useState<ExamKind>(FULL.find((entry) => entry === initial) ?? 'full_online');
   const [module, setModule] = useState<MockModule>(params.get('module') === 'general' ? 'general' : 'academic');
   const [skill, setSkill] = useState<Skill>(() => SKILLS.find((item) => item === params.get('skill')) ?? 'listening');
   const [when, setWhen] = useState<'now' | 'scheduled'>('now');
@@ -52,12 +55,13 @@ export function ChooseExamPage() {
   const [classCode, setClassCode] = useState('');
   const [busy, setBusy] = useState(false);
   // A link to /exam?type=… while already on /exam keeps this component mounted: follow it.
-  const typeParam = params.get('type') as ExamKind | null;
+  const typeParam = params.get('type');
+  const skillParam = params.get('skill');
   useEffect(() => {
-    if (!typeParam) return;
     setFamily(familyOf(typeParam));
-    if (FULL.includes(typeParam)) setFull(typeParam);
-  }, [typeParam]);
+    setFull(FULL.find((entry) => entry === typeParam) ?? 'full_online');
+    setSkill(SKILLS.find((entry) => entry === skillParam) ?? 'listening');
+  }, [typeParam, skillParam]);
 
   const kind: ExamKind = family === 'full' ? full : family;
   const type = examType(kind);
@@ -98,21 +102,6 @@ export function ChooseExamPage() {
   const whenText = family === 'placement' || family === 'progress' ? 'همین حالا'
     : runsNow ? 'همین حالا' : formatDateTime(writtenSkills.length ? sessionAt : speakingAt);
 
-  const bar = (
-    <>
-      <div className="min-w-0 flex-1 leading-tight">
-        <div className="truncate text-[14px] font-bold">{summary}</div>
-        <div className="mt-1 truncate text-[12.5px] text-ink-2">
-          <span className="max-sm:hidden">{faNumber(minutes)} دقیقه · </span><b className="font-extrabold text-[#191c22]">{price ? toman(price) : 'رایگان'}</b> · {whenText}
-        </div>
-      </div>
-      <Button size="lg" className="shrink-0" isDisabled={(kind === 'progress' && !codeOk) || busy} onPress={go}>
-        {cta}
-        <ArrowLeft />
-      </Button>
-    </>
-  );
-
   const moduleField = (
     <Segmented label="ماژول" value={module} onChange={setModule} options={[
       { id: 'academic', label: <span className="latin">Academic</span> },
@@ -134,89 +123,83 @@ export function ChooseExamPage() {
       options={times.map((at) => ({ id: at, title: formatDateTime(at) }))} />
   ) : null;
 
+  const cannotBook = (kind === 'progress' && !codeOk) || busy;
+  const action = (className?: string) => (
+    <Button className={className} trailingIcon={RiArrowRightLine} disabled={cannotBook} onClick={go}>{cta}</Button>
+  );
+
   return (
-    <Screen width="lg" bar={bar}>
-      <Title className="low:[&>p:last-child]:hidden" eyebrow="آزمون‌های خانه زبان کرمانشاه" title="کدام آزمون را می‌خواهید؟" sub="همه آزمون‌های آیلتس ساختار و زمان‌بندی آزمون رسمی را دارند. نوع آزمون را انتخاب کنید؛ فقط گزینه‌های همان آزمون را می‌بینید." />
+    <Screen width="lg" className="grid content-start gap-5 pb-24 lg:pb-10">
+      <Title title="رزرو آزمون" sub="نوع آزمون را انتخاب کنید و جزئیات نوبت را پیش از رزرو بررسی کنید." />
 
-      <div role="radiogroup" aria-label="نوع آزمون" className="mt-6 grid grid-cols-2 gap-2.5 sm:mt-8 sm:grid-cols-4 sm:gap-3 low:sm:mt-5 short:mt-4">
-        {(Object.keys(FAMILY) as Family[]).map((f) => {
-          const x = FAMILY[f];
-          const on = f === family;
-          return (
-            <button key={f} type="button" role="radio" aria-checked={on} onClick={() => setFamily(f)}
-              className={cn('relative flex flex-col items-start rounded-[22px] p-3.5 text-start outline-none transition-[background-color,box-shadow,translate] duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] focus-visible:ring-2 focus-visible:ring-focus lg:p-4 short:flex-row short:items-center short:gap-2.5 short:rounded-2xl short:p-2.5',
-                on ? 'bg-white ring-2 ring-[#1762df] shadow-sm' : 'bg-white ring-1 ring-[#191c22]/[0.08] hover:-translate-y-0.5 hover:bg-white')}>
-              <span className={cn("grid size-10 shrink-0 place-items-center rounded-[14px] lg:size-12 short:size-9", x.tone)}><x.icon aria-hidden className="size-5 lg:size-6" /></span>
-              <span className="mt-3 block min-w-0 short:mt-0">
-                <span className="block text-[15px] leading-6 font-bold lg:text-[16px] short:truncate short:text-[14px]">{x.title}</span>
-                <span className="mt-0.5 hidden text-[13px] leading-6 text-ink-2 lg:block low:hidden">{x.line}</span>
-                <span className="mt-1 flex flex-wrap gap-x-2.5 text-[12px] leading-5 lg:mt-2 short:mt-0">
-                  <span className="text-muted">{x.time}</span>
-                  <span className="font-bold text-[#191c22]/80 short:hidden">{x.price}</span>
-                </span>
-              </span>
-              <span aria-hidden className={cn('absolute top-3.5 left-3.5 grid size-5 place-items-center rounded-full transition-colors lg:top-4 lg:left-4 short:hidden', on ? 'bg-[#1762df]' : 'ring-2 ring-[#191c22]/15')}>
-                {on ? <span className="size-1.5 rounded-full bg-white" /> : null}
-              </span>
-            </button>
-          );
-        })}
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(280px,336px)]">
+        <div className="grid min-w-0 gap-4">
+          <Panel>
+            <Options label="نوع آزمون" value={family} onChange={setFamily} cols={2}
+              options={(Object.keys(FAMILY) as Family[]).map((id) => ({ id, title: FAMILY[id].title, sub: FAMILY[id].line, icon: FAMILY[id].icon }))} />
+          </Panel>
+
+          <Panel className="grid gap-5">
+            <h2 className="text-title-3-semibold">تنظیمات {family === 'placement' ? 'تعیین سطح' : 'آزمون'}</h2>
+            {family === 'full' ? (
+              <>
+                <Options label="شیوه برگزاری" value={full} onChange={setFull} cols={2}
+                  options={FULL.map((k) => ({ id: k, title: DELIVERY[k].title, sub: DELIVERY[k].sub, side: toman(examType(k).price) }))} />
+                <div className="grid items-start gap-4 sm:grid-cols-2">
+                  {moduleField}
+                  {whenField}
+                </div>
+                {sessionField}
+                {speakingField}
+                {type.atCenter && <p className="text-body-regular text-text-secondary">اسپیکینگ بعد از آزمون کتبی و چهره‌به‌چهره برگزار می‌شود.</p>}
+              </>
+            ) : family === 'single' ? (
+              <>
+                <Options label="مهارت" value={skill} onChange={setSkill} cols={2}
+                  options={SKILLS.map((s) => ({ id: s, icon: SKILL_ICON[s], title: <span className="latin">{SKILL_LABEL[s]}</span>, sub: `${faNumber(SKILL_INFO[s].minutes)} دقیقه · ${toman(SINGLE_PRICE[s])}` }))} />
+                <div className="grid items-start gap-4 sm:grid-cols-2">{moduleField}{whenField}</div>
+                {sessionField}
+                {speakingField}
+              </>
+            ) : family === 'placement' ? (
+              <>
+                <Segmented label="گروه سنی" value={audience} onChange={setAudience} options={[
+                  { id: 'adults', label: 'بزرگسال، ۱۸ سال به بالا' },
+                  { id: 'teens', label: 'نوجوان، ۱۲ تا ۱۷' },
+                ]} />
+                <p className="text-body-regular text-text-secondary">۱۵ سؤال دستور و واژگان. در پایان سطح CEFR و کلاس پیشنهادی را می‌بینید.</p>
+              </>
+            ) : (
+              <Input label="کد کلاس" value={classCode} onChange={setClassCode} inputDir="ltr" autoComplete="off" placeholder={DEMO_CLASS_CODE}
+                isInvalid={Boolean(classCode) && !codeOk}
+                errorMessage="کد پیدا نشد. کد را از مدرس کلاس بگیرید."
+                hint={<>کد نمونه <bdi className="latin">{DEMO_CLASS_CODE}</bdi></>} />
+            )}
+          </Panel>
+        </div>
+
+        <Panel className="grid gap-4 lg:sticky lg:top-20">
+          <div className="grid gap-1">
+            <p className="text-caption-1-medium text-text-secondary">خلاصه رزرو</p>
+            <h2 className="text-title-3-semibold">{summary}</h2>
+          </div>
+          <dl className="grid gap-3 border-y border-separator-border py-4 text-body-medium">
+            <div className="flex items-center justify-between gap-2"><dt className="flex items-center gap-2 text-text-secondary"><RiTimeLine aria-hidden />مدت آزمون</dt><dd>{faNumber(minutes)} دقیقه</dd></div>
+            <div className="flex items-center justify-between gap-2"><dt className="flex shrink-0 items-center gap-2 text-text-secondary"><RiCalendarLine aria-hidden />زمان</dt><dd className="text-end">{whenText}</dd></div>
+            {skills.length > 0 && <div className="flex flex-wrap gap-1">{skills.map((item) => <Chip key={item} className="latin" variant="subtle" color="neutral">{SKILL_LABEL[item]}</Chip>)}</div>}
+          </dl>
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-body-medium text-text-secondary">مبلغ</span>
+            <strong className="text-headline-semibold">{price ? toman(price) : 'رایگان'}</strong>
+          </div>
+          {action("hidden h-11 w-full lg:inline-flex")}
+          {price > 0 && <p className="flex items-center gap-1.5 text-caption-1-medium text-text-secondary"><RiLockLine className="shrink-0" aria-hidden />پرداخت نمایشی است و مبلغی کسر نمی‌شود.</p>}
+        </Panel>
       </div>
-
-      <Panel className="mt-3 sm:mt-4">
-        {family === 'full' ? (
-          <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-x-10">
-            <Options label="شیوه برگزاری" value={full} onChange={setFull} cols={1}
-              options={FULL.map((k) => ({ id: k, title: DELIVERY[k].title, sub: DELIVERY[k].sub, side: toman(examType(k).price) }))} />
-            <div className="grid content-start gap-6">
-              {moduleField}
-              {whenField}
-              {sessionField}
-              {speakingField}
-              {type.atCenter ? <p className="-mt-3 text-[12.5px] leading-6 text-ink-2"><span className="latin">Speaking</span> همان روز، بعد از آزمون کتبی و چهره‌به‌چهره برگزار می‌شود.</p> : null}
-            </div>
-          </div>
-        ) : family === 'single' ? (
-          <div className="grid gap-6">
-            <Options label="مهارت" value={skill} onChange={setSkill} cols={4}
-              options={SKILLS.map((s) => ({ id: s, icon: SKILL_ICON[s], title: <span className="latin">{SKILL_LABEL[s]}</span>, sub: `${faNumber(SKILL_INFO[s].minutes)} دقیقه · ${toman(SINGLE_PRICE[s])}` }))} />
-            <div className="grid gap-6 lg:grid-cols-2 lg:gap-x-10">
-              {moduleField}
-              {whenField}
-              {sessionField}
-              {speakingField}
-            </div>
-          </div>
-        ) : family === 'placement' ? (
-          <div className="grid gap-6 lg:grid-cols-2 lg:gap-x-10">
-            <Segmented label="گروه سنی" value={audience} onChange={setAudience} options={[
-              { id: 'adults', label: 'بزرگسال، ۱۸ سال به بالا' },
-              { id: 'teens', label: 'نوجوان، ۱۲ تا ۱۷' },
-            ]} />
-            <div>
-              <Label>چه چیزی می‌گیرید</Label>
-              <p className="text-[14px] leading-7 text-ink-2">۱۵ سؤال دستور و واژگان از <span className="latin">A1</span> تا <span className="latin">C1</span>. نتیجه سطح <span className="latin">CEFR</span> و کلاس پیشنهادی است، نه نمره آیلتس.</p>
-            </div>
-          </div>
-        ) : (
-          <div className="grid gap-6 lg:grid-cols-2 lg:gap-x-10">
-            <label className="block">
-              <Label>کد کلاس</Label>
-              <input value={classCode} onChange={(e) => setClassCode(e.target.value)} dir="ltr" autoComplete="off" placeholder={DEMO_CLASS_CODE}
-                aria-invalid={Boolean(classCode) && !codeOk}
-                className="latin h-12 w-full rounded-full bg-white px-5 text-[16px] font-semibold tracking-wider ring-1 ring-[#191c22]/15 outline-none transition-shadow focus:ring-2 focus:ring-[#1762df]" />
-              {classCode && !codeOk
-                ? <span role="alert" className="mt-2 block text-[12.5px] text-danger">این کد پیدا نشد. کد را از مدرس کلاس بگیرید و دوباره وارد کنید.</span>
-                : <span className="mt-2 block text-[12.5px] text-muted">در این نمونه اولیه: <bdi className="latin font-bold">{DEMO_CLASS_CODE}</bdi></span>}
-            </label>
-            <div>
-              <Label>چه چیزی می‌گیرید</Label>
-              <p className="text-[14px] leading-7 text-ink-2"><span className="latin">Listening</span> و <span className="latin">Reading</span> با تصحیح خودکار. نتیجه برای مدرس و مدیر دپارتمان هم فرستاده می‌شود.</p>
-            </div>
-          </div>
-        )}
-      </Panel>
-      {price ? <p className="mt-3 px-1 text-[12px] text-muted">نمونه اولیه: پرداخت شبیه‌سازی می‌شود و مبلغی کسر نمی‌شود.</p> : null}
+      <div className="no-print fixed inset-x-0 bottom-0 z-20 flex items-center justify-between gap-3 border-t border-separator-border bg-background-primary-default p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:hidden">
+        <span className="text-body-semibold">{price ? toman(price) : 'رایگان'}</span>
+        {action("h-10")}
+      </div>
     </Screen>
   );
 }

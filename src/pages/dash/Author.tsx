@@ -94,15 +94,7 @@ export function AuthorHome() {
   return (
     <>
       <PageHead eyebrow={longDate()} title={me?.name ?? 'طراح آزمون'} description="آزمون‌ها را بنویسید، کامل کنید و منتشر کنید. فقط آزمون منتشرشده در جلسه‌ها استفاده می‌شود." actions={<NewTestButton />} />
-      <StatCards
-        stats={[
-          { icon: RiBook2Line, label: 'منتشرشده', value: faNumber(tests.filter((t) => t.status === 'published').length), delta: 'آماده استفاده', deltaColor: 'lime' },
-          { icon: RiDraftLine, label: 'پیش‌نویس', value: faNumber(drafts.length), delta: drafts.length ? 'نیمه‌کاره' : 'هیچ', deltaColor: drafts.length ? 'rose' : 'neutral' },
-          { icon: RiCalendarEventLine, label: 'در جلسه‌های پیش‌رو', value: faNumber(live.length), delta: 'آزمون', deltaColor: 'neutral' },
-          { icon: RiQuestionLine, label: 'سؤال در بانک', value: faNumber(tests.reduce((n, t) => n + questionCount(t), 0)), delta: 'Listening و Reading', deltaColor: 'neutral' },
-        ]}
-      />
-      <div className="grid gap-5 lg:grid-cols-2">
+      <div className="grid gap-5 xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
         <Card title="ادامه کار" description="پیش‌نویس‌ها و بخش‌هایی که مانده" action={<ToButton to="/author/tests" variant="ghost" size="small" trailingIcon={RiArrowLeftLine}>بانک آزمون</ToButton>} bodyClassName="px-2 pb-2 sm:px-3 sm:pb-3">
           {drafts.length ? (
             <ul className="flex flex-col">
@@ -138,6 +130,14 @@ export function AuthorHome() {
           </ul>
         </Card>
       </div>
+      <StatCards
+        stats={[
+          { icon: RiBook2Line, label: 'منتشرشده', value: faNumber(tests.filter((t) => t.status === 'published').length), delta: 'آماده استفاده', deltaColor: 'lime' },
+          { icon: RiDraftLine, label: 'پیش‌نویس', value: faNumber(drafts.length), delta: drafts.length ? 'نیمه‌کاره' : 'هیچ', deltaColor: drafts.length ? 'rose' : 'neutral' },
+          { icon: RiCalendarEventLine, label: 'در جلسه‌های پیش‌رو', value: faNumber(live.length), delta: 'آزمون', deltaColor: 'neutral' },
+          { icon: RiQuestionLine, label: 'سؤال در بانک', value: faNumber(tests.reduce((n, t) => n + questionCount(t), 0)), delta: 'Listening و Reading', deltaColor: 'neutral' },
+        ]}
+      />
     </>
   );
 }

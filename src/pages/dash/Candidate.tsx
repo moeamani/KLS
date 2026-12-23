@@ -14,7 +14,6 @@ import { DataTable, type ColumnDef } from '@/features/dash/DataTable';
 import { Card, Empty, IconTile, PageHead, StatusChip, ToButton } from '@/features/dash/ui';
 import { useApp } from '@/store/app';
 import type { MockBooking } from '@/types';
-import { cx } from '@/utils/cx';
 
 const useMe = () => {
   const state = useApp();
@@ -38,7 +37,7 @@ export function CandidateHome() {
   const history = useMemo(() => bandHistory(state, id), [state, id]);
   const latest = history[history.length - 1];
   const bookings = myBookings(state, id);
-  const recent = bookings.slice(0, 4);
+  const recent = [...bookings].reverse().slice(0, 4);
   const waiting = bookings.filter((b) => b.status === 'awaiting_grading' || b.status === 'graded');
 
   return (
@@ -50,8 +49,8 @@ export function CandidateHome() {
       />
 
       {waiting.length > 0 && (
-        <div className="flex items-center gap-3 rounded-2xl border border-orange-100 bg-orange-50 p-4 text-body-medium text-orange-950">
-          <RiTimeLine className="size-5 shrink-0 text-orange-600" aria-hidden />
+        <div className="flex items-center gap-3 rounded-2xl border border-border-button-default bg-accent-50 p-4 text-body-medium text-accent-900">
+          <RiTimeLine className="size-5 shrink-0 text-accent-600" aria-hidden />
           <span>{waiting.length.toLocaleString('fa-IR')} آزمون در انتظار اعلام نتیجه است. پس از تکمیل تصحیح، همه نمره‌ها با هم منتشر می‌شوند.</span>
         </div>
       )}
@@ -121,12 +120,12 @@ function NextExam({ booking }: { booking: MockBooking }) {
   if (!session) return null;
   const live = action.kind === 'start' || action.kind === 'resume';
   return (
-    <section className="rounded-[22px] border border-border-button-default bg-white p-5 shadow-[0_2px_4px_rgb(14_27_45/0.025)] sm:p-6">
+    <section className="rounded-3xl border border-border-button-default bg-accent-50 p-5 sm:p-6">
       <div className="relative flex flex-col gap-5 xl:flex-row xl:items-end xl:justify-between">
         <div className="flex min-w-0 flex-col gap-3">
           <span className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-2.5 ps-1 text-body-medium text-orange-700">
-              <span className="size-2 rounded-full bg-orange-500 ring-4 ring-orange-100" aria-hidden />
+            <span className="inline-flex items-center gap-2 text-body-medium text-accent-700">
+              <span className="size-2 rounded-full bg-accent-600 ring-4 ring-accent-200" aria-hidden />
               {live ? 'آماده شروع' : relativeDay(session.at)}
             </span>
             <span className="text-body-2-medium text-text-tertiary">آزمون بعدی · کد <span className="latin">{booking.code}</span></span>
@@ -138,10 +137,7 @@ function NextExam({ booking }: { booking: MockBooking }) {
             {slot ? <span className="flex items-center gap-1.5"><RiTimeLine className="size-4 text-foreground-icon-secondary" aria-hidden />Speaking {formatDateTime(slot.at)}{examiner ? ` · ${examiner.name}` : ''}</span> : null}
           </div>
           <span className="flex flex-wrap gap-1">
-            {skillsOf(booking).map((k) => <span key={k} className={cx('latin rounded-lg px-2.5 py-1 text-body-2-medium', {
-              listening: 'bg-blue-50 text-blue-700', reading: 'bg-teal-50 text-teal-800',
-              writing: 'bg-orange-50 text-orange-800', speaking: 'bg-pink-50 text-pink-800',
-            }[k])}>{SKILL_LABEL[k]}</span>)}
+            {skillsOf(booking).map((skill) => <Chip key={skill} className="latin" variant="subtle" color="neutral">{SKILL_LABEL[skill]}</Chip>)}
           </span>
         </div>
         <div className="flex shrink-0 flex-wrap gap-2">

@@ -2,9 +2,8 @@ import { ArrowLeft, ArrowRight, Clock } from '@gravity-ui/icons';
 import { Button, cn } from '@heroui/react';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
-import { DitherSwap } from '@/components/DitherSwap';
+import { motion, useReducedMotion } from 'motion/react';
 import { Panel, Screen, Stat, Ticket, Title } from '@/components/exam/kit';
-import { Shape } from '@/pages/landing/ui';
 import { PLACEMENT, placementResult } from '@/data/placement';
 import { clock, faNumber } from '@/lib/format';
 
@@ -16,6 +15,7 @@ const LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1'] as const;
 
 export function PlacementPage() {
   const navigate = useNavigate();
+  const reduced = useReducedMotion();
   const [params] = useSearchParams();
   const audience = params.get('audience') === 'teens' ? 'teens' : 'adults';
   const [stage, setStage] = useState<'intro' | 'test' | 'done'>('intro');
@@ -53,7 +53,7 @@ export function PlacementPage() {
       <Screen width="sm" bar={bar}>
         <Title eyebrow="رایگان · بدون ثبت‌نام" title="آزمون تعیین سطح" sub="سطح فعلی، نقاط قوت و ضعف و کلاس مناسب شما را نشان می‌دهد. نمره آیلتس ثبت نمی‌شود." />
         <Panel className="mt-6 short:mt-4">
-          <dl className="grid grid-cols-3 divide-x divide-x-reverse divide-[#191c22]/[0.08] rounded-2xl bg-[#f5f6fe] py-3.5 text-center ring-1 ring-[#191c22]/[0.05]">
+          <dl className="grid grid-cols-3 divide-x divide-x-reverse divide-separator-border rounded-2xl bg-background-secondary-default py-3.5 text-center ring-1 ring-separator-border">
             <Stat label="مدت" className="px-2">{faNumber(MINUTES)} دقیقه</Stat>
             <Stat label="سؤال" className="px-2">{faNumber(PLACEMENT.length)}</Stat>
             <Stat label="گروه" className="px-2">{audience === 'teens' ? 'نوجوان' : 'بزرگسال'}</Stat>
@@ -65,7 +65,7 @@ export function PlacementPage() {
               'می‌توانید به سؤال‌های قبلی برگردید و پاسخ را عوض کنید.',
             ].map((line, i) => (
               <li key={i} className="flex gap-3 text-[14px] leading-7 text-ink-2">
-                <span aria-hidden className="mt-[11px] size-1.5 shrink-0 rounded-full bg-[#e3961a]" />
+                <span aria-hidden className="mt-[11px] size-1.5 shrink-0 rounded-full bg-accent-500" />
                 <span className="min-w-0">{line}</span>
               </li>
             ))}
@@ -87,31 +87,28 @@ export function PlacementPage() {
     return (
       <Screen width="sm" bar={bar}>
         <Title eyebrow="نتیجه آزمون تعیین سطح" title="سطح پیشنهادی شما" />
-        <DitherSwap swapKey="result" appear duration={1400} className="mt-6 rounded-[28px] short:mt-4">
+        <motion.div initial={reduced ? false : { opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: reduced ? 0 : 0.3 }} className="mt-5">
           <Ticket head={
             <div className="flex items-center gap-5">
-              <span className="relative grid size-24 shrink-0 place-items-center short:size-20">
-                <Shape kind="flower" className="absolute inset-0 size-full" color="#eaf3ff" />
-                <span className="latin relative text-[34px] leading-none font-black text-[#191c22]">{result.cefr}</span>
-              </span>
+              <span className="latin grid size-20 shrink-0 place-items-center rounded-2xl bg-accent-100 text-display-4-semibold text-accent-700">{result.cefr}</span>
               <div className="min-w-0 flex-1">
                 <div className="latin w-fit text-[18px] font-bold">{result.title}</div>
                 <div className="mt-1 text-[13px] leading-6 text-ink-2">{faNumber(correct)} پاسخ درست از {faNumber(PLACEMENT.length)}</div>
-                <div className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-[#f2b54a] px-3 py-1 text-[12.5px] font-extrabold text-[#191c22]">
+                <div className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-accent-100 px-3 py-1 text-[12.5px] font-extrabold text-text-primary">
                   کلاس پیشنهادی: <bdi className="latin">{suggested}</bdi> {audience === 'teens' ? 'نوجوانان' : 'بزرگسالان'}
                 </div>
               </div>
             </div>
           } />
-        </DitherSwap>
+        </motion.div>
         <Panel className="mt-4">
-          <h2 className="text-[15.5px] font-black text-[#191c22]">پاسخ‌های درست در هر سطح</h2>
+          <h2 className="text-[15.5px] font-black text-text-primary">پاسخ‌های درست در هر سطح</h2>
           <ul className="mt-4 grid gap-3">
             {byLevel.map((row) => (
               <li key={row.level} className="grid grid-cols-[2.5rem_1fr_auto] items-center gap-3 text-[13px]">
                 <span className="latin font-bold">{row.level}</span>
                 <span className="flex gap-1.5" aria-hidden>
-                  {Array.from({ length: row.total }, (_, i) => <span key={i} className={cn('h-2.5 flex-1 rounded-full', i < row.right ? 'bg-[#1762df]' : 'bg-[#eaf3ff]')} />)}
+                  {Array.from({ length: row.total }, (_, i) => <span key={i} className={cn('h-2.5 flex-1 rounded-full', i < row.right ? 'bg-accent-600' : 'bg-accent-100')} />)}
                 </span>
                 <span className="w-14 text-end text-ink-2 tabular">{faNumber(row.right)} از {faNumber(row.total)}</span>
               </li>
@@ -137,25 +134,25 @@ export function PlacementPage() {
   return (
     <Screen width="sm" bar={bar}>
       <div className="flex items-center justify-between gap-3">
-        <div className="text-[14px] font-extrabold text-[#191c22]">سؤال {faNumber(index + 1)} <span className="font-medium text-muted">از {faNumber(PLACEMENT.length)}</span></div>
-        <div role="timer" aria-label="زمان باقی‌مانده" className={cn('flex items-center gap-1.5 rounded-full px-3 py-1 text-[15px] font-bold tabular transition-colors', left <= 60 ? 'bg-danger text-white' : 'bg-[#eaf3ff] text-[#191c22]')}>
+        <div className="text-[14px] font-extrabold text-text-primary">سؤال {faNumber(index + 1)} <span className="font-medium text-muted">از {faNumber(PLACEMENT.length)}</span></div>
+        <div role="timer" aria-label="زمان باقی‌مانده" className={cn('flex items-center gap-1.5 rounded-full px-3 py-1 text-[15px] font-bold tabular transition-colors', left <= 60 ? 'bg-danger text-white' : 'bg-accent-100 text-text-primary')}>
           <Clock className="size-4" /><span dir="ltr">{clock(left)}</span>
         </div>
       </div>
       <div className="mt-3 flex gap-1" aria-hidden>
-        {PLACEMENT.map((item, i) => <span key={item.id} className={cn('h-1.5 flex-1 rounded-full transition-colors', i === index ? 'bg-[#e3961a]' : answers[item.id] != null ? 'bg-[#1762df]' : 'bg-[#191c22]/10')} />)}
+        {PLACEMENT.map((item, i) => <span key={item.id} className={cn('h-1.5 flex-1 rounded-full transition-colors', i === index ? 'bg-accent-500' : answers[item.id] != null ? 'bg-accent-600' : 'bg-[#191c22]/10')} />)}
       </div>
       <Panel className="exam-text mt-4">
         <div className="text-[11.5px] font-bold tracking-[0.14em] text-[#e3961a]">CHOOSE THE BEST ANSWER</div>
-        <p className="mt-3 text-[19px] leading-8 font-semibold text-[#191c22] short:mt-2 short:text-[17px]">{q.prompt}</p>
+        <p className="mt-3 text-[19px] leading-8 font-semibold text-text-primary short:mt-2 short:text-[17px]">{q.prompt}</p>
         <div role="radiogroup" aria-label={q.prompt} className="mt-5 grid gap-2 short:mt-3">
           {q.options.map((option, i) => {
             const on = answers[q.id] === i;
             return (
               <button key={option} type="button" role="radio" aria-checked={on} onClick={() => setAnswers((a) => ({ ...a, [q.id]: i }))}
                 className={cn('flex min-h-12 items-center gap-3 rounded-2xl px-4 text-start text-[15.5px] outline-none transition-[background-color,box-shadow] focus-visible:ring-2 focus-visible:ring-focus',
-                  on ? 'bg-[#f5f6fe] font-semibold text-[#191c22] ring-2 ring-[#1762df]' : 'bg-white ring-1 ring-[#191c22]/[0.12] hover:ring-[#191c22]/30')}>
-                <span className={cn('grid size-7 shrink-0 place-items-center rounded-full text-[12px] font-bold transition-colors', on ? 'bg-[#1762df] text-white' : 'bg-[#eaf3ff] text-[#191c22]/70')}>{'ABC'[i]}</span>
+                  on ? 'bg-background-secondary-default font-semibold text-text-primary ring-2 ring-[#1762df]' : 'bg-white ring-1 ring-[#191c22]/[0.12] hover:ring-[#191c22]/30')}>
+                <span className={cn('grid size-7 shrink-0 place-items-center rounded-full text-[12px] font-bold transition-colors', on ? 'bg-accent-600 text-white' : 'bg-accent-100 text-text-primary/70')}>{'ABC'[i]}</span>
                 {option}
               </button>
             );

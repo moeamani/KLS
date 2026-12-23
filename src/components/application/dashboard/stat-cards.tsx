@@ -180,26 +180,19 @@ function StatHint({ label, hint }: { label: string; hint: string }) {
   ));
 }
 
-const tileColors = [
-  "bg-blue-50 text-blue-600", "bg-orange-50 text-orange-600",
-  "bg-teal-50 text-teal-700", "bg-pink-50 text-pink-600",
-];
-
-function PlainStatCard({ stat, index }: { stat: Stat; index: number }) {
+function PlainStatCard({ stat }: { stat: Stat }) {
   const localize = useTemplateCopy();
   return localize((
-    <section className="flex min-h-[132px] min-w-0 flex-col items-start justify-between gap-3 rounded-3xl border border-border-button-default bg-background-primary-default p-4">
-      <span className={cx("flex items-center rounded-xl p-2", tileColors[index % tileColors.length])}>
-        <stat.icon className="size-5 shrink-0" aria-hidden />
-      </span>
-      <div className="flex w-full flex-col gap-0.5">
-        <p className="w-full text-body-medium text-text-secondary">{stat.label}</p>
-        <div className="flex w-full flex-wrap items-center gap-2">
-          <p className="text-title-1-medium whitespace-nowrap text-text-primary">{stat.value}</p>
-          <Chip variant="bold" color={stat.deltaColor}>
-            {stat.delta}
-          </Chip>
-        </div>
+    <section className="grid min-h-[116px] min-w-0 content-between gap-3 rounded-3xl border border-border-button-default bg-background-primary-default p-4">
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-body-medium text-text-secondary">{stat.label}</p>
+        <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-accent-100 text-accent-700">
+          <stat.icon className="size-4" aria-hidden />
+        </span>
+      </div>
+      <div className="flex w-full flex-wrap items-baseline gap-2">
+        <p className="text-title-1-semibold text-text-primary tabular-nums">{stat.value}</p>
+        <Chip variant="subtle" color={stat.deltaColor}>{stat.delta}</Chip>
       </div>
     </section>
   ));
@@ -277,11 +270,11 @@ export function StatCards({
         className,
       )}
     >
-      {items.slice(0, count ?? items.length).map((stat, index) =>
+      {items.slice(0, count ?? items.length).map((stat) =>
         variant === "footer" ? (
           <FooterStatCard key={stat.label} stat={stat} />
         ) : (
-          <PlainStatCard key={stat.label} stat={stat} index={index} />
+          <PlainStatCard key={stat.label} stat={stat} />
         ),
       )}
     </div>

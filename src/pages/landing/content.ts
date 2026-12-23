@@ -1,57 +1,4 @@
-/**
- * Every word on the KLS homepage, from the school's initial proposal
- * («پروپوزال اولیه»). Colours come only from the KLS family.
- */
-
-export const C = {
-  blue: '#1762df',
-  navy: '#191c22',
-  ink: '#11151d',
-  saffron: '#f2b54a',
-  saffronDeep: '#e3961a',
-  lilac: '#b5d5ff',
-  lilacSoft: '#eaf3ff',
-  cream: '#fff6e5',
-  muted: '#515864',
-  white: '#ffffff',
-} as const;
-
-/* ------------------------------------------------------------------ menu */
-
-export interface MenuLink { label: string; to: string }
-
-/** Proposal: a mega menu, main bar → submenu 1 → submenu 2. `#id` scrolls, `/path` routes, `#ages:kids` picks an age. */
-export const MENU: { label: string; columns: { title: string; links: MenuLink[] }[] }[] = [
-  {
-    label: 'زبان انگلیسی عمومی',
-    columns: [
-      { title: 'خدمات آموزشی', links: [{ label: 'سیستم آموزشی', to: '#system' }, { label: 'مسیر یادگیری A1 تا C2', to: '#path' }, { label: 'تقویم آموزشی', to: '#calendar' }] },
-      { title: 'دوره‌های گروهی', links: [{ label: 'کودکان (۷ تا ۱۱ سال)', to: '#ages:kids' }, { label: 'نوجوانان (۱۲ تا ۱۸ سال)', to: '#ages:teens' }, { label: 'بزرگسالان (۲۰ سال به بالا)', to: '#ages:adults' }] },
-      { title: 'خصوصی و کارگاه', links: [{ label: 'دوره‌های خصوصی', to: '#private' }, { label: 'کارگاه‌های تخصصی', to: '#workshops' }, { label: 'کارگاه‌های تکمیلی و رایگان', to: '#workshops' }] },
-    ],
-  },
-  {
-    label: 'آیلتس',
-    columns: [
-      { title: 'دپارتمان آیلتس', links: [{ label: 'کلاس آمادگی آیلتس', to: '#ielts' }, { label: 'کارگاه تک‌مهارت', to: '#ielts' }, { label: 'مشاوره آیلتس', to: '#ielts' }] },
-      { title: 'آزمون آزمایشی (ماک)', links: [{ label: 'انتخاب و رزرو آزمون ماک', to: '/exam' }, { label: 'ماک تک‌مهارت', to: '/exam?type=single' }, { label: 'تعیین سطح آنلاین رایگان', to: '/exam?type=placement' }] },
-    ],
-  },
-  {
-    label: 'دوره‌های تخصصی',
-    columns: [
-      { title: 'دوره‌های تخصصی', links: [{ label: 'دوره تربیت مدرس (TTC)', to: '#special' }, { label: 'دوره‌های ویژه شرکت‌ها و سازمان‌ها', to: '#special' }] },
-    ],
-  },
-  {
-    label: 'درباره ما',
-    columns: [
-      { title: 'خانه زبان کرمانشاه', links: [{ label: 'چرا خانه زبان؟', to: '#why' }, { label: 'تاریخچه', to: '#history' }, { label: 'گالری', to: '#gallery' }, { label: 'تماس با ما', to: '#contact' }] },
-    ],
-  },
-];
-
-/* -------------------------------------------------------------- system */
+/** Program and school information for the landing page. */
 
 export const system = {
   eyebrow: 'سیستم آموزشی',
@@ -95,9 +42,9 @@ export const path = {
 
 export type Age = 'kids' | 'teens' | 'adults';
 
-export const AGES: Record<Age, { label: string; range: string; when: string; intro: string; bg: string; fg: string; reasons: [string, string][] }> = {
+export const AGES: Record<Age, { label: string; range: string; when: string; intro: string; reasons: [string, string][] }> = {
   kids: {
-    label: 'کودکان', range: '۷ تا ۱۱ سال', when: 'دو روز در هفته', bg: C.saffron, fg: C.navy,
+    label: 'کودکان', range: '۷ تا ۱۱ سال', when: 'دو روز در هفته',
     intro: 'یادگیری با روش‌های نوین آموزشی؛ تجربه‌ای جذاب، پویا و مؤثر، همراه با اعتمادبه‌نفس و مهارت‌های ارتباطی. نظارت مستقیم اساتید و جلسات مشاوره در طول ترم، بخشی از ساختار حمایتی این دوره‌هاست.',
     reasons: [
       ['دو روز در هفته', 'سازگار با برنامه کودکان، با ارتباط پیوسته با زبان'],
@@ -107,7 +54,7 @@ export const AGES: Record<Age, { label: string; range: string; when: string; int
     ],
   },
   teens: {
-    label: 'نوجوانان', range: '۱۲ تا ۱۸ سال', when: 'دو روز یا یک روز در هفته', bg: C.lilac, fg: C.navy,
+    label: 'نوجوانان', range: '۱۲ تا ۱۸ سال', when: 'دو روز یا یک روز در هفته',
     intro: 'از سطح مبتدی تا پیشرفته، با پوشش همه سطوح CEFR. بازی‌سازی، تمرین و تکرار هدفمند و تکنیک‌های خلاقانه، یادگیری را جذاب و ماندگار می‌کند. برای ثبت‌نام، فقط در تعیین سطح شرکت کنید.',
     reasons: [
       ['مدرک معتبر', 'قابل استعلام از وزارت علوم، تحقیقات و فناوری'],
@@ -117,7 +64,7 @@ export const AGES: Record<Age, { label: string; range: string; when: string; int
     ],
   },
   adults: {
-    label: 'بزرگسالان', range: '۲۰ سال به بالا', when: 'یک، دو یا سه روز در هفته', bg: C.blue, fg: C.white,
+    label: 'بزرگسالان', range: '۲۰ سال به بالا', when: 'یک، دو یا سه روز در هفته',
     intro: 'انگلیسی امروز ابزار ارتباط با دنیای بین‌المللی است. کتاب‌های انتشارات آکسفورد و محتوای تکمیلی کادر آموزشی، در سه مدل ترمیک، فشرده و فوق‌فشرده، از ساعت ۸ صبح تا ۸ شب.',
     reasons: [
       ['الگوهای متنوع', 'ترمیک، فشرده و فوق‌فشرده'],
@@ -215,8 +162,6 @@ export const WHY = [
   'بیمه تأمین اجتماعی و حوادث برای کارکنان رسمی مؤسسه',
 ];
 
-export const WEEK = ['ش', 'ی', 'د', 'س', 'چ', 'پ', 'ج'];
-
 export const calendar = {
   eyebrow: 'تقویم آموزشی',
   heading: 'هفت ترم در سال، با برنامه‌ای که از قبل می‌دانید.',
@@ -239,12 +184,6 @@ export const DOWNLOADS = [
   { group: 'آیلتس', books: '۴', audio: true, image: false },
 ];
 
-export const GALLERY = [
-  { cap: 'کلاس مکالمه بزرگسالان', tag: 'Reel', bg: C.blue, fg: C.white },
-  { cap: 'جشن پایان ترم کودکان', tag: 'Post', bg: C.saffron, fg: C.navy },
-  { cap: 'کارگاه Writing آیلتس', tag: 'Reel', bg: C.ink, fg: C.white },
-];
-
 export const INSTAGRAM = 'https://instagram.com/klschool.ir';
 export const TELEGRAM = 'https://t.me/KLSchool';
 
@@ -254,10 +193,3 @@ export const PHONES = [
   { label: 'ثابت', value: '08337249585', show: '۰۸۳-۳۷۲۴۹۵۸۵' },
   { label: 'ثابت', value: '08337249580', show: '۰۸۳-۳۷۲۴۹۵۸۰' },
 ];
-
-export const contact = {
-  heading: 'مشاوره، تعیین سطح و ثبت‌نام',
-  body: 'در تلگرام، واتس‌اپ، بله و روبیکا هم با همان شماره موبایل پاسخ‌گو هستیم.',
-  cta: 'تعیین سطح آنلاین رایگان',
-  wordmark: 'خانه زبان کرمانشاه',
-};

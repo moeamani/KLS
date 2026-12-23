@@ -68,32 +68,6 @@ export function AdminHome() {
           </>
         }
       />
-      <StatCards
-        stats={[
-          { icon: RiCalendarEventLine, label: 'رزرو قطعی پیش‌رو', value: faNumber(count('confirmed')), delta: `${faNumber(next.length)} جلسه`, deltaColor: 'neutral' },
-          { icon: RiQuillPenLine, label: 'در انتظار تصحیح', value: faNumber(count('awaiting_grading')), delta: unassigned.length ? `${faNumber(unassigned.length)} بدون ممتحن` : 'همه سپرده شده', deltaColor: unassigned.length ? 'rose' : 'neutral' },
-          { icon: RiAwardLine, label: 'آماده انتشار', value: faNumber(graded.length), delta: `${faNumber(count('released'))} منتشرشده`, deltaColor: graded.length ? 'lime' : 'neutral' },
-          { icon: RiCoinsLine, label: 'درآمد آزمون‌ها، پس از بازپرداخت', value: tomanShort(examRevenue(state)), delta: 'تومان', deltaColor: 'neutral' },
-        ]}
-      />
-
-      <div className="grid gap-5 lg:grid-cols-2">
-        <BarsCard
-          title="ظرفیت جلسه‌ها"
-          value={`${faNumber(seatData.reduce((n, d) => n + d.booked, 0))} از ${faNumber(seatData.reduce((n, d) => n + d.capacity, 0))} صندلی`}
-          caption="شش جلسه اخیر و پیش‌رو؛ روی ستون‌ها بروید"
-          data={seatData}
-          series={[{ key: 'booked', label: 'رزرو', color: 'var(--color-chart-1)' }, { key: 'capacity', label: 'ظرفیت', color: 'var(--color-chart-3)' }]}
-        />
-        <BarsCard
-          title="پراکندگی نمره کلی"
-          value={`میانگین ${formatBand(mean)}`}
-          caption={`${faNumber(bands.length)} کارنامه منتشرشده`}
-          data={bandData}
-          series={[{ key: 'people', label: 'داوطلب', color: 'var(--color-chart-2)' }]}
-        />
-      </div>
-
       <div className="grid gap-5 lg:grid-cols-[1.2fr_1fr]">
         <Card title="منتظر شما" description="درخواست‌های بازبینی و بازپرداخت، و رایتینگ‌های بی‌ممتحن" bodyClassName="px-2 pb-2 sm:px-3 sm:pb-3">
           {approvals.length || unassigned.length ? (
@@ -148,6 +122,30 @@ export function AdminHome() {
           </ul>
         </Card>
       </div>
+      <div className="grid gap-5 lg:grid-cols-2">
+        <BarsCard
+          title="ظرفیت جلسه‌ها"
+          value={`${faNumber(seatData.reduce((n, d) => n + d.booked, 0))} از ${faNumber(seatData.reduce((n, d) => n + d.capacity, 0))} صندلی`}
+          caption="شش جلسه اخیر و پیش‌رو؛ روی ستون‌ها بروید"
+          data={seatData}
+          series={[{ key: 'booked', label: 'رزرو', color: 'var(--color-chart-1)' }, { key: 'capacity', label: 'ظرفیت', color: 'var(--color-chart-3)' }]}
+        />
+        <BarsCard
+          title="پراکندگی نمره کلی"
+          value={`میانگین ${formatBand(mean)}`}
+          caption={`${faNumber(bands.length)} کارنامه منتشرشده`}
+          data={bandData}
+          series={[{ key: 'people', label: 'داوطلب', color: 'var(--color-chart-2)' }]}
+        />
+      </div>
+      <StatCards
+        stats={[
+          { icon: RiCalendarEventLine, label: 'رزرو قطعی پیش‌رو', value: faNumber(count('confirmed')), delta: `${faNumber(next.length)} جلسه`, deltaColor: 'neutral' },
+          { icon: RiQuillPenLine, label: 'در انتظار تصحیح', value: faNumber(count('awaiting_grading')), delta: unassigned.length ? `${faNumber(unassigned.length)} بدون ممتحن` : 'همه سپرده شده', deltaColor: unassigned.length ? 'rose' : 'neutral' },
+          { icon: RiAwardLine, label: 'آماده انتشار', value: faNumber(graded.length), delta: `${faNumber(count('released'))} منتشرشده`, deltaColor: graded.length ? 'lime' : 'neutral' },
+          { icon: RiCoinsLine, label: 'درآمد آزمون‌ها، پس از بازپرداخت', value: tomanShort(examRevenue(state)), delta: 'تومان', deltaColor: 'neutral' },
+        ]}
+      />
     </>
   );
 }

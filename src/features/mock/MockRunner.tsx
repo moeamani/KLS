@@ -1,13 +1,17 @@
 import {
-  ArrowLeft, BookOpen, ChevronLeft, ChevronRight, CircleCheck, CircleCheckFill, CircleInfo, Clock, EllipsisVertical, Flag, Headphones, Lock,
+  ArrowLeft, BookOpen, ChevronLeft, CircleCheck, CircleCheckFill, CircleInfo, Clock, EllipsisVertical, Flag, Headphones, Lock,
   Microphone, Pencil, PlayFill, PlugConnection, PlugWire, Stop, TriangleExclamation,
 } from '@gravity-ui/icons';
 import { Alert, Button, Checkbox, Chip, cn, Popover, Spinner, Switch } from '@heroui/react';
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { RiArrowLeftSLine, RiArrowRightSLine, RiCheckboxCircleLine } from '@remixicon/react';
+import { Button as BoardButton } from '@/components/base/buttons/button';
+import { Meter } from '@/components/base/meter/meter';
+import { Segmented } from '@/components/exam/kit';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Navigate, useBlocker, useNavigate } from 'react-router';
 import { LogoMark } from '@/components/Logo';
-import { Panel, Screen, ShapeBadge, Stat, Ticket, TimeStrip, Title, type Icon } from '@/components/exam/kit';
+import { Panel, Screen, ExamIcon, Stat, Ticket, TimeStrip, Title, type Icon } from '@/components/exam/kit';
 import { EASE } from '@/components/motion';
 import { ConfirmDialog, FormDialog } from '@/components/ui/Dialog';
 import { Fact } from '@/components/ui/Page';
@@ -19,7 +23,6 @@ import { clock, faNumber } from '@/lib/format';
 import { MIN_WORDS, wordCount } from '@/lib/ielts';
 import { useApp } from '@/store/app';
 import { useUi } from '@/store/ui';
-import type { ShapeKind } from '@/pages/landing/shapes';
 import type { MockBooking, MockTest, Settings, Student } from '@/types';
 import { BarChart, GroupView, Paragraphs } from './ExamParts';
 import { SECTION_LABEL, useMockExam, type MockExam, type Section as ExamSection } from './useMockExam';
@@ -133,7 +136,7 @@ function ExamIntro({ exam, booking, test, student }: { exam: MockExam; booking: 
     reading: `${faNumber(test.reading.length)} متن · ${faNumber(exam.questions.reading.length)} سؤال`,
     writing: 'دو Task',
   };
-  const en = (text: string) => <bdi className="latin font-semibold whitespace-nowrap text-[#191c22]">{text}</bdi>;
+  const en = (text: string) => <bdi className="latin font-semibold whitespace-nowrap text-text-primary">{text}</bdi>;
   const rules = [
     order.length > 1
       ? <>بخش‌ها به ترتیب {order.map((x, i) => <span key={x}>{i ? (i === order.length - 1 ? ' و ' : '، ') : ''}{en(x)}</span>)} برگزار می‌شوند و هر کدام زمان جداگانه دارد. پس از پایان یک بخش، بازگشت به آن ممکن نیست.</>
@@ -175,7 +178,7 @@ function ExamIntro({ exam, booking, test, student }: { exam: MockExam; booking: 
           </div>
         </div>
       }>
-        <TimeStrip items={exam.sections.map((x) => ({ id: x, label: SECTION_LABEL[x], minutes: minutes[x], note: `${faNumber(minutes[x])} دقیقه`, detail: notes[x], icon: SECTION_ICON[x] }))} />
+        <TimeStrip items={exam.sections.map((x) => ({ id: x, label: SECTION_LABEL[x], note: `${faNumber(minutes[x])} دقیقه`, detail: notes[x], icon: SECTION_ICON[x] }))} />
         {hasSpeaking ? (
           <p className="mt-5 flex items-start gap-2 text-[13px] leading-6 text-ink-2 short:mt-3">
             <Microphone className="mt-1 size-4 shrink-0 text-brand" />
@@ -194,14 +197,14 @@ function ExamIntro({ exam, booking, test, student }: { exam: MockExam; booking: 
           <ul className="grid gap-2">
             {rules.map((rule, index) => (
               <li key={index} className="flex gap-3 text-[14px] leading-7 text-ink-2">
-                <span aria-hidden className="mt-[11px] size-1.5 shrink-0 rounded-full bg-[#e3961a]" />
+                <span aria-hidden className="mt-[11px] size-1.5 shrink-0 rounded-full bg-accent-600" />
                 <span className="min-w-0">{rule}</span>
               </li>
             ))}
           </ul>
         </Step>
         <details className="group">
-          <summary className="flex cursor-pointer list-none items-center gap-2.5 px-5 py-4 text-[14px] font-bold text-[#1762df] outline-none select-none focus-visible:ring-2 focus-visible:ring-focus sm:px-6 [&::-webkit-details-marker]:hidden">
+          <summary className="flex cursor-pointer list-none items-center gap-2.5 px-5 py-4 text-[14px] font-bold text-accent-600 outline-none select-none focus-visible:ring-2 focus-visible:ring-focus sm:px-6 [&::-webkit-details-marker]:hidden">
             <PlugConnection className="size-4 shrink-0" />
             <span className="flex-1">اگر اینترنت قطع شد چه می‌شود؟</span>
             <ChevronLeft className="size-4 shrink-0 transition-transform group-open:-rotate-90" />
@@ -209,7 +212,7 @@ function ExamIntro({ exam, booking, test, student }: { exam: MockExam; booking: 
           <ul className="grid gap-2 px-5 pb-5 sm:px-6">
             {disconnectRules(s).map((rule) => (
               <li key={rule} className="flex gap-3 text-[13.5px] leading-7 text-ink-2">
-                <span aria-hidden className="mt-[11px] size-1.5 shrink-0 rounded-full bg-[#b5d5ff]" />
+                <span aria-hidden className="mt-[11px] size-1.5 shrink-0 rounded-full bg-accent-300" />
                 <span className="min-w-0">{rule}</span>
               </li>
             ))}
@@ -223,8 +226,8 @@ function ExamIntro({ exam, booking, test, student }: { exam: MockExam; booking: 
 function Step({ n, title, done, children }: { n: number; title: string; done: boolean; children: ReactNode }) {
   return (
     <section className="p-5 sm:p-6 short:p-4">
-      <h2 className="flex items-center gap-2.5 text-[15.5px] font-black text-[#191c22]">
-        <span className={cn('grid size-7 shrink-0 place-items-center rounded-full text-[13px] font-extrabold tabular transition-colors duration-300', done ? 'bg-[#1762df] text-white' : 'bg-[#eaf3ff] text-[#191c22]')}>
+      <h2 className="flex items-center gap-2.5 text-[15.5px] font-black text-text-primary">
+        <span className={cn('grid size-7 shrink-0 place-items-center rounded-full text-[13px] font-extrabold tabular transition-colors duration-300', done ? 'bg-accent-600 text-white' : 'bg-background-secondary-default text-text-primary')}>
           {done ? <CircleCheckFill className="size-4" /> : faNumber(n)}
         </span>
         {title}
@@ -243,8 +246,8 @@ function SoundCheck({ heard, onHeard }: { heard: boolean; onHeard: () => void })
     stop.current = speak('This is a sound check for your listening test. Adjust the volume until you can hear this clearly.', { onEnd: () => { setPlaying(false); onHeard(); } });
   };
   return (
-    <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-[#f5f6fe] p-3 ring-1 ring-[#191c22]/[0.06] sm:p-3.5">
-      <span className={cn('grid size-11 shrink-0 place-items-center rounded-full transition-colors duration-300', heard ? 'bg-[#1762df] text-white' : 'bg-white text-[#1762df] ring-1 ring-[#191c22]/10')}>
+    <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-background-secondary-default p-3 ring-1 ring-[#191c22]/[0.06] sm:p-3.5">
+      <span className={cn('grid size-11 shrink-0 place-items-center rounded-full transition-colors duration-300', heard ? 'bg-accent-600 text-white' : 'bg-background-primary-default text-accent-600 ring-1 ring-[#191c22]/10')}>
         {playing ? <EqBars className="h-4" /> : heard ? <CircleCheck className="size-5" /> : <Headphones className="size-5" />}
       </span>
       <div className="min-w-[150px] flex-1">
@@ -276,7 +279,7 @@ function ExamResume({ exam }: { exam: MockExam; booking: MockBooking }) {
       <Title eyebrow="آزمون نیمه‌کاره" title="از همان‌جا ادامه دهید" />
       <Panel className="mt-6">
         <p className="text-[14px] leading-7 text-ink-2">
-          صفحه آزمون بسته یا دوباره بارگذاری شد. همه پاسخ‌هایتان ذخیره شده است و از <span className="latin font-semibold text-[#191c22]">{SECTION_LABEL[state.section]}</span> ادامه می‌دهید.{' '}
+          صفحه آزمون بسته یا دوباره بارگذاری شد. همه پاسخ‌هایتان ذخیره شده است و از <span className="latin font-semibold text-text-primary">{SECTION_LABEL[state.section]}</span> ادامه می‌دهید.{' '}
           {s.timerOnDisconnect === 'run' ? 'زمان آزمون در این مدت گذشته است.' : 'زمان آزمون در این مدت متوقف بوده است.'}
         </p>
         <dl className="mt-5 grid grid-cols-2 gap-4 border-t border-[#191c22]/[0.07] pt-5 sm:grid-cols-4">
@@ -306,6 +309,7 @@ function ExamStage({ exam, booking, test, student }: { exam: MockExam; booking: 
   const [dialog, setDialog] = useState<null | 'end' | 'guide'>(null);
   const [transcript, setTranscript] = useState(false);
   const [pane, setPane] = useState<'text' | 'questions'>('text');
+  const reduced = useReducedMotion();
   const seconds = state.remaining[section];
   const level = state.between ? null : seconds <= 60 ? 'danger' : seconds <= 300 ? 'warning' : null;
 
@@ -338,19 +342,19 @@ function ExamStage({ exam, booking, test, student }: { exam: MockExam; booking: 
     setPane('questions');
     setTimeout(() => {
       const el = document.getElementById(`q-${questionId}`);
-      el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      el?.scrollIntoView({ behavior: reduced ? 'instant' : 'smooth', block: 'center' });
       el?.querySelector<HTMLElement>('input:not([type=radio]), select, input[type=radio]')?.focus({ preventScroll: true });
     }, part !== state.part ? 320 : 60);
   };
 
   return (
-    <section aria-label="آزمون در حال انجام" className="fixed inset-0 z-50 flex flex-col bg-canvas">
-      <header className="relative z-20 shrink-0 border-b border-[#191c22]/[0.08] bg-white">
+    <section aria-label="آزمون در حال انجام" className="fixed inset-0 z-50 flex flex-col bg-background-full text-text-primary">
+      <header className="relative z-20 shrink-0 border-b border-separator-border bg-background-primary-default">
         <div className="flex h-14 items-center gap-2 px-3 sm:h-16 sm:gap-3 sm:px-5 short:h-12">
           <div className="flex min-w-0 flex-1 items-center gap-2.5">
             <LogoMark className="size-7 shrink-0 sm:size-8" />
             <div className="min-w-0 leading-tight">
-              <div className="latin w-fit max-w-full truncate text-[14px] font-bold text-[#191c22]">{SECTION_LABEL[section]}</div>
+              <div className="latin w-fit max-w-full truncate text-[14px] font-bold text-text-primary">{SECTION_LABEL[section]}</div>
               <div className="truncate text-[12px] text-muted">
                 <span className="sm:hidden">{exam.sections.length > 1 ? `بخش ${faNumber(exam.sections.indexOf(section) + 1)} از ${faNumber(exam.sections.length)}` : 'آزمون تک‌مهارت'}</span>
                 <span className="hidden sm:inline"><SavedNote lastSaved={exam.lastSaved} fallback={<>{student.name} · <bdi className="latin">{booking.code}</bdi></>} /></span>
@@ -358,8 +362,8 @@ function ExamStage({ exam, booking, test, student }: { exam: MockExam; booking: 
             </div>
           </div>
           <div role="timer" aria-live="off" aria-label={`زمان باقی‌مانده ${SECTION_LABEL[section]}`}
-            className={cn('flex shrink-0 items-center gap-2 rounded-full px-3 py-1 transition-colors duration-500 sm:px-4 sm:py-1.5 short:py-0.5',
-              level === 'danger' ? 'bg-danger text-white' : level === 'warning' ? 'bg-[#fff1d6] text-[#8a5300]' : 'bg-[#eaf3ff] text-[#191c22]')}>
+            className={cn('flex shrink-0 items-center gap-2 rounded-xl border border-separator-border px-3 py-1 transition-colors duration-150 sm:px-4 sm:py-1.5 short:py-0.5',
+              level === 'danger' ? 'bg-danger text-white' : level === 'warning' ? 'bg-warning-soft text-warning-soft-foreground' : 'bg-accent-100 text-text-primary')}>
             <ConnectionDot state={exam.connection} />
             <span dir="ltr" className="text-[19px] font-bold tracking-tight tabular sm:text-[22px] short:text-[18px]">{clock(seconds)}</span>
           </div>
@@ -381,18 +385,23 @@ function ExamStage({ exam, booking, test, student }: { exam: MockExam; booking: 
       {state.between ? (
         <BetweenSections exam={exam} test={test} />
       ) : (
-        <>
-          <div className="relative min-h-0 flex-1">
+        <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
+          <div className="relative min-h-0 min-w-0 flex-1">
             <AnimatePresence mode="wait" initial={false}>
-              <motion.div key={`${section}-${section === 'writing' ? 0 : state.part}`} className="absolute inset-0" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.22, ease: EASE }}>
+              <motion.div key={`${section}-${section === 'writing' ? 0 : state.part}`} className="absolute inset-0"
+                initial={reduced ? false : { opacity: 0, scale: 0.99 }} animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0 }} transition={{ duration: reduced ? 0 : 0.15, ease: EASE }}>
                 {section === 'listening' ? <ListeningBody exam={exam} test={test} transcript={transcript} />
                   : section === 'reading' ? <ReadingBody exam={exam} test={test} pane={pane} onPane={setPane} />
                     : <WritingBody exam={exam} test={test} />}
               </motion.div>
             </AnimatePresence>
           </div>
-          {section !== 'writing' ? <Navigator exam={exam} test={test} section={section} onGo={goTo} onPart={(i) => { exam.setPart(i); setPane('text'); }} /> : null}
-        </>
+          {section !== 'writing' && <Navigator exam={exam} test={test} section={section} onGo={goTo} onPart={(index) => {
+            exam.setPart(index);
+            setPane('text');
+          }} />}
+        </div>
       )}
 
       {/* Offline: the exam waits until the connection is back or the grace period runs out. */}
@@ -477,7 +486,7 @@ function ExamStage({ exam, booking, test, student }: { exam: MockExam; booking: 
         <ul className="grid gap-3 text-sm leading-7 text-ink-2">
           {[
             [Clock, 'ساعت بالای صفحه زمان باقی‌مانده همین بخش است. پنج دقیقه و یک دقیقه مانده به پایان، نوار هشدار ظاهر می‌شود.'],
-            [ChevronLeft, 'با نوار پایین صفحه بین سؤال‌ها و Partها جابه‌جا شوید. سؤال‌های پاسخ‌داده آبی می‌شوند.'],
+            [ChevronLeft, 'از راهنمای سؤال‌ها برای رفتن به یک سؤال یا بخش استفاده کنید. سؤال‌های پاسخ‌داده با رنگ سبز مشخص می‌شوند.'],
             [Flag, 'با پرچم کنار هر سؤال، آن را برای مرور علامت بزنید. در نوار پایین نقطه نارنجی می‌گیرد.'],
             [Headphones, 'فایل صوتی هر Part فقط یک بار پخش می‌شود.'],
             [CircleCheck, 'هر پاسخ همان لحظه ذخیره می‌شود. اگر زودتر تمام کردید، «تحویل بخش» را بزنید.'],
@@ -537,31 +546,25 @@ function ConnectionBadge({ state }: { state: MockExam['connection'] }) {
   );
 }
 
-/** The sections as one thin line along the bottom of the header, each filling as it is answered. */
+/** Section status stays in the header while the current question scrolls. */
 function SectionLine({ exam, words }: { exam: MockExam; words: { t1: number; t2: number } }) {
   const state = exam.exam!;
   const current = exam.sections.indexOf(state.section);
+
   return (
-    <ol aria-label="بخش‌های آزمون" className="absolute inset-x-0 -bottom-px flex h-[3px] gap-0.5">
-      {exam.sections.map((s, i) => {
-        const done = i < current;
-        const active = i === current;
-        let ratio = done ? 1 : 0;
-        let text = done ? 'تحویل شد' : 'شروع نشده';
-        if (active && s !== 'writing') {
-          const qs = exam.questions[s];
-          const n = qs.filter((q) => state.answers[q.id]?.trim()).length;
-          ratio = qs.length ? n / qs.length : 0;
-          text = `${faNumber(n)} از ${faNumber(qs.length)} پاسخ`;
-        } else if (active) {
-          ratio = (Math.min(1, words.t1 / MIN_WORDS.t1) + Math.min(1, words.t2 / MIN_WORDS.t2)) / 2;
-          text = `${faNumber(words.t1 + words.t2)} کلمه`;
-        }
-        if (active && state.between) { ratio = 0; text = 'آماده شروع'; }
+    <ol aria-label="بخش‌های آزمون" className="flex justify-center gap-1.5 border-t border-separator-border px-2 py-1.5 sm:gap-2 short:hidden">
+      {exam.sections.map((section, index) => {
+        const active = index === current;
+        const complete = index < current;
+        const detail = section === 'writing'
+          ? `${faNumber(words.t1 + words.t2)} کلمه`
+          : `${faNumber(exam.questions[section].filter((q) => state.answers[q.id]?.trim()).length)}/${faNumber(exam.questions[section].length)}`;
         return (
-          <li key={s} className={cn('relative flex-1 overflow-hidden', active ? 'bg-[#191c22]/[0.1]' : 'bg-[#191c22]/[0.05]')} aria-current={active ? 'step' : undefined}>
-            <span className="sr-only">{SECTION_LABEL[s]}: {text}</span>
-            <motion.span aria-hidden className={cn('absolute inset-y-0 start-0', done ? 'bg-[#1762df]/45' : 'bg-[#1762df]')} initial={false} animate={{ width: `${ratio * 100}%` }} transition={{ duration: 0.4, ease: EASE }} />
+          <li key={section} aria-current={active ? 'step' : undefined}
+            className={cn('inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-body-2-medium text-text-secondary', active && 'bg-accent-100 text-accent-700')}>
+            {complete && <RiCheckboxCircleLine className="size-4 shrink-0 text-accent-600" aria-label="تحویل شد" />}
+            <bdi className="latin">{SECTION_LABEL[section]}</bdi>
+            {active && !state.between && <span className="text-caption-1-medium max-sm:sr-only">{detail}</span>}
           </li>
         );
       })}
@@ -569,7 +572,6 @@ function SectionLine({ exam, words }: { exam: MockExam; words: { t1: number; t2:
   );
 }
 
-/** Five minutes and one minute before the end: a pill floats under the header for a few seconds. The timer keeps the colour. */
 function TimeWarning({ level }: { level: 'warning' | 'danger' | null }) {
   const [shown, setShown] = useState<typeof level>(null);
   useEffect(() => {
@@ -583,8 +585,8 @@ function TimeWarning({ level }: { level: 'warning' | 'danger' | null }) {
       <AnimatePresence>
         {shown ? (
           <motion.div key={shown} initial={{ opacity: 0, y: -8, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.25, ease: EASE }}
-            className={cn('flex items-center gap-2 rounded-full px-4 py-2 text-[13px] font-bold text-white shadow-[0_12px_28px_-12px_rgb(18_19_58/0.55)]', shown === 'danger' ? 'bg-danger' : 'bg-[#191c22]')}>
-            <Clock className={cn('size-4 shrink-0', shown === 'danger' ? 'text-white' : 'text-[#f2b54a]')} />
+            className={cn('flex items-center gap-2 rounded-full px-4 py-2 text-[13px] font-bold text-white shadow-[0_12px_28px_-12px_rgb(18_19_58/0.55)]', shown === 'danger' ? 'bg-danger' : 'bg-accent-700')}>
+            <Clock className={cn('size-4 shrink-0', shown === 'danger' ? 'text-white' : 'text-accent-200')} />
             {shown === 'danger' ? 'کمتر از یک دقیقه مانده' : 'کمتر از ۵ دقیقه مانده'}
             <span className="font-medium text-white/75 max-sm:hidden">· پاسخ‌ها با پایان زمان خودکار ثبت می‌شوند</span>
           </motion.div>
@@ -600,8 +602,6 @@ const NEXT_INTRO: Record<ExamSection, string> = {
   writing: 'Task 1 گزارش نمودار با دست‌کم ۱۵۰ کلمه و Task 2 مقاله با دست‌کم ۲۵۰ کلمه. وزن Task 2 در نمره دو برابر Task 1 است.',
 };
 
-const SECTION_SHAPE: Record<ExamSection, ShapeKind> = { listening: 'circle', reading: 'tile', writing: 'arch' };
-
 function BetweenSections({ exam, test }: { exam: MockExam; test: MockTest }) {
   const state = exam.exam!;
   const section = state.section;
@@ -616,18 +616,18 @@ function BetweenSections({ exam, test }: { exam: MockExam; test: MockTest }) {
       <motion.div key={section} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, ease: EASE }} className="m-auto w-full max-w-[540px] shrink-0">
         <Panel pad={false} className="overflow-hidden shadow-[0_24px_48px_-28px_rgb(18_19_58/0.35)]">
           {prev ? (
-            <div className="flex items-center gap-2 bg-[#eaf3ff] px-5 py-3 text-[13px] font-bold text-[#1762df] short:py-2">
+            <div className="flex items-center gap-2 bg-accent-100 px-5 py-3 text-[13px] font-bold text-accent-600 short:py-2">
               <CircleCheckFill className="size-4 shrink-0" />
               <span className="min-w-0 truncate"><span className="latin">{SECTION_LABEL[prev]}</span> تحویل شد{prevQs.length ? ` · ${faNumber(prevAnswered)} از ${faNumber(prevQs.length)} پاسخ` : ''}</span>
             </div>
           ) : null}
           <div className="grid justify-items-center gap-3 px-5 py-7 text-center sm:px-8 sm:py-9 short:gap-2 short:py-4">
-            <ShapeBadge kind={SECTION_SHAPE[section]} color="#1762df" icon={SECTION_ICON[section]} className="size-16 short:hidden" />
-            <div className="latin text-[11.5px] font-bold tracking-[0.16em] text-[#e3961a]">SECTION {index + 1} OF {exam.sections.length}</div>
-            <h2 className="text-[22px] leading-9 font-black text-[#191c22] sm:text-[26px] short:text-[19px] short:leading-8">بخش بعد: <span className="latin">{SECTION_LABEL[section]}</span></h2>
+            <ExamIcon icon={SECTION_ICON[section]} className="size-16 short:hidden" />
+            <div className="latin text-[11.5px] font-bold tracking-[0.16em] text-accent-600">SECTION {index + 1} OF {exam.sections.length}</div>
+            <h2 className="text-[22px] leading-9 font-black text-text-primary sm:text-[26px] short:text-[19px] short:leading-8">بخش بعد: <span className="latin">{SECTION_LABEL[section]}</span></h2>
             <p className="max-w-sm text-[14px] leading-7 text-ink-2 short:hidden">{NEXT_INTRO[section]}</p>
-            <dl className="mt-1 grid w-full grid-cols-2 rounded-2xl bg-[#f5f6fe] py-3 ring-1 ring-[#191c22]/[0.05] short:mt-0 short:py-2">
-              <Stat label="زمان" className="border-e border-[#191c22]/[0.08] px-3">{faNumber(Math.round(exam.DURATION[section] / 60))} دقیقه</Stat>
+            <dl className="mt-1 grid w-full grid-cols-2 rounded-2xl bg-background-secondary-default py-3 ring-1 ring-separator-border short:mt-0 short:py-2">
+              <Stat label="زمان" className="border-e border-separator-border px-3">{faNumber(Math.round(exam.DURATION[section] / 60))} دقیقه</Stat>
               <Stat label="محتوا" className="px-3">{content}</Stat>
             </dl>
             <Button size="lg" className="mt-1 w-full" onPress={exam.openSection}>شروع <span className="latin">{SECTION_LABEL[section]}</span><ArrowLeft /></Button>
@@ -661,7 +661,7 @@ function ListeningBody({ exam, test, transcript }: { exam: MockExam; test: MockT
   return (
     <div className="h-full overflow-y-auto">
       <div className="exam-text mx-auto grid max-w-[880px] gap-4 px-3 py-4 sm:gap-5 sm:px-8 sm:py-8 short:py-3">
-        <div className="rounded-[24px] bg-white p-4 ring-1 ring-[#191c22]/[0.07] sm:p-5">
+        <div className="rounded-[24px] bg-background-primary-default p-4 ring-1 ring-border-button-default sm:p-5">
           <div className="flex items-center gap-4">
             <button
               type="button"
@@ -670,7 +670,7 @@ function ListeningBody({ exam, test, transcript }: { exam: MockExam; test: MockT
               aria-label={playing ? 'Stop recording' : played ? 'Recording played' : `Play recording for Part ${state.part + 1}`}
               className={cn(
                 'grid size-14 shrink-0 place-items-center rounded-full outline-none transition-[background-color,box-shadow,transform] duration-200 focus-visible:ring-4 focus-visible:ring-[var(--kl-blue-100)] active:scale-95',
-                locked ? 'cursor-default bg-success-soft text-success' : 'bg-accent text-white shadow-[0_8px_20px_rgb(47_49_148/0.32)] hover:bg-[var(--kl-blue-700)]',
+                locked ? 'cursor-default bg-success-soft text-success' : 'bg-accent-600 text-text-white hover:bg-accent-700',
               )}
             >
               {playing ? <Stop className="size-5" /> : locked ? <CircleCheck className="size-6" /> : <PlayFill className="size-6" />}
@@ -708,18 +708,14 @@ function ReadingBody({ exam, test, pane, onPane }: { exam: MockExam; test: MockT
   const qs = passage.groups.flatMap((g) => g.questions);
   const range = `${qs[0]?.n}–${qs[qs.length - 1]?.n}`;
   return (
-    <div className="exam-text flex h-full flex-col lg:grid lg:grid-cols-2">
-      <div className="shrink-0 border-b border-[#191c22]/[0.08] bg-white p-2 lg:hidden">
-        <div role="tablist" aria-label="View" className="flex gap-1 rounded-full bg-[#eaf3ff] p-1">
-          {([['text', `Passage ${state.part + 1}`], ['questions', `Questions ${range}`]] as const).map(([id, label]) => (
-            <button key={id} type="button" role="tab" aria-selected={pane === id} onClick={() => onPane(id)}
-              className={cn('h-9 flex-1 rounded-full px-3 text-[13px] font-semibold outline-none transition-[background-color,color,box-shadow] focus-visible:ring-2 focus-visible:ring-focus short:h-8', pane === id ? 'bg-white text-[#191c22] shadow-[0_1px_3px_rgb(18_19_58/0.14)]' : 'text-[#191c22]/60')}>
-              {label}
-            </button>
-          ))}
-        </div>
+    <div dir="ltr" className="exam-text flex h-full flex-col lg:grid lg:grid-cols-2">
+      <div className="shrink-0 border-b border-separator-border bg-background-primary-default px-3 py-2 lg:hidden">
+        <Segmented label="View" hideLabel value={pane} onChange={onPane} options={[
+          { id: 'text', label: `Passage ${state.part + 1}` },
+          { id: 'questions', label: `Questions ${range}` },
+        ]} />
       </div>
-      <article className={cn('min-h-0 flex-1 overflow-y-auto bg-white px-5 py-6 text-[15.5px] leading-8 sm:px-8 lg:block lg:border-r lg:border-[#191c22]/[0.08] short:py-4', pane !== 'text' && 'hidden')}>
+      <article className={cn('min-h-0 flex-1 overflow-y-auto bg-background-primary-default px-5 py-6 text-[15.5px] leading-8 sm:px-8 lg:block lg:border-r lg:border-separator-border short:py-4', pane !== 'text' && 'hidden')}>
         <div className="mx-auto max-w-[640px]">
           <div className="text-[11.5px] font-bold tracking-[0.14em] text-accent">READING PASSAGE {state.part + 1}</div>
           <h2 className="mt-1 text-xl leading-8 font-bold">{passage.title}</h2>
@@ -745,42 +741,32 @@ function WritingBody({ exam, test }: { exam: MockExam; test: MockTest }) {
   const n = task === 't1' ? 1 : 2;
   const [pane, setPane] = useState<'prompt' | 'answer'>('prompt');
   return (
-    <div className="exam-text flex h-full flex-col">
-      <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-[#191c22]/[0.08] bg-white px-3 py-2 sm:gap-3 sm:px-5 short:py-1.5">
-        <div role="tablist" aria-label="Writing tasks" className="inline-flex gap-1 rounded-full bg-[#eaf3ff] p-1">
-          {(['t1', 't2'] as const).map((t) => {
-            const w = wordCount(state.writing[t]);
-            const ok = w >= MIN_WORDS[t];
-            return (
-              <button key={t} type="button" role="tab" aria-selected={task === t} onClick={() => setTask(t)}
-                className={cn('flex items-center gap-2 rounded-full px-3 py-1.5 text-[13px] font-semibold outline-none transition-[background-color,color,box-shadow] focus-visible:ring-2 focus-visible:ring-focus', task === t ? 'bg-white text-[#191c22] shadow-[0_1px_3px_rgb(18_19_58/0.14)]' : 'text-[#191c22]/60 hover:text-[#191c22]')}>
-                Task {t === 't1' ? 1 : 2}
-                <span className={cn('flex items-center gap-1 rounded-full px-1.5 text-[11px] tabular', ok ? 'bg-[#1762df] text-white' : 'bg-[#191c22]/[0.07] text-ink-3')}>{ok ? <CircleCheckFill className="size-3" /> : null}{w}</span>
-              </button>
-            );
-          })}
-        </div>
-        <div role="tablist" aria-label="View" className="ms-auto inline-flex gap-1 lg:hidden">
-          {([['prompt', 'Question'], ['answer', 'Your answer']] as const).map(([id, label]) => (
-            <button key={id} type="button" role="tab" aria-selected={pane === id} onClick={() => setPane(id)} className={cn('rounded-full px-3 py-1.5 text-[13px] font-semibold outline-none focus-visible:ring-2 focus-visible:ring-focus', pane === id ? 'bg-[#191c22] text-white' : 'text-[#191c22]/65')}>{label}</button>
-          ))}
-        </div>
+    <div dir="ltr" className="exam-text flex h-full flex-col">
+      <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-separator-border bg-background-primary-default px-3 py-2 sm:gap-3 sm:px-5 short:py-1.5">
+        <Segmented label="Writing task" hideLabel value={task} onChange={setTask} options={[
+          { id: 't1', label: 'Task 1' },
+          { id: 't2', label: 'Task 2' },
+        ]} />
+        <Segmented label="View" hideLabel className="ms-auto lg:hidden" value={pane} onChange={setPane} options={[
+          { id: 'prompt', label: 'Question' },
+          { id: 'answer', label: 'Your answer' },
+        ]} />
         <span className="ms-auto hidden text-[12px] text-muted lg:block">Task 2 contributes twice as much as Task 1 to the Writing score.</span>
       </div>
       <div className="flex min-h-0 flex-1 flex-col lg:grid lg:grid-cols-2">
-        <div className={cn('min-h-0 flex-1 overflow-y-auto bg-white px-4 py-5 sm:px-8 sm:py-6 lg:block lg:border-r lg:border-[#191c22]/[0.08] short:py-3', pane !== 'prompt' && 'hidden')}>
+        <div className={cn('min-h-0 flex-1 overflow-y-auto bg-background-primary-default px-4 py-5 sm:px-8 sm:py-6 lg:block lg:border-r lg:border-separator-border short:py-3', pane !== 'prompt' && 'hidden')}>
           <div className="mx-auto grid max-w-[620px] gap-4">
             <div>
               <div className="text-[11.5px] font-bold tracking-[0.14em] text-accent">WRITING TASK {n}</div>
               <div className="mt-1 text-[13px] text-muted">You should spend about {task === 't1' ? 20 : 40} minutes on this task. Write at least {min} words.</div>
             </div>
-            <div className="whitespace-pre-line rounded-2xl bg-[#f5f6fe] p-4 text-[15px] leading-8 ring-1 ring-[#191c22]/[0.05]">{prompt.prompt}</div>
+            <div className="whitespace-pre-line rounded-2xl bg-background-secondary-default p-4 text-[15px] leading-8 ring-1 ring-separator-border">{prompt.prompt}</div>
             {task === 't1' && test.writing.t1.chart ? <BarChart spec={test.writing.t1.chart} /> : null}
             <Button variant="secondary" className="w-full lg:hidden" onPress={() => setPane('answer')}>Write your answer<ArrowLeft className="rotate-180" /></Button>
           </div>
         </div>
         <div className={cn('min-h-0 flex-1 flex-col px-3 py-3 sm:px-6 sm:py-5 lg:flex short:py-2', pane === 'answer' ? 'flex' : 'hidden')}>
-          <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-[20px] bg-white ring-1 ring-[#191c22]/15 transition-shadow focus-within:shadow-[0_0_0_4px_var(--kl-blue-100)] focus-within:ring-2 focus-within:ring-[#1762df]">
+          <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-[20px] bg-background-primary-default ring-1 ring-border-button-default transition-shadow focus-within:shadow-[0_0_0_4px_var(--kl-blue-100)] focus-within:ring-2 focus-within:ring-border-focus-ring">
             <textarea
               key={task}
               aria-label={`Task ${n} answer`}
@@ -810,49 +796,35 @@ function WritingBody({ exam, test }: { exam: MockExam; test: MockTest }) {
 function Navigator({ exam, test, section, onGo, onPart }: { exam: MockExam; test: MockTest; section: 'listening' | 'reading'; onGo: (id: string, part: number) => void; onPart: (part: number) => void }) {
   const state = exam.exam!;
   const parts = section === 'listening' ? test.listening : test.reading;
-  const groups = useMemo(() => parts.map((part) => part.groups.flatMap((g) => g.questions)), [parts]);
-  const total = groups.reduce((sum, qs) => sum + qs.length, 0);
-  const answered = groups.flat().filter((q) => state.answers[q.id]?.trim()).length;
-  const active = useRef<HTMLDivElement>(null);
+  const groups = useMemo(() => parts.map((part) => part.groups.flatMap((group) => group.questions)), [parts]);
+  const total = groups.reduce((sum, questions) => sum + questions.length, 0);
+  const answered = groups.flat().filter((question) => state.answers[question.id]?.trim()).length;
   const name = section === 'listening' ? 'Part' : 'Passage';
-  useEffect(() => { active.current?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' }); }, [state.part]);
+  const currentQuestions = groups[state.part] ?? [];
   return (
-    <nav aria-label="Question navigator" className="exam-text flex shrink-0 items-center gap-2 border-t border-[#191c22]/[0.08] bg-white px-2 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:gap-3 sm:px-4 short:py-1.5">
-      <Button isIconOnly size="sm" variant="secondary" aria-label="Previous part" isDisabled={state.part === 0} onPress={() => onPart(state.part - 1)}><ChevronLeft /></Button>
-      <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto py-0.5 [scrollbar-width:thin]">
-        {groups.map((qs, pi) => {
-          const current = pi === state.part;
-          const done = qs.filter((q) => state.answers[q.id]?.trim()).length;
-          // Only the open part lists its questions; the others fold into one pill that opens them.
-          if (!current) {
-            return (
-              <button key={parts[pi].id} type="button" onClick={() => onPart(pi)}
-                className="hidden h-9 shrink-0 items-center gap-1.5 rounded-full px-3 text-[12px] font-bold text-[#191c22]/70 ring-1 ring-[#191c22]/12 outline-none transition-colors hover:bg-[#f5f6fe] hover:text-[#191c22] focus-visible:ring-2 focus-visible:ring-focus sm:flex sm:h-8 short:hidden">
-                {name} {pi + 1}
-                <span className={cn('rounded-full px-1.5 text-[11px] tabular', done === qs.length ? 'bg-[#1762df] text-white' : 'bg-[#191c22]/[0.07]')}>{done}/{qs.length}</span>
-              </button>
-            );
-          }
-          return (
-            <div key={parts[pi].id} ref={active} className="flex shrink-0 items-center gap-1 rounded-full bg-[#eaf3ff] p-1">
-              <span aria-current="true" className="px-2 text-[12px] font-bold whitespace-nowrap text-[#1762df]">{name} {pi + 1}</span>
-              {qs.map((q) => {
-                const isDone = Boolean(state.answers[q.id]?.trim());
-                const flag = state.flags.includes(q.id);
-                return (
-                  <button key={q.id} type="button" onClick={() => onGo(q.id, pi)} aria-label={`Question ${q.n}${isDone ? ', answered' : ''}${flag ? ', flagged' : ''}`}
-                    className={cn('relative grid size-9 shrink-0 place-items-center rounded-full text-[12.5px] font-bold tabular outline-none transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-focus sm:size-8 sm:text-[12px]', isDone ? 'bg-[#1762df] text-white' : 'bg-white text-[#191c22]/75 hover:text-[#191c22] hover:ring-1 hover:ring-[#1762df]')}>
-                    {q.n}
-                    {flag ? <span className="absolute -top-0.5 -right-0.5 size-2.5 rounded-full bg-[#e3961a] ring-2 ring-white" /> : null}
-                  </button>
-                );
-              })}
-            </div>
-          );
+    <nav aria-label="Question navigator" dir="ltr" className="exam-text flex shrink-0 items-center gap-2 border-t border-separator-border bg-background-primary-default p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] lg:w-52 lg:flex-col lg:items-stretch lg:gap-4 lg:overflow-y-auto lg:border-e lg:border-t-0 lg:p-4">
+      <div className="hidden grid-cols-1 gap-2 lg:grid">
+        <h2 className="text-headline-semibold">Questions</h2>
+        <Meter aria-label="Answered questions" value={answered} maxValue={total || 1} label="Answered" valueLabel={`${answered} / ${total}`} size="sm" />
+      </div>
+      <div className="flex shrink-0 items-center gap-1 lg:justify-between">
+        <BoardButton leadingIcon={RiArrowLeftSLine} iconOnly size="small" variant="secondary" aria-label="Previous part" disabled={state.part === 0} onClick={() => onPart(state.part - 1)} />
+        <span className="text-caption-1-semibold text-text-secondary lg:text-body-medium">{name} {state.part + 1}</span>
+        <BoardButton leadingIcon={RiArrowRightSLine} iconOnly size="small" variant="secondary" aria-label="Next part" disabled={state.part === parts.length - 1} onClick={() => onPart(state.part + 1)} />
+      </div>
+      <div className="flex min-w-0 flex-1 gap-1 overflow-x-auto py-0.5 [scrollbar-width:thin] lg:grid lg:flex-none lg:grid-cols-4 lg:gap-2 lg:overflow-visible">
+        {currentQuestions.map((question) => {
+          const done = Boolean(state.answers[question.id]?.trim());
+          const flagged = state.flags.includes(question.id);
+          return <BoardButton key={question.id} size="small" variant={done ? 'primary' : 'secondary'}
+            className="latin relative min-w-8 shrink-0 p-0 tabular-nums"
+            aria-label={`Question ${question.n}${done ? ', answered' : ''}${flagged ? ', flagged' : ''}`}
+            onClick={() => onGo(question.id, state.part)}>
+            {question.n}{flagged && <span className="absolute end-0.5 top-0.5 size-1.5 rounded-full bg-warning" aria-hidden />}
+          </BoardButton>;
         })}
       </div>
-      <span className="shrink-0 text-center text-[11px] leading-tight text-muted tabular"><b className="block text-[13px] text-[#191c22]">{answered}/{total}</b>answered</span>
-      <Button isIconOnly size="sm" variant="secondary" aria-label="Next part" isDisabled={state.part === parts.length - 1} onPress={() => onPart(state.part + 1)}><ChevronRight /></Button>
+      <span className="shrink-0 text-caption-1-medium text-text-secondary tabular-nums lg:hidden" aria-label={`${answered} of ${total} answered`}>{answered}/{total}</span>
     </nav>
   );
 }

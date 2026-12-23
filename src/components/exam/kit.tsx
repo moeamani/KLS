@@ -1,113 +1,87 @@
-import { cn } from '@heroui/react';
 import type { ComponentType, ReactNode, SVGProps } from 'react';
-import { Shape } from '@/pages/landing/ui';
-import type { ShapeKind } from '@/pages/landing/shapes';
-
-/**
- * The building blocks of every page around the exam (choosing, briefing, entry
- * pass, placement, finish, report). Two rules hold them together:
- *
- * - A page is a `Screen`: at least one viewport tall, with its main action in an
- *   `ActionBar` pinned to the bottom edge. The action is on screen at every size,
- *   from a phone held sideways to a wide monitor, and the content scrolls under it.
- * - One look: white panels on the light ground, charcoal type, the KLS blue for
- *   selection and saffron only for small highlights.
- */
+import { RadioGroup } from '@/components/base/radio/radio';
+import { RadioCard } from '@/components/base/radio/radio-card';
+import { SegmentedControl, SegmentedControlItem } from '@/components/base/segmented-control/segmented-control';
+import { cx } from '@/utils/cx';
 
 export type Icon = ComponentType<SVGProps<SVGSVGElement>>;
-
-const WIDTH = { sm: 'max-w-[640px]', md: 'max-w-[760px]', lg: 'max-w-[1040px]' } as const;
+const WIDTH = { sm: 'max-w-[624px]', md: 'max-w-[864px]', lg: 'max-w-[1184px]' } as const;
 export type Width = keyof typeof WIDTH;
 
 export function Screen({ children, bar, width = 'md', className }: { children: ReactNode; bar?: ReactNode; width?: Width; className?: string }) {
   return (
-    // The shell's header is 3.5rem tall (3rem on short screens, where it scrolls away).
     <div className="flex min-h-[calc(100dvh-3.5rem)] flex-col short:min-h-dvh">
-      <div className={cn('mx-auto w-full flex-1 px-4 pt-6 pb-10 sm:px-6 sm:pt-10 short:pt-4 short:pb-6', WIDTH[width], className)}>{children}</div>
-      {bar ? <ActionBar width={width}>{bar}</ActionBar> : null}
+      <div className={cx('mx-auto w-full flex-1 px-4 pt-6 pb-10 sm:px-6 sm:pt-9 short:py-4', WIDTH[width], className)}>{children}</div>
+      {bar && <ActionBar width={width}>{bar}</ActionBar>}
     </div>
   );
 }
 
 export function ActionBar({ children, width = 'md' }: { children: ReactNode; width?: Width }) {
   return (
-    <div className="no-print sticky bottom-0 z-20 border-t border-[#191c22]/[0.08] bg-white/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl">
-      <div className={cn('mx-auto flex w-full items-center gap-2.5 px-4 py-3 sm:gap-3 sm:px-6 short:py-2', WIDTH[width])}>{children}</div>
+    <div className="no-print sticky bottom-0 z-20 border-t border-separator-border bg-background-primary-default pb-[env(safe-area-inset-bottom)]">
+      <div className={cx('mx-auto flex w-full items-center gap-3 px-4 py-3 sm:px-6 short:py-2', WIDTH[width])}>{children}</div>
     </div>
   );
 }
 
-/** Page title: a small eyebrow, the heading, and one line under it. */
 export function Title({ eyebrow, title, sub, className }: { eyebrow?: ReactNode; title: ReactNode; sub?: ReactNode; className?: string }) {
   return (
-    <header className={className}>
-      {eyebrow ? (
-        <p className="flex items-center gap-2 text-[13px] font-extrabold text-[#191c22]/65">
-          <span className="size-2 rounded-full bg-accent ring-4 ring-accent-soft" aria-hidden />
-          {eyebrow}
-        </p>
-      ) : null}
-      <h1 className="mt-2 text-[clamp(1.6rem,3.4vw,2.4rem)] leading-[1.3] font-black text-[#191c22] short:text-[1.4rem]">{title}</h1>
-      {sub ? <p className="mt-2 max-w-2xl text-[15px] leading-7 text-ink-2 short:hidden">{sub}</p> : null}
+    <header className={cx('grid gap-1.5', className)}>
+      {eyebrow && <p className="text-body-2-medium text-text-secondary">{eyebrow}</p>}
+      <h1 className="text-title-1-semibold text-text-primary sm:text-display-4-semibold short:text-title-2-semibold">{title}</h1>
+      {sub && <p className="max-w-2xl text-body-regular text-text-secondary short:hidden">{sub}</p>}
     </header>
   );
 }
 
-/** A white panel. `pad={false}` for edge-to-edge lists. */
 export function Panel({ children, className, pad = true, as: Tag = 'section' }: { children: ReactNode; className?: string; pad?: boolean; as?: 'section' | 'div' | 'article' }) {
-  return <Tag className={cn('rounded-[24px] bg-white shadow-[0_1px_2px_rgb(18_19_58/0.04)] ring-1 ring-[#191c22]/[0.07]', pad && 'p-5 sm:p-6', className)}>{children}</Tag>;
+  return <Tag className={cx('rounded-3xl border border-border-button-default bg-background-primary-default', pad && 'p-4 sm:p-6', className)}>{children}</Tag>;
 }
 
 export function Label({ children, hint }: { children: ReactNode; hint?: ReactNode }) {
   return (
-    <div className="mb-2.5 flex items-baseline justify-between gap-3">
-      <span className="text-[13.5px] font-extrabold text-[#191c22]">{children}</span>
-      {hint ? <span className="text-[12px] text-muted">{hint}</span> : null}
+    <div className="flex flex-wrap items-baseline justify-between gap-1">
+      <span className="text-body-semibold text-text-primary">{children}</span>
+      {hint && <span className="text-caption-1-medium text-text-secondary">{hint}</span>}
     </div>
   );
 }
 
-/** A pill track of two to four short choices. */
-export function Segmented<T extends string>({ label, value, onChange, options, className }: {
+type Choice<T extends string> = { id: T; label: ReactNode };
+type ChoiceProps<T extends string> = {
   label: string;
   value: T;
   onChange: (value: T) => void;
-  options: { id: T; label: ReactNode }[];
+  options: Choice<T>[];
   className?: string;
-}) {
+  hideLabel?: boolean;
+};
+
+export function Segmented<T extends string>({ label, value, onChange, options, className, hideLabel }: ChoiceProps<T>) {
   return (
-    <fieldset className={className}>
-      <legend className="contents"><Label>{label}</Label></legend>
-      <div role="radiogroup" aria-label={label} className="flex w-full gap-1 rounded-[14px] bg-default p-1">
-        {options.map((o) => {
-          const on = o.id === value;
-          return (
-            <button key={o.id} type="button" role="radio" aria-checked={on} onClick={() => onChange(o.id)}
-              className={cn('h-10 min-w-0 flex-1 truncate rounded-[11px] px-3 text-[14px] font-bold outline-none transition-[background-color,color,box-shadow] duration-200 focus-visible:ring-2 focus-visible:ring-focus',
-                on ? 'bg-white text-[#191c22] shadow-[0_1px_3px_rgb(18_19_58/0.14)]' : 'text-muted hover:text-[#191c22]')}>
-              {o.label}
-            </button>
-          );
-        })}
-      </div>
-    </fieldset>
+    <div className={cx('grid gap-2', className)}>
+      {!hideLabel && <Label>{label}</Label>}
+      <SegmentedControl className="w-full flex-wrap" aria-label={label} selectedKeys={[value]} onSelectionChange={(keys) => {
+        const option = options.find((item) => keys.has(item.id));
+        if (option) onChange(option.id);
+      }}>
+        {options.map((option) => <SegmentedControlItem key={option.id} id={option.id} className="flex-1">{option.label}</SegmentedControlItem>)}
+      </SegmentedControl>
+    </div>
   );
 }
 
-export interface OptionItem<T extends string> {
+interface OptionItem<T extends string> {
   id: T;
   title: ReactNode;
   sub?: ReactNode;
-  /** Shown at the end of the row: a price, a duration. */
   side?: ReactNode;
   icon?: Icon;
-  disabled?: boolean;
 }
 
-/** Radio cards: a title, one line under it, and an optional value at the end. */
-export function Options<T extends string>({ label, hint, value, onChange, options, cols = 1, className }: {
+export function Options<T extends string>({ label, value, onChange, options, cols = 1, className }: {
   label: string;
-  hint?: ReactNode;
   value: T;
   onChange: (value: T) => void;
   options: OptionItem<T>[];
@@ -115,33 +89,24 @@ export function Options<T extends string>({ label, hint, value, onChange, option
   className?: string;
 }) {
   return (
-    <fieldset className={className}>
-      <legend className="contents"><Label hint={hint}>{label}</Label></legend>
-      <div role="radiogroup" aria-label={label} className={cn('grid gap-2', cols === 2 && 'sm:grid-cols-2', cols === 4 && 'grid-cols-2 lg:grid-cols-4')}>
-        {options.map((o) => {
-          const on = o.id === value;
-          return (
-            <button key={o.id} type="button" role="radio" aria-checked={on} disabled={o.disabled} onClick={() => onChange(o.id)}
-              className={cn('flex min-h-14 items-center gap-3 rounded-2xl px-3.5 py-3 text-start outline-none transition-[background-color,box-shadow] duration-200 focus-visible:ring-2 focus-visible:ring-focus disabled:cursor-not-allowed disabled:opacity-45',
-                on ? 'bg-[#f5f6fe] ring-2 ring-[#1762df]' : 'bg-white ring-1 ring-[#191c22]/[0.12] hover:ring-[#191c22]/30')}>
-              <span aria-hidden className={cn('grid size-[18px] shrink-0 place-items-center rounded-full ring-2 transition-colors', on ? 'bg-[#1762df] ring-[#1762df]' : 'ring-[#191c22]/25')}>
-                {on ? <span className="size-1.5 rounded-full bg-white" /> : null}
-              </span>
-              {o.icon ? <o.icon className={cn('size-[18px] shrink-0', on ? 'text-[#1762df]' : 'text-[#191c22]/55')} /> : null}
-              <span className="min-w-0 flex-1">
-                <span className="block text-[14.5px] leading-6 font-extrabold text-[#191c22]">{o.title}</span>
-                {o.sub ? <span className="block text-[12.5px] leading-5 text-ink-2">{o.sub}</span> : null}
-              </span>
-              {o.side ? <span className="shrink-0 text-end text-[12.5px] leading-5 font-bold text-[#191c22]/75">{o.side}</span> : null}
-            </button>
-          );
-        })}
-      </div>
-    </fieldset>
+    <div className={cx('grid content-start gap-2', className)}>
+      <Label>{label}</Label>
+      <RadioGroup className={cx('grid gap-2', cols === 2 && 'sm:grid-cols-2', cols === 4 && 'grid-cols-2 md:grid-cols-4')}
+        aria-label={label} value={value} onChange={(id) => {
+          const option = options.find((item) => item.id === id);
+          if (option) onChange(option.id);
+        }}>
+        {options.map(({ id, title, sub, side, icon: IconComponent }) => (
+          <RadioCard key={id} value={id}
+            title={<span className="flex items-center gap-2">{IconComponent && <IconComponent className="size-4 shrink-0 text-accent-600" aria-hidden />}{title}</span>}
+            description={sub || side ? <span className="block whitespace-normal">{sub}{side && <span className="block text-caption-1-semibold text-text-primary">{side}</span>}</span> : undefined}
+            className="min-w-0 rounded-2xl px-3 data-[selected]:border-accent-500 data-[selected]:bg-accent-50 [&_.truncate]:whitespace-normal" />
+        ))}
+      </RadioGroup>
+    </div>
   );
 }
 
-/** Wrapping pills for dates and times. */
 export function Chips<T extends string>({ label, hint, value, onChange, options, className }: {
   label: string;
   hint?: ReactNode;
@@ -151,81 +116,51 @@ export function Chips<T extends string>({ label, hint, value, onChange, options,
   className?: string;
 }) {
   return (
-    <fieldset className={className}>
-      <legend className="contents"><Label hint={hint}>{label}</Label></legend>
-      <div role="radiogroup" aria-label={label} className="flex flex-wrap gap-2">
-        {options.map((o) => {
-          const on = o.id === value;
-          return (
-            <button key={o.id} type="button" role="radio" aria-checked={on} onClick={() => onChange(o.id)}
-              className={cn('min-h-10 rounded-full px-4 py-2 text-[13.5px] font-bold outline-none transition-[background-color,color,box-shadow] duration-200 focus-visible:ring-2 focus-visible:ring-focus',
-                on ? 'bg-[#191c22] text-white' : 'bg-white text-[#191c22] ring-1 ring-[#191c22]/[0.14] hover:ring-[#191c22]/35')}>
-              {o.title}
-            </button>
-          );
-        })}
-      </div>
-    </fieldset>
-  );
-}
-
-/** One of the landing page's shapes with an icon on it. */
-export function ShapeBadge({ kind, color, icon: I, iconClass = 'text-white', className = 'size-12' }: { kind: ShapeKind; color: string; icon?: Icon; iconClass?: string; className?: string }) {
-  return (
-    <span aria-hidden className={cn('relative grid shrink-0 place-items-center', className)}>
-      <Shape kind={kind} className="absolute inset-0 size-full" color={color} />
-      {I ? <I className={cn('relative size-[42%]', iconClass)} /> : null}
-    </span>
-  );
-}
-
-/**
- * The ticket used for the briefing and the entry pass: a header, a tear line
- * with two notches cut out of the sides, and a body.
- */
-export function Ticket({ head, children, className }: { head: ReactNode; children?: ReactNode; className?: string }) {
-  return (
-    <div className={cn('relative overflow-hidden rounded-[24px] border border-border bg-white text-foreground shadow-sm', className)}>
-      <div className="relative p-5 sm:p-6 short:p-4">{head}</div>
-      {children ? (
-        <>
-          <div aria-hidden className="relative mx-5 border-t border-dashed border-line-strong sm:mx-6">
-            <span className="absolute -top-[13px] -right-[34px] size-6 rounded-full bg-canvas sm:-right-[38px]" />
-            <span className="absolute -top-[13px] -left-[34px] size-6 rounded-full bg-canvas sm:-left-[38px]" />
-          </div>
-          <div className="relative p-5 sm:p-6 short:p-4">{children}</div>
-        </>
-      ) : null}
+    <div className={cx('grid gap-2', className)}>
+      <Label hint={hint}>{label}</Label>
+      <RadioGroup aria-label={label} value={value} className="flex flex-row flex-wrap gap-2" onChange={(id) => {
+        const option = options.find((item) => item.id === id);
+        if (option) onChange(option.id);
+      }}>
+        {options.map((option) => <RadioCard key={option.id} value={option.id} title={option.title}
+          className="w-auto gap-2 rounded-xl px-2.5 py-1.5 data-[selected]:border-accent-500 data-[selected]:bg-accent-50" />)}
+      </RadioGroup>
     </div>
   );
 }
 
-/** Sections of an exam as one bar, each part as wide as its share of the time. */
-export function TimeStrip({ items, className }: { items: { id: string; label: ReactNode; minutes: number; note?: ReactNode; detail?: ReactNode; icon?: Icon }[]; className?: string }) {
+export function ExamIcon({ icon: I, className }: { icon: Icon; className?: string }) {
+  return <span className={cx('inline-grid size-10 shrink-0 place-items-center rounded-xl bg-accent-100 text-accent-700', className)} aria-hidden><I className="size-5" /></span>;
+}
+
+export function Ticket({ head, children, className }: { head: ReactNode; children?: ReactNode; className?: string }) {
   return (
-    <ol className={cn('flex gap-1.5', className)}>
-      {items.map((it, i) => (
-        // A floor on the weight keeps a short section wide enough for its name on a phone.
-        <li key={it.id} className="min-w-0" style={{ flex: `${it.minutes + 40} 1 0` }}>
-          <span className={cn('block h-1.5 rounded-full', ['bg-blue-500', 'bg-teal-500', 'bg-orange-400'][i])} />
-          <span className="mt-2.5 flex items-center gap-1.5 text-[13.5px] font-bold">
-            {it.icon ? <it.icon className="hidden size-4 shrink-0 text-ink-2 sm:block" /> : null}
-            <span className="latin truncate">{it.label}</span>
-          </span>
-          {it.note ? <span className="mt-0.5 block truncate text-[12px] text-ink-2">{it.note}</span> : null}
-          {it.detail ? <span className="block truncate text-[12px] text-muted max-sm:hidden">{it.detail}</span> : null}
+    <Panel className={cx('overflow-hidden', className)} pad={false}>
+      <div className="bg-accent-50 p-4 sm:p-6 short:p-3">{head}</div>
+      {children && <div className="border-t border-separator-border p-4 sm:p-6 short:p-3">{children}</div>}
+    </Panel>
+  );
+}
+
+export function TimeStrip({ items }: { items: { id: string; label: ReactNode; note?: ReactNode; detail?: ReactNode; icon?: Icon }[] }) {
+  return (
+    <ol className="grid grid-flow-col auto-cols-fr gap-2">
+      {items.map(({ id, label, note, detail, icon: IconComponent }) => (
+        <li key={id} className="grid min-w-0 gap-1 rounded-xl border border-separator-border p-2.5 sm:p-3">
+          <span className="latin flex items-center gap-1 truncate text-body-2-semibold">{IconComponent && <IconComponent className="hidden size-4 shrink-0 text-accent-600 sm:block" />}<span className="truncate">{label}</span></span>
+          {note && <span className="text-caption-1-medium text-text-secondary">{note}</span>}
+          {detail && <span className="text-caption-1-regular text-text-secondary max-sm:hidden">{detail}</span>}
         </li>
       ))}
     </ol>
   );
 }
 
-/** A label / value pair in a row of facts. */
 export function Stat({ label, children, className }: { label: ReactNode; children: ReactNode; className?: string }) {
   return (
-    <div className={cn('min-w-0', className)}>
-      <dt className="text-[12px] text-current/65">{label}</dt>
-      <dd className="mt-0.5 truncate text-[15px] font-extrabold">{children}</dd>
+    <div className={cx('grid min-w-0 gap-0.5', className)}>
+      <dt className="text-caption-1-medium text-text-secondary">{label}</dt>
+      <dd className="text-body-semibold text-text-primary">{children}</dd>
     </div>
   );
 }

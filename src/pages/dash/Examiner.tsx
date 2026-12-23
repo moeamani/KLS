@@ -44,15 +44,7 @@ export function ExaminerHome() {
   return (
     <>
       <PageHead eyebrow={longDate()} title={me?.name ?? 'ممتحن'} description="رایتینگ‌هایی که به شما سپرده شده و نوبت‌های اسپیکینگ. قدیمی‌ترین‌ها بالای صف‌اند." />
-      <StatCards
-        stats={[
-          { icon: RiQuillPenLine, label: 'رایتینگ در صف', value: faNumber(writing.length), delta: writing.length ? `قدیمی‌ترین ${faNumber(oldest)} روز` : 'صف خالی', deltaColor: oldest >= 2 ? 'rose' : 'neutral' },
-          { icon: RiMicLine, label: 'اسپیکینگ پیش‌رو', value: faNumber(speaking.length), delta: dueNow ? `${faNumber(dueNow)} نوبت الان` : 'نوبت فوری ندارید', deltaColor: dueNow ? 'lime' : 'neutral' },
-          { icon: RiCheckboxCircleLine, label: 'تصحیح‌شده', value: faNumber(done.length), delta: 'از ابتدای ترم', deltaColor: 'neutral' },
-          { icon: RiAwardLine, label: 'میانگین نمره‌ای که داده‌اید', value: formatBand(mean), delta: `${faNumber(given.length)} نمره`, deltaColor: 'neutral' },
-        ]}
-      />
-      <div className="grid gap-5 lg:grid-cols-2">
+      <div className="grid gap-5 xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
         <Card title="صف رایتینگ" description="به ترتیب زمان تحویل" action={<ToButton to="/examiner/writing" variant="ghost" size="small" trailingIcon={RiArrowLeftLine}>همه</ToButton>} bodyClassName="px-2 pb-2 sm:px-3 sm:pb-3">
           {writing.length ? <ul className="flex flex-col">{writing.slice(0, 4).map((w) => <WritingRow key={w.booking.id} item={w} />)}</ul>
             : <Empty icon={RiCheckboxCircleLine} title="صف رایتینگ خالی است" body="رایتینگ تازه که برسد، اینجا و در اعلان‌ها می‌آید." className="py-6" />}
@@ -62,6 +54,14 @@ export function ExaminerHome() {
             : <Empty icon={RiMicLine} title="نوبت اسپیکینگی ندارید" className="py-6" />}
         </Card>
       </div>
+      <StatCards
+        stats={[
+          { icon: RiQuillPenLine, label: 'رایتینگ در صف', value: faNumber(writing.length), delta: writing.length ? `قدیمی‌ترین ${faNumber(oldest)} روز` : 'صف خالی', deltaColor: oldest >= 2 ? 'rose' : 'neutral' },
+          { icon: RiMicLine, label: 'اسپیکینگ پیش‌رو', value: faNumber(speaking.length), delta: dueNow ? `${faNumber(dueNow)} نوبت الان` : 'نوبت فوری ندارید', deltaColor: dueNow ? 'lime' : 'neutral' },
+          { icon: RiCheckboxCircleLine, label: 'تصحیح‌شده', value: faNumber(done.length), delta: 'از ابتدای ترم', deltaColor: 'neutral' },
+          { icon: RiAwardLine, label: 'میانگین نمره‌ای که داده‌اید', value: formatBand(mean), delta: `${faNumber(given.length)} نمره`, deltaColor: 'neutral' },
+        ]}
+      />
     </>
   );
 }

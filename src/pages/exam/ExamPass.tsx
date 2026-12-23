@@ -1,7 +1,7 @@
 import { ArrowLeft, Clock, MapPin, Microphone, Printer } from '@gravity-ui/icons';
 import { Button } from '@heroui/react';
 import { Navigate, useNavigate, useParams } from 'react-router';
-import { DitherSwap } from '@/components/DitherSwap';
+import { motion, useReducedMotion } from 'motion/react';
 import { Panel, Screen, Ticket, Title } from '@/components/exam/kit';
 import { examType, SKILL_INFO, SKILL_LABEL, type Skill } from '@/data/examTypes';
 import { MODULE_LABEL } from '@/data/status';
@@ -16,6 +16,7 @@ const WRITTEN: Skill[] = ['listening', 'reading', 'writing'];
 export function ExamPassPage() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const reduced = useReducedMotion();
   const booking = useApp((s) => s.bookings.find((b) => b.id === id));
   const session = useApp((s) => s.mockSessions.find((m) => m.id === booking?.sessionId));
   const student = useApp((s) => s.students.find((x) => x.id === booking?.studentId));
@@ -52,7 +53,7 @@ export function ExamPassPage() {
     <Screen width="sm" bar={bar}>
       <Title eyebrow="نوبت شما رزرو شد" title="کارت ورود به آزمون" sub={`کارت را نگه دارید. یادآوری پیامکی ۲۴ ساعت قبل از آزمون ${center ? 'همراه آدرس سالن' : 'همراه لینک ورود'} برایتان فرستاده می‌شود.`} />
 
-      <DitherSwap swapKey={booking.id} appear duration={1400} className="mt-6 rounded-[28px] short:mt-4">
+      <motion.div initial={reduced ? false : { opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: reduced ? 0 : 0.3 }} className="mt-5">
         <Ticket head={
           <div className="flex items-start justify-between gap-4">
             <div className="min-w-0">
@@ -81,14 +82,14 @@ export function ExamPassPage() {
             <div className="mt-4 flex items-center gap-2 border-t border-border pt-4 text-[13px] text-ink-2"><MapPin className="size-4 shrink-0 text-brand" />خانه زبان کرمانشاه</div>
           ) : null}
         </Ticket>
-      </DitherSwap>
+      </motion.div>
 
       <Panel className="mt-4">
-        <h2 className="text-[15.5px] font-black text-[#191c22]">همراه داشته باشید</h2>
+        <h2 className="text-[15.5px] font-black text-text-primary">همراه داشته باشید</h2>
         <ul className="mt-3 grid gap-2">
           {bring.map((b) => (
             <li key={b} className="flex gap-3 text-[14px] leading-7 text-ink-2">
-              <span aria-hidden className="mt-[11px] size-1.5 shrink-0 rounded-full bg-[#e3961a]" />
+              <span aria-hidden className="mt-[11px] size-1.5 shrink-0 rounded-full bg-accent-500" />
               <span className="min-w-0">{b}</span>
             </li>
           ))}
