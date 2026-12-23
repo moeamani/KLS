@@ -29,7 +29,7 @@ export function BandTrendCard({ points, className }: { points: BandPoint[]; clas
   const data = shown.map((p, i) => ({ i, label: p.title, overall: p.overall }));
 
   return (
-    <section className={cx('flex h-[300px] min-w-0 flex-col gap-4 rounded-3xl border border-border-button-default bg-background-primary-default px-4 pt-4 pb-3 sm:px-5', className)}>
+    <section className={cx('flex min-h-[300px] min-w-0 flex-col gap-4 rounded-3xl border border-border-button-default bg-background-primary-default px-4 pt-4 pb-3 sm:px-5', className)}>
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 flex-col gap-0.5">
           <p className="truncate text-body-medium text-text-secondary">{active == null ? 'نمره کلی آخرین آزمون' : point?.title}</p>
@@ -40,10 +40,10 @@ export function BandTrendCard({ points, className }: { points: BandPoint[]; clas
           <p className="text-body-2-medium text-text-tertiary">{shown.length > 1 ? `نسبت به آزمون قبل` : 'برای دیدن روند، آزمون بعدی را بدهید'}</p>
         </div>
         <span className="flex shrink-0 items-center gap-1.5 text-body-2-medium text-text-secondary">
-          <span className="size-2 rounded-full bg-chart-1" aria-hidden /> Overall
+          <span className="size-2 rounded-full bg-chart-1 ring-4 ring-blue-100 me-1" aria-hidden /> Overall
         </span>
       </div>
-      <div className="min-h-0 flex-1" aria-hidden={shown.length === 0}>
+      <div className="min-h-36 flex-1" aria-hidden={shown.length === 0}>
         <ResponsiveContainer width="100%" height="100%">
           <LineChart
             data={data}
@@ -55,7 +55,7 @@ export function BandTrendCard({ points, className }: { points: BandPoint[]; clas
             <YAxis width={28} domain={[4, 9]} ticks={[4, 5, 6, 7, 8, 9]} tickFormatter={faTick} tickLine={false} axisLine={false} tick={tick} />
             <XAxis dataKey="i" tickFormatter={(i: number) => faNumber(i + 1)} tickLine={false} axisLine={false} tickMargin={10} tick={tick} />
             <Tooltip content={() => null} cursor={{ stroke: 'var(--color-chart-cursor)', strokeDasharray: '4 4' }} />
-            <Line type="monotone" dataKey="overall" stroke="var(--color-chart-1)" strokeWidth={2.5} dot={{ r: 4, fill: 'var(--color-chart-1)', strokeWidth: 0 }} activeDot={{ r: 6, fill: 'var(--color-chart-2)', stroke: 'var(--color-background-primary-default)', strokeWidth: 2 }} isAnimationActive animationDuration={450} />
+            <Line type="monotone" dataKey="overall" stroke="var(--color-chart-1)" strokeWidth={2.5} dot={{ r: 4, fill: 'var(--color-chart-1)', strokeWidth: 0 }} activeDot={{ r: 6, fill: 'var(--color-chart-2)', stroke: 'var(--color-background-primary-default)', strokeWidth: 2 }} isAnimationActive={false} />
           </LineChart>
         </ResponsiveContainer>
       </div>
@@ -75,7 +75,7 @@ export function SkillBars({ point, className }: { point?: BandPoint; className?:
   const weakest = known.length ? Math.min(...known) : undefined;
   return (
     <ul className={cx('flex flex-col gap-3.5', className)}>
-      {skills.map((s) => {
+      {skills.filter((s) => s.value != null).map((s) => {
         const weak = s.value != null && s.value === weakest && known.length > 1;
         return (
           <li key={s.key} className="flex flex-col gap-1.5">
@@ -88,7 +88,7 @@ export function SkillBars({ point, className }: { point?: BandPoint; className?:
             </div>
             <div className="h-2 overflow-hidden rounded-full bg-background-tertiary-default">
               <div
-                className={cx('h-full rounded-full transition-[width] duration-500 ease-out motion-reduce:transition-none', weak ? 'bg-saffron-400' : 'bg-accent-500')}
+                className={cx('h-full rounded-full transition-[width] duration-500 ease-out motion-reduce:transition-none', weak ? 'bg-orange-400' : 'bg-chart-1')}
                 style={{ width: `${((s.value ?? 0) / 9) * 100}%` }}
               />
             </div>
@@ -113,7 +113,7 @@ export function BarsCard({
   const [active, setActive] = useState<number | null>(null);
   const point = active != null ? data[active] : null;
   return (
-    <section className={cx('flex h-[300px] min-w-0 flex-col gap-4 rounded-3xl border border-border-button-default bg-background-primary-default px-4 pt-4 pb-3 sm:px-5', className)}>
+    <section className={cx('flex min-h-[300px] min-w-0 flex-col gap-4 rounded-3xl border border-border-button-default bg-background-primary-default px-4 pt-4 pb-3 sm:px-5', className)}>
       <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex min-w-0 flex-col gap-0.5">
           <p className="truncate text-body-medium text-text-secondary">{point ? point.label : title}</p>
@@ -131,7 +131,7 @@ export function BarsCard({
           ))}
         </dl>
       </div>
-      <div className="min-h-0 flex-1">
+      <div className="min-h-36 flex-1">
         <ResponsiveContainer width="100%" height="100%">
           <BarChart
             data={data}
@@ -145,7 +145,7 @@ export function BarsCard({
             <XAxis dataKey="short" tickLine={false} axisLine={false} tickMargin={10} tick={tick} interval={0} />
             <Tooltip content={() => null} cursor={{ fill: 'var(--color-background-secondary-default)' }} />
             {series.map((s) => (
-              <Bar key={s.key} dataKey={s.key} fill={s.color} radius={[6, 6, 2, 2]} maxBarSize={22} isAnimationActive animationDuration={450} />
+              <Bar key={s.key} dataKey={s.key} fill={s.color} radius={[6, 6, 2, 2]} maxBarSize={22} isAnimationActive={false} />
             ))}
           </BarChart>
         </ResponsiveContainer>

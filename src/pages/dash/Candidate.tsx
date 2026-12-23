@@ -37,16 +37,24 @@ export function CandidateHome() {
   const next = nextBooking(state, id);
   const history = useMemo(() => bandHistory(state, id), [state, id]);
   const latest = history[history.length - 1];
-  const recent = myBookings(state, id).slice(0, 4);
+  const bookings = myBookings(state, id);
+  const recent = bookings.slice(0, 4);
+  const waiting = bookings.filter((b) => b.status === 'awaiting_grading' || b.status === 'graded');
 
   return (
     <>
       <PageHead
         eyebrow={longDate()}
-        title={student?.name ?? 'داوطلب'}
-        description="آزمون بعدی، آخرین کارنامه و روند نمره‌ها در یک نگاه."
+        title={student ? `سلام، ${student.name}` : 'پنل داوطلب'}
         actions={<ToButton to="/exam" leadingIcon={RiAddLine}>رزرو آزمون تازه</ToButton>}
       />
+
+      {waiting.length > 0 && (
+        <div className="flex items-center gap-3 rounded-2xl border border-orange-100 bg-orange-50 p-4 text-body-medium text-orange-950">
+          <RiTimeLine className="size-5 shrink-0 text-orange-600" aria-hidden />
+          <span>{waiting.length.toLocaleString('fa-IR')} آزمون در انتظار اعلام نتیجه است. پس از تکمیل تصحیح، همه نمره‌ها با هم منتشر می‌شوند.</span>
+        </div>
+      )}
 
       {next ? <NextExam booking={next} /> : (
         <Card>
@@ -54,8 +62,8 @@ export function CandidateHome() {
         </Card>
       )}
 
-      <div className="grid gap-5 lg:grid-cols-[1.4fr_1fr]">
-        <BandTrendCard points={history} />
+      <div className="grid gap-5 lg:grid-cols-[1.35fr_1fr]">
+        {history.some((p) => p.overall != null) && <BandTrendCard points={history} />}
         <Card
           title="آخرین کارنامه"
           description={latest ? `${latest.title} · ${formatDay(latest.at)}` : undefined}
@@ -63,13 +71,13 @@ export function CandidateHome() {
         >
           {latest ? (
             <div className="flex flex-col gap-4">
-              <div className="flex items-end gap-3">
+              {latest.overall != null && <div className="flex items-end gap-3">
                 <span className="text-display-3-semibold text-text-primary tabular-nums">{formatBand(latest.overall)}</span>
                 <span className="flex flex-col pb-1.5">
                   <span className="text-body-medium text-text-primary">{latest.overall != null ? bandLabel(latest.overall) : ''}</span>
                   <span className="latin text-body-2-medium text-text-tertiary">CEFR {latest.overall != null ? cefrOf(latest.overall) : '—'}</span>
                 </span>
-              </div>
+              </div>}
               <SkillBars point={latest} />
             </div>
           ) : <Empty icon={RiAwardLine} title="هنوز کارنامه‌ای ندارید" body="کارنامه پس از تصحیح رایتینگ و اسپیکینگ اینجا می‌آید." className="py-6" />}
@@ -103,7 +111,7 @@ export function CandidateHome() {
   );
 }
 
-/** The next exam as the page's one loud block: navy, with the action that matters now. */
+/** Next session and its available actions. */
 function NextExam({ booking }: { booking: MockBooking }) {
   const state = useApp();
   const session = sessionOf(state, booking);
@@ -113,30 +121,34 @@ function NextExam({ booking }: { booking: MockBooking }) {
   if (!session) return null;
   const live = action.kind === 'start' || action.kind === 'resume';
   return (
-    <section className="relative overflow-hidden rounded-3xl bg-accent-700 p-5 text-white sm:p-6">
-      {/* A saffron arc, the school's second colour, as the only ornament. */}
-      <span aria-hidden className="pointer-events-none absolute -bottom-32 -left-24 size-72 rounded-full border-[28px] border-saffron-400/20" />
-      <div className="relative flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+    <section className="rounded-[22px] border border-border-button-default bg-white p-5 shadow-[0_2px_4px_rgb(14_27_45/0.025)] sm:p-6">
+      <div className="relative flex flex-col gap-5 xl:flex-row xl:items-end xl:justify-between">
         <div className="flex min-w-0 flex-col gap-3">
           <span className="flex flex-wrap items-center gap-2">
-            <Chip variant="bold" color={live ? 'yellow' : 'purple'}>{live ? 'باز است' : relativeDay(session.at)}</Chip>
-            <span className="text-body-2-medium text-white/70">آزمون بعدی · کد <span className="latin">{booking.code}</span></span>
+            <span className="inline-flex items-center gap-2.5 ps-1 text-body-medium text-orange-700">
+              <span className="size-2 rounded-full bg-orange-500 ring-4 ring-orange-100" aria-hidden />
+              {live ? 'آماده شروع' : relativeDay(session.at)}
+            </span>
+            <span className="text-body-2-medium text-text-tertiary">آزمون بعدی · کد <span className="latin">{booking.code}</span></span>
           </span>
           <h2 className="text-title-1-semibold">{session.title}</h2>
-          <div className="flex flex-wrap gap-x-5 gap-y-2 text-body-medium text-white/85">
-            <span className="flex items-center gap-1.5"><RiCalendarEventLine className="size-4 text-saffron-300" aria-hidden />{formatDateTime(session.at)}</span>
-            <span className="flex items-center gap-1.5">{booking.delivery === 'online' ? <RiComputerLine className="size-4 text-saffron-300" aria-hidden /> : <RiBuildingLine className="size-4 text-saffron-300" aria-hidden />}{booking.delivery === 'online' ? 'آنلاین در همین سایت' : 'حضوری در مؤسسه'}</span>
-            {slot ? <span className="flex items-center gap-1.5"><RiTimeLine className="size-4 text-saffron-300" aria-hidden />Speaking {formatDateTime(slot.at)}{examiner ? ` · ${examiner.name}` : ''}</span> : null}
+          <div className="flex flex-wrap gap-x-5 gap-y-2 text-body-medium text-text-secondary">
+            <span className="flex items-center gap-1.5"><RiCalendarEventLine className="size-4 text-foreground-icon-secondary" aria-hidden />{formatDateTime(session.at)}</span>
+            <span className="flex items-center gap-1.5">{booking.delivery === 'online' ? <RiComputerLine className="size-4 text-foreground-icon-secondary" aria-hidden /> : <RiBuildingLine className="size-4 text-foreground-icon-secondary" aria-hidden />}{booking.delivery === 'online' ? 'آنلاین در همین سایت' : 'حضوری در مؤسسه'}</span>
+            {slot ? <span className="flex items-center gap-1.5"><RiTimeLine className="size-4 text-foreground-icon-secondary" aria-hidden />Speaking {formatDateTime(slot.at)}{examiner ? ` · ${examiner.name}` : ''}</span> : null}
           </div>
           <span className="flex flex-wrap gap-1">
-            {skillsOf(booking).map((k) => <span key={k} className="latin rounded-md bg-white/10 px-2 py-0.5 text-body-2-medium text-white">{SKILL_LABEL[k]}</span>)}
+            {skillsOf(booking).map((k) => <span key={k} className={cx('latin rounded-lg px-2.5 py-1 text-body-2-medium', {
+              listening: 'bg-blue-50 text-blue-700', reading: 'bg-teal-50 text-teal-800',
+              writing: 'bg-orange-50 text-orange-800', speaking: 'bg-pink-50 text-pink-800',
+            }[k])}>{SKILL_LABEL[k]}</span>)}
           </span>
         </div>
         <div className="flex shrink-0 flex-wrap gap-2">
           {action.to ? (
-            <ToButton to={action.to} className={cx('!bg-none !bg-saffron-400 !text-accent-900 hover:!bg-saffron-300')} leadingIcon={live ? RiTicket2Line : undefined}>{action.label}</ToButton>
+            <ToButton to={action.to} leadingIcon={live ? RiTicket2Line : undefined}>{action.label}</ToButton>
           ) : null}
-          {action.kind !== 'pass' ? <ToButton to={`/exam/${booking.id}/pass`} variant="ghost" className="!bg-white/10 !text-white hover:!bg-white/20">کارت ورود</ToButton> : null}
+          {action.kind !== 'pass' ? <ToButton to={`/exam/${booking.id}/pass`} variant="secondary">کارت ورود</ToButton> : null}
         </div>
       </div>
     </section>
@@ -225,19 +237,19 @@ export function CandidateResults() {
       <PageHead title="کارنامه‌ها" description="نمره هر مهارت و نمره کلی هر آزمون. کارنامه کامل پاسخ‌ها و بازخورد ممتحن را هم دارد." />
       {waiting.length ? (
         <Card className="border-saffron-200 bg-saffron-50">
-          <p className="text-body-medium text-text-primary">{waiting.length.toLocaleString('fa-IR')} آزمون در حال تصحیح است. نتیجه معمولاً تا ۷۲ ساعت پس از اسپیکینگ منتشر می‌شود.</p>
+          <p className="text-body-medium text-text-primary">{waiting.length.toLocaleString('fa-IR')} آزمون در انتظار اعلام نتیجه است. نمره‌ها و پاسخ‌نامه پس از تکمیل تصحیح یکجا منتشر می‌شوند.</p>
         </Card>
       ) : null}
-      {history.length > 1 ? <BandTrendCard points={history} /> : null}
+      {history.filter((p) => p.overall != null).length > 1 ? <BandTrendCard points={history} /> : null}
       {history.length ? (
         <div className="grid gap-4 md:grid-cols-2">
           {[...history].reverse().map((p) => (
             <Card key={p.id} title={p.title} description={formatDay(p.at)} action={<ToButton to={`/exam/${p.id}/result`} variant="secondary" size="small">کارنامه کامل</ToButton>}>
               <div className="flex items-center gap-5">
-                <div className="flex shrink-0 flex-col items-center rounded-2xl bg-accent-50 px-4 py-3">
+                {p.overall != null && <div className="flex shrink-0 flex-col items-center rounded-2xl bg-accent-50 px-4 py-3">
                   <span className="text-display-4-semibold text-accent-600 tabular-nums">{formatBand(p.overall)}</span>
                   <span className="latin text-caption-1-medium text-text-tertiary">Overall</span>
-                </div>
+                </div>}
                 <SkillBars point={p} className="min-w-0 flex-1 !gap-2" />
               </div>
             </Card>

@@ -27,3 +27,27 @@ A design critique of the mock exam flow, the changes made, and the copy rules th
 - **Errors: what happened + reassurance + what to do:** «اینترنت شما قطع شد. نگران نباشید: همه پاسخ‌ها ذخیره شده است. اتصال را بررسی کنید؛ وقتی برقرار شد، آزمون خودش از همین‌جا ادامه پیدا می‌کند.»
 - **Loading sets expectations:** «آزمون شما آماده می‌شود…»، «در حال نمره‌دهی…».
 - **One term per thing:** «تحویل» for handing in a section, «ثبت نهایی» for the whole written test, section names always in English (Listening, Reading, Writing, Speaking) as on the real test.
+
+## IELTS redesign
+
+The landing follows the Awwwards UI Design skill. The exam and dashboards use the Cal.com
+guide from Awesome DESIGN.md for light surfaces, hairline borders, and a compact control
+hierarchy. The supplied screenshots inform the neutral sidebar, pastel status colors,
+blue charts, and rounded cards.
+
+### Landing UI-Max Scorecard (92/100)
+
+| Criterion | Score | Evidence |
+| --- | ---: | --- |
+| MOTION-01 | 12/12 | The hero enters in 80 ms steps with an eased vertical movement. Exam cards use a 60 ms stagger. |
+| MOTION-02 | 8/10 | The headline, underline, and scroll-linked artwork move at separate speeds. |
+| LAYOUT-01 | 12/12 | The full-width sky background supports a large still life beside the headline, with exam links visible below. |
+| DEPTH-01 | 12/12 | The illustration shifts and scales with scroll, while masks blend it into the background. |
+| INTERACTION-01 | 8/10 | Cards rise on hover, buttons compress on press, and the mobile menu supports Escape. |
+| A11Y-01 | 12/14 | The main text and button pairings passed AA contrast checks. Links have focus outlines, decorative art is hidden from assistive technology, and reduced-motion mode is supported. |
+| PERF-01 | 10/12 | The hero uses one 190 KB WebP and composited transforms. The existing motion library handles scroll updates. |
+| RESP-01 | 10/10 | Chromium confirmed the landing, exam picker, and dashboards fit at 375, 768, and 1440 pixels. |
+| BRAND-01 | 8/8 | The Persian layout, original KLS mark, and study materials keep the focus on the exam. |
+
+The hero uses a still life and CSS with the existing motion library. Its motion is limited
+to entrances, scroll, and interaction so the booking actions stay easy to find.

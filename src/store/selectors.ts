@@ -3,6 +3,7 @@ import { testById } from '@/data/mockTests';
 import { useApp } from '@/store/app';
 import type { SeedData } from '@/data/seed';
 import { bookingStatus, bookingTakesSeat, classState, enrollmentStatus, enrollmentTakesSeat, termState } from '@/data/status';
+import { SKILLS } from '@/data/examTypes';
 import { overallBand, scoreSection, speakingBand, writingBand, type SectionScore } from '@/lib/ielts';
 import { sessionDates } from '@/lib/schedule';
 import type { ClassGroup, GradeSheet, MockBooking, MockSession, Settings } from '@/types';
@@ -102,12 +103,12 @@ const fallbackTest = (b: MockBooking) => findTest(b.module === 'academic' ? 'tes
 
 export const bookingScores = (b: MockBooking, session?: MockSession): BookingScores => {
   const test = findTest(session?.testIds[b.module]) ?? fallbackTest(b);
-  if (!b.attempt || !test) return {};
-  const listening = scoreSection(test, 'listening', b.attempt.answers);
-  const reading = scoreSection(test, 'reading', b.attempt.answers);
+  const skills = b.skills ?? SKILLS;
+  const listening = b.attempt && test && skills.includes('listening') ? scoreSection(test, 'listening', b.attempt.answers) : undefined;
+  const reading = b.attempt && test && skills.includes('reading') ? scoreSection(test, 'reading', b.attempt.answers) : undefined;
   const writing = b.writing ? writingBand(b.writing.t1, b.writing.t2) : undefined;
   const speaking = b.speaking ? speakingBand(b.speaking.scores) : b.speakingNoShow ? 0 : undefined;
-  const overall = writing != null && speaking != null ? overallBand([listening.band, reading.band, writing, speaking]) : undefined;
+  const overall = listening && reading && writing != null && speaking != null ? overallBand([listening.band, reading.band, writing, speaking]) : undefined;
   return { listening, reading, writing, speaking, overall };
 };
 

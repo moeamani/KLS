@@ -180,11 +180,16 @@ function StatHint({ label, hint }: { label: string; hint: string }) {
   ));
 }
 
-function PlainStatCard({ stat }: { stat: Stat }) {
+const tileColors = [
+  "bg-blue-50 text-blue-600", "bg-orange-50 text-orange-600",
+  "bg-teal-50 text-teal-700", "bg-pink-50 text-pink-600",
+];
+
+function PlainStatCard({ stat, index }: { stat: Stat; index: number }) {
   const localize = useTemplateCopy();
   return localize((
     <section className="flex min-h-[132px] min-w-0 flex-col items-start justify-between gap-3 rounded-3xl border border-border-button-default bg-background-primary-default p-4">
-      <span className="flex items-center rounded-md bg-accent-50 p-1.5 text-accent-500">
+      <span className={cx("flex items-center rounded-xl p-2", tileColors[index % tileColors.length])}>
         <stat.icon className="size-5 shrink-0" aria-hidden />
       </span>
       <div className="flex w-full flex-col gap-0.5">
@@ -272,11 +277,11 @@ export function StatCards({
         className,
       )}
     >
-      {items.slice(0, count ?? items.length).map((stat) =>
+      {items.slice(0, count ?? items.length).map((stat, index) =>
         variant === "footer" ? (
           <FooterStatCard key={stat.label} stat={stat} />
         ) : (
-          <PlainStatCard key={stat.label} stat={stat} />
+          <PlainStatCard key={stat.label} stat={stat} index={index} />
         ),
       )}
     </div>

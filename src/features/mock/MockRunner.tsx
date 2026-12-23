@@ -5,27 +5,24 @@ import {
 import { Alert, Button, Checkbox, Chip, cn, Popover, Spinner, Switch } from '@heroui/react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { useBlocker, useNavigate } from 'react-router';
-import { DitherSwap } from '@/components/DitherSwap';
+import { Navigate, useBlocker, useNavigate } from 'react-router';
 import { LogoMark } from '@/components/Logo';
 import { Panel, Screen, ShapeBadge, Stat, Ticket, TimeStrip, Title, type Icon } from '@/components/exam/kit';
 import { EASE } from '@/components/motion';
-import { BandTile } from '@/components/ui/Band';
 import { ConfirmDialog, FormDialog } from '@/components/ui/Dialog';
 import { Fact } from '@/components/ui/Page';
-import { Timeline } from '@/components/ui/Timeline';
-import { examType, SKILL_LABEL } from '@/data/examTypes';
+import { examType } from '@/data/examTypes';
 import { SAMPLE_WRITING } from '@/data/mockTests';
 import { DELIVERY_LABEL } from '@/data/status';
-import { formatDateTime, formatTimeSeconds } from '@/lib/dates';
+import { formatDateTime } from '@/lib/dates';
 import { clock, faNumber } from '@/lib/format';
-import { MIN_WORDS, scoreSection, wordCount } from '@/lib/ielts';
+import { MIN_WORDS, wordCount } from '@/lib/ielts';
 import { useApp } from '@/store/app';
 import { useUi } from '@/store/ui';
 import type { ShapeKind } from '@/pages/landing/shapes';
 import type { MockBooking, MockTest, Settings, Student } from '@/types';
 import { BarChart, GroupView, Paragraphs } from './ExamParts';
-import { SECTION_LABEL, useMockExam, type ExamSummary, type MockExam, type Section as ExamSection } from './useMockExam';
+import { SECTION_LABEL, useMockExam, type MockExam, type Section as ExamSection } from './useMockExam';
 
 // The candidate's side of the written test: rules and sound check, the exam itself, the
 // pause between sections and the finish page. Exam content is English (left-to-right);
@@ -93,23 +90,6 @@ const disconnectRules = (s: Settings['mock']) => [
   ...(s.singleSession ? ['آزمون فقط در یک پنجره باز می‌ماند؛ باز کردن آن در پنجره دیگر، این پنجره را غیرفعال می‌کند.'] : []),
 ];
 
-const LOG_LABEL: Record<string, string> = {
-  start: 'شروع آزمون و Listening',
-  listening_submitted: 'تحویل Listening',
-  listening_timeout: 'پایان زمان Listening',
-  reading_start: 'شروع Reading',
-  reading_submitted: 'تحویل Reading',
-  reading_timeout: 'پایان زمان Reading',
-  writing_start: 'شروع Writing',
-  writing_submitted: 'تحویل Writing',
-  writing_timeout: 'پایان زمان Writing',
-  disconnect: 'قطع اتصال',
-  resume: 'بازگشت به آزمون',
-  completed: 'ثبت نهایی آزمون',
-  timeout: 'ثبت خودکار با پایان زمان',
-  connection: 'پایان به دلیل قطع اتصال',
-};
-
 function useSpeakingSlot(booking: MockBooking) {
   const session = useApp((s) => s.mockSessions.find((m) => m.id === booking.sessionId));
   const slot = session?.slots.find((x) => x.id === booking.slotId);
@@ -131,7 +111,7 @@ export function MockRunner({ booking, test, student }: { booking: MockBooking; t
 
   if (exam.phase === 'intro') return <ExamIntro exam={exam} booking={booking} test={test} student={student} />;
   if (exam.phase === 'resume') return <ExamResume exam={exam} booking={booking} />;
-  if (exam.phase === 'done') return <ExamDone booking={booking} test={test} summary={exam.summary} />;
+  if (exam.phase === 'done') return <Navigate to={`/exam/${booking.id}/result`} replace />;
   return <ExamStage exam={exam} booking={booking} test={test} student={student} />;
 }
 
@@ -153,7 +133,7 @@ function ExamIntro({ exam, booking, test, student }: { exam: MockExam; booking: 
     reading: `${faNumber(test.reading.length)} متن · ${faNumber(exam.questions.reading.length)} سؤال`,
     writing: 'دو Task',
   };
-  const en = (text: string) => <bdi className="latin font-semibold whitespace-nowrap text-[#1e1f63]">{text}</bdi>;
+  const en = (text: string) => <bdi className="latin font-semibold whitespace-nowrap text-[#191c22]">{text}</bdi>;
   const rules = [
     order.length > 1
       ? <>بخش‌ها به ترتیب {order.map((x, i) => <span key={x}>{i ? (i === order.length - 1 ? ' و ' : '، ') : ''}{en(x)}</span>)} برگزار می‌شوند و هر کدام زمان جداگانه دارد. پس از پایان یک بخش، بازگشت به آن ممکن نیست.</>
@@ -185,26 +165,26 @@ function ExamIntro({ exam, booking, test, student }: { exam: MockExam; booking: 
       <Ticket className="mt-6 short:mt-4" head={
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0">
-            <div className="latin w-fit text-[11.5px] font-semibold tracking-[0.18em] text-white/60">IELTS MOCK · {booking.module === 'academic' ? 'ACADEMIC' : 'GENERAL TRAINING'}</div>
+            <div className="latin w-fit text-[11.5px] font-semibold tracking-[0.18em] text-ink-2">IELTS MOCK · {booking.module === 'academic' ? 'ACADEMIC' : 'GENERAL TRAINING'}</div>
             <div className="mt-1.5 text-[19px] leading-8 font-black sm:text-[22px]">{type.title}{booking.kind === 'single' ? <> · <span className="latin">{order[0]}</span></> : null}</div>
-            <div className="mt-0.5 truncate text-[13px] text-white/70">{student.name} · {DELIVERY_LABEL[booking.delivery]} · کد <bdi className="latin">{booking.code}</bdi></div>
+            <div className="mt-0.5 truncate text-[13px] text-ink-2">{student.name} · {DELIVERY_LABEL[booking.delivery]} · کد <bdi className="latin">{booking.code}</bdi></div>
           </div>
           <div className="shrink-0 text-end">
-            <div className="text-[12px] text-white/60">آزمون کتبی</div>
-            <div className="text-[30px] leading-10 font-black tabular">{faNumber(total)}<span className="ms-1 text-[13px] font-bold text-white/70">دقیقه</span></div>
+            <div className="text-[12px] text-ink-2">آزمون کتبی</div>
+            <div className="text-[30px] leading-10 font-black tabular">{faNumber(total)}<span className="ms-1 text-[13px] font-bold text-ink-2">دقیقه</span></div>
           </div>
         </div>
       }>
         <TimeStrip items={exam.sections.map((x) => ({ id: x, label: SECTION_LABEL[x], minutes: minutes[x], note: `${faNumber(minutes[x])} دقیقه`, detail: notes[x], icon: SECTION_ICON[x] }))} />
         {hasSpeaking ? (
-          <p className="mt-5 flex items-start gap-2 text-[13px] leading-6 text-white/80 short:mt-3">
-            <Microphone className="mt-1 size-4 shrink-0 text-[#f2b54a]" />
+          <p className="mt-5 flex items-start gap-2 text-[13px] leading-6 text-ink-2 short:mt-3">
+            <Microphone className="mt-1 size-4 shrink-0 text-brand" />
             <span><span className="latin">Speaking</span> {booking.speakingMode === 'center' ? 'حضوری در مؤسسه' : 'جلسه تصویری'}: {slot ? `${formatDateTime(slot.at)}${examiner ? ` با ${examiner.name}` : ''}` : 'زمان آن در رزرو شما آمده است.'}</span>
           </p>
         ) : null}
       </Ticket>
 
-      <Panel pad={false} className="mt-4 divide-y divide-[#1e1f63]/[0.07]">
+      <Panel pad={false} className="mt-4 divide-y divide-[#191c22]/[0.07]">
         {has('listening') ? (
           <Step n={1} title="صدای هدفون را بررسی کنید" done={heard}>
             <SoundCheck heard={heard} onHeard={() => setHeard(true)} />
@@ -221,7 +201,7 @@ function ExamIntro({ exam, booking, test, student }: { exam: MockExam; booking: 
           </ul>
         </Step>
         <details className="group">
-          <summary className="flex cursor-pointer list-none items-center gap-2.5 px-5 py-4 text-[14px] font-bold text-[#2f3194] outline-none select-none focus-visible:ring-2 focus-visible:ring-focus sm:px-6 [&::-webkit-details-marker]:hidden">
+          <summary className="flex cursor-pointer list-none items-center gap-2.5 px-5 py-4 text-[14px] font-bold text-[#1762df] outline-none select-none focus-visible:ring-2 focus-visible:ring-focus sm:px-6 [&::-webkit-details-marker]:hidden">
             <PlugConnection className="size-4 shrink-0" />
             <span className="flex-1">اگر اینترنت قطع شد چه می‌شود؟</span>
             <ChevronLeft className="size-4 shrink-0 transition-transform group-open:-rotate-90" />
@@ -229,7 +209,7 @@ function ExamIntro({ exam, booking, test, student }: { exam: MockExam; booking: 
           <ul className="grid gap-2 px-5 pb-5 sm:px-6">
             {disconnectRules(s).map((rule) => (
               <li key={rule} className="flex gap-3 text-[13.5px] leading-7 text-ink-2">
-                <span aria-hidden className="mt-[11px] size-1.5 shrink-0 rounded-full bg-[#bec2ec]" />
+                <span aria-hidden className="mt-[11px] size-1.5 shrink-0 rounded-full bg-[#b5d5ff]" />
                 <span className="min-w-0">{rule}</span>
               </li>
             ))}
@@ -243,8 +223,8 @@ function ExamIntro({ exam, booking, test, student }: { exam: MockExam; booking: 
 function Step({ n, title, done, children }: { n: number; title: string; done: boolean; children: ReactNode }) {
   return (
     <section className="p-5 sm:p-6 short:p-4">
-      <h2 className="flex items-center gap-2.5 text-[15.5px] font-black text-[#1e1f63]">
-        <span className={cn('grid size-7 shrink-0 place-items-center rounded-full text-[13px] font-extrabold tabular transition-colors duration-300', done ? 'bg-[#2f3194] text-white' : 'bg-[#eef0fb] text-[#1e1f63]')}>
+      <h2 className="flex items-center gap-2.5 text-[15.5px] font-black text-[#191c22]">
+        <span className={cn('grid size-7 shrink-0 place-items-center rounded-full text-[13px] font-extrabold tabular transition-colors duration-300', done ? 'bg-[#1762df] text-white' : 'bg-[#eaf3ff] text-[#191c22]')}>
           {done ? <CircleCheckFill className="size-4" /> : faNumber(n)}
         </span>
         {title}
@@ -263,8 +243,8 @@ function SoundCheck({ heard, onHeard }: { heard: boolean; onHeard: () => void })
     stop.current = speak('This is a sound check for your listening test. Adjust the volume until you can hear this clearly.', { onEnd: () => { setPlaying(false); onHeard(); } });
   };
   return (
-    <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-[#f5f6fe] p-3 ring-1 ring-[#1e1f63]/[0.06] sm:p-3.5">
-      <span className={cn('grid size-11 shrink-0 place-items-center rounded-full transition-colors duration-300', heard ? 'bg-[#2f3194] text-white' : 'bg-white text-[#2f3194] ring-1 ring-[#1e1f63]/10')}>
+    <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-[#f5f6fe] p-3 ring-1 ring-[#191c22]/[0.06] sm:p-3.5">
+      <span className={cn('grid size-11 shrink-0 place-items-center rounded-full transition-colors duration-300', heard ? 'bg-[#1762df] text-white' : 'bg-white text-[#1762df] ring-1 ring-[#191c22]/10')}>
         {playing ? <EqBars className="h-4" /> : heard ? <CircleCheck className="size-5" /> : <Headphones className="size-5" />}
       </span>
       <div className="min-w-[150px] flex-1">
@@ -296,10 +276,10 @@ function ExamResume({ exam }: { exam: MockExam; booking: MockBooking }) {
       <Title eyebrow="آزمون نیمه‌کاره" title="از همان‌جا ادامه دهید" />
       <Panel className="mt-6">
         <p className="text-[14px] leading-7 text-ink-2">
-          صفحه آزمون بسته یا دوباره بارگذاری شد. همه پاسخ‌هایتان ذخیره شده است و از <span className="latin font-semibold text-[#1e1f63]">{SECTION_LABEL[state.section]}</span> ادامه می‌دهید.{' '}
+          صفحه آزمون بسته یا دوباره بارگذاری شد. همه پاسخ‌هایتان ذخیره شده است و از <span className="latin font-semibold text-[#191c22]">{SECTION_LABEL[state.section]}</span> ادامه می‌دهید.{' '}
           {s.timerOnDisconnect === 'run' ? 'زمان آزمون در این مدت گذشته است.' : 'زمان آزمون در این مدت متوقف بوده است.'}
         </p>
-        <dl className="mt-5 grid grid-cols-2 gap-4 border-t border-[#1e1f63]/[0.07] pt-5 sm:grid-cols-4">
+        <dl className="mt-5 grid grid-cols-2 gap-4 border-t border-[#191c22]/[0.07] pt-5 sm:grid-cols-4">
           <Stat label="بخش فعلی"><span className="latin">{SECTION_LABEL[state.section]}</span></Stat>
           <Stat label="زمان باقی‌مانده"><bdi className="tabular">{clock(state.remaining[state.section])}</bdi></Stat>
           <Stat label="پاسخ‌داده">{faNumber(answered)} سؤال</Stat>
@@ -365,12 +345,12 @@ function ExamStage({ exam, booking, test, student }: { exam: MockExam; booking: 
 
   return (
     <section aria-label="آزمون در حال انجام" className="fixed inset-0 z-50 flex flex-col bg-canvas">
-      <header className="relative z-20 shrink-0 border-b border-[#1e1f63]/[0.08] bg-white">
+      <header className="relative z-20 shrink-0 border-b border-[#191c22]/[0.08] bg-white">
         <div className="flex h-14 items-center gap-2 px-3 sm:h-16 sm:gap-3 sm:px-5 short:h-12">
           <div className="flex min-w-0 flex-1 items-center gap-2.5">
             <LogoMark className="size-7 shrink-0 sm:size-8" />
             <div className="min-w-0 leading-tight">
-              <div className="latin w-fit max-w-full truncate text-[14px] font-bold text-[#1e1f63]">{SECTION_LABEL[section]}</div>
+              <div className="latin w-fit max-w-full truncate text-[14px] font-bold text-[#191c22]">{SECTION_LABEL[section]}</div>
               <div className="truncate text-[12px] text-muted">
                 <span className="sm:hidden">{exam.sections.length > 1 ? `بخش ${faNumber(exam.sections.indexOf(section) + 1)} از ${faNumber(exam.sections.length)}` : 'آزمون تک‌مهارت'}</span>
                 <span className="hidden sm:inline"><SavedNote lastSaved={exam.lastSaved} fallback={<>{student.name} · <bdi className="latin">{booking.code}</bdi></>} /></span>
@@ -379,7 +359,7 @@ function ExamStage({ exam, booking, test, student }: { exam: MockExam; booking: 
           </div>
           <div role="timer" aria-live="off" aria-label={`زمان باقی‌مانده ${SECTION_LABEL[section]}`}
             className={cn('flex shrink-0 items-center gap-2 rounded-full px-3 py-1 transition-colors duration-500 sm:px-4 sm:py-1.5 short:py-0.5',
-              level === 'danger' ? 'bg-danger text-white' : level === 'warning' ? 'bg-[#fff1d6] text-[#8a5300]' : 'bg-[#eef0fb] text-[#1e1f63]')}>
+              level === 'danger' ? 'bg-danger text-white' : level === 'warning' ? 'bg-[#fff1d6] text-[#8a5300]' : 'bg-[#eaf3ff] text-[#191c22]')}>
             <ConnectionDot state={exam.connection} />
             <span dir="ltr" className="text-[19px] font-bold tracking-tight tabular sm:text-[22px] short:text-[18px]">{clock(seconds)}</span>
           </div>
@@ -579,9 +559,9 @@ function SectionLine({ exam, words }: { exam: MockExam; words: { t1: number; t2:
         }
         if (active && state.between) { ratio = 0; text = 'آماده شروع'; }
         return (
-          <li key={s} className={cn('relative flex-1 overflow-hidden', active ? 'bg-[#1e1f63]/[0.1]' : 'bg-[#1e1f63]/[0.05]')} aria-current={active ? 'step' : undefined}>
+          <li key={s} className={cn('relative flex-1 overflow-hidden', active ? 'bg-[#191c22]/[0.1]' : 'bg-[#191c22]/[0.05]')} aria-current={active ? 'step' : undefined}>
             <span className="sr-only">{SECTION_LABEL[s]}: {text}</span>
-            <motion.span aria-hidden className={cn('absolute inset-y-0 start-0', done ? 'bg-[#2f3194]/45' : 'bg-[#2f3194]')} initial={false} animate={{ width: `${ratio * 100}%` }} transition={{ duration: 0.4, ease: EASE }} />
+            <motion.span aria-hidden className={cn('absolute inset-y-0 start-0', done ? 'bg-[#1762df]/45' : 'bg-[#1762df]')} initial={false} animate={{ width: `${ratio * 100}%` }} transition={{ duration: 0.4, ease: EASE }} />
           </li>
         );
       })}
@@ -603,7 +583,7 @@ function TimeWarning({ level }: { level: 'warning' | 'danger' | null }) {
       <AnimatePresence>
         {shown ? (
           <motion.div key={shown} initial={{ opacity: 0, y: -8, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.25, ease: EASE }}
-            className={cn('flex items-center gap-2 rounded-full px-4 py-2 text-[13px] font-bold text-white shadow-[0_12px_28px_-12px_rgb(18_19_58/0.55)]', shown === 'danger' ? 'bg-danger' : 'bg-[#1e1f63]')}>
+            className={cn('flex items-center gap-2 rounded-full px-4 py-2 text-[13px] font-bold text-white shadow-[0_12px_28px_-12px_rgb(18_19_58/0.55)]', shown === 'danger' ? 'bg-danger' : 'bg-[#191c22]')}>
             <Clock className={cn('size-4 shrink-0', shown === 'danger' ? 'text-white' : 'text-[#f2b54a]')} />
             {shown === 'danger' ? 'کمتر از یک دقیقه مانده' : 'کمتر از ۵ دقیقه مانده'}
             <span className="font-medium text-white/75 max-sm:hidden">· پاسخ‌ها با پایان زمان خودکار ثبت می‌شوند</span>
@@ -636,18 +616,18 @@ function BetweenSections({ exam, test }: { exam: MockExam; test: MockTest }) {
       <motion.div key={section} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, ease: EASE }} className="m-auto w-full max-w-[540px] shrink-0">
         <Panel pad={false} className="overflow-hidden shadow-[0_24px_48px_-28px_rgb(18_19_58/0.35)]">
           {prev ? (
-            <div className="flex items-center gap-2 bg-[#eef0fb] px-5 py-3 text-[13px] font-bold text-[#2f3194] short:py-2">
+            <div className="flex items-center gap-2 bg-[#eaf3ff] px-5 py-3 text-[13px] font-bold text-[#1762df] short:py-2">
               <CircleCheckFill className="size-4 shrink-0" />
               <span className="min-w-0 truncate"><span className="latin">{SECTION_LABEL[prev]}</span> تحویل شد{prevQs.length ? ` · ${faNumber(prevAnswered)} از ${faNumber(prevQs.length)} پاسخ` : ''}</span>
             </div>
           ) : null}
           <div className="grid justify-items-center gap-3 px-5 py-7 text-center sm:px-8 sm:py-9 short:gap-2 short:py-4">
-            <ShapeBadge kind={SECTION_SHAPE[section]} color="#2f3194" icon={SECTION_ICON[section]} className="size-16 short:hidden" />
+            <ShapeBadge kind={SECTION_SHAPE[section]} color="#1762df" icon={SECTION_ICON[section]} className="size-16 short:hidden" />
             <div className="latin text-[11.5px] font-bold tracking-[0.16em] text-[#e3961a]">SECTION {index + 1} OF {exam.sections.length}</div>
-            <h2 className="text-[22px] leading-9 font-black text-[#1e1f63] sm:text-[26px] short:text-[19px] short:leading-8">بخش بعد: <span className="latin">{SECTION_LABEL[section]}</span></h2>
+            <h2 className="text-[22px] leading-9 font-black text-[#191c22] sm:text-[26px] short:text-[19px] short:leading-8">بخش بعد: <span className="latin">{SECTION_LABEL[section]}</span></h2>
             <p className="max-w-sm text-[14px] leading-7 text-ink-2 short:hidden">{NEXT_INTRO[section]}</p>
-            <dl className="mt-1 grid w-full grid-cols-2 rounded-2xl bg-[#f5f6fe] py-3 ring-1 ring-[#1e1f63]/[0.05] short:mt-0 short:py-2">
-              <Stat label="زمان" className="border-e border-[#1e1f63]/[0.08] px-3">{faNumber(Math.round(exam.DURATION[section] / 60))} دقیقه</Stat>
+            <dl className="mt-1 grid w-full grid-cols-2 rounded-2xl bg-[#f5f6fe] py-3 ring-1 ring-[#191c22]/[0.05] short:mt-0 short:py-2">
+              <Stat label="زمان" className="border-e border-[#191c22]/[0.08] px-3">{faNumber(Math.round(exam.DURATION[section] / 60))} دقیقه</Stat>
               <Stat label="محتوا" className="px-3">{content}</Stat>
             </dl>
             <Button size="lg" className="mt-1 w-full" onPress={exam.openSection}>شروع <span className="latin">{SECTION_LABEL[section]}</span><ArrowLeft /></Button>
@@ -681,7 +661,7 @@ function ListeningBody({ exam, test, transcript }: { exam: MockExam; test: MockT
   return (
     <div className="h-full overflow-y-auto">
       <div className="exam-text mx-auto grid max-w-[880px] gap-4 px-3 py-4 sm:gap-5 sm:px-8 sm:py-8 short:py-3">
-        <div className="rounded-[24px] bg-white p-4 ring-1 ring-[#1e1f63]/[0.07] sm:p-5">
+        <div className="rounded-[24px] bg-white p-4 ring-1 ring-[#191c22]/[0.07] sm:p-5">
           <div className="flex items-center gap-4">
             <button
               type="button"
@@ -729,17 +709,17 @@ function ReadingBody({ exam, test, pane, onPane }: { exam: MockExam; test: MockT
   const range = `${qs[0]?.n}–${qs[qs.length - 1]?.n}`;
   return (
     <div className="exam-text flex h-full flex-col lg:grid lg:grid-cols-2">
-      <div className="shrink-0 border-b border-[#1e1f63]/[0.08] bg-white p-2 lg:hidden">
-        <div role="tablist" aria-label="View" className="flex gap-1 rounded-full bg-[#eef0fb] p-1">
+      <div className="shrink-0 border-b border-[#191c22]/[0.08] bg-white p-2 lg:hidden">
+        <div role="tablist" aria-label="View" className="flex gap-1 rounded-full bg-[#eaf3ff] p-1">
           {([['text', `Passage ${state.part + 1}`], ['questions', `Questions ${range}`]] as const).map(([id, label]) => (
             <button key={id} type="button" role="tab" aria-selected={pane === id} onClick={() => onPane(id)}
-              className={cn('h-9 flex-1 rounded-full px-3 text-[13px] font-semibold outline-none transition-[background-color,color,box-shadow] focus-visible:ring-2 focus-visible:ring-focus short:h-8', pane === id ? 'bg-white text-[#1e1f63] shadow-[0_1px_3px_rgb(18_19_58/0.14)]' : 'text-[#1e1f63]/60')}>
+              className={cn('h-9 flex-1 rounded-full px-3 text-[13px] font-semibold outline-none transition-[background-color,color,box-shadow] focus-visible:ring-2 focus-visible:ring-focus short:h-8', pane === id ? 'bg-white text-[#191c22] shadow-[0_1px_3px_rgb(18_19_58/0.14)]' : 'text-[#191c22]/60')}>
               {label}
             </button>
           ))}
         </div>
       </div>
-      <article className={cn('min-h-0 flex-1 overflow-y-auto bg-white px-5 py-6 text-[15.5px] leading-8 sm:px-8 lg:block lg:border-r lg:border-[#1e1f63]/[0.08] short:py-4', pane !== 'text' && 'hidden')}>
+      <article className={cn('min-h-0 flex-1 overflow-y-auto bg-white px-5 py-6 text-[15.5px] leading-8 sm:px-8 lg:block lg:border-r lg:border-[#191c22]/[0.08] short:py-4', pane !== 'text' && 'hidden')}>
         <div className="mx-auto max-w-[640px]">
           <div className="text-[11.5px] font-bold tracking-[0.14em] text-accent">READING PASSAGE {state.part + 1}</div>
           <h2 className="mt-1 text-xl leading-8 font-bold">{passage.title}</h2>
@@ -766,41 +746,41 @@ function WritingBody({ exam, test }: { exam: MockExam; test: MockTest }) {
   const [pane, setPane] = useState<'prompt' | 'answer'>('prompt');
   return (
     <div className="exam-text flex h-full flex-col">
-      <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-[#1e1f63]/[0.08] bg-white px-3 py-2 sm:gap-3 sm:px-5 short:py-1.5">
-        <div role="tablist" aria-label="Writing tasks" className="inline-flex gap-1 rounded-full bg-[#eef0fb] p-1">
+      <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-[#191c22]/[0.08] bg-white px-3 py-2 sm:gap-3 sm:px-5 short:py-1.5">
+        <div role="tablist" aria-label="Writing tasks" className="inline-flex gap-1 rounded-full bg-[#eaf3ff] p-1">
           {(['t1', 't2'] as const).map((t) => {
             const w = wordCount(state.writing[t]);
             const ok = w >= MIN_WORDS[t];
             return (
               <button key={t} type="button" role="tab" aria-selected={task === t} onClick={() => setTask(t)}
-                className={cn('flex items-center gap-2 rounded-full px-3 py-1.5 text-[13px] font-semibold outline-none transition-[background-color,color,box-shadow] focus-visible:ring-2 focus-visible:ring-focus', task === t ? 'bg-white text-[#1e1f63] shadow-[0_1px_3px_rgb(18_19_58/0.14)]' : 'text-[#1e1f63]/60 hover:text-[#1e1f63]')}>
+                className={cn('flex items-center gap-2 rounded-full px-3 py-1.5 text-[13px] font-semibold outline-none transition-[background-color,color,box-shadow] focus-visible:ring-2 focus-visible:ring-focus', task === t ? 'bg-white text-[#191c22] shadow-[0_1px_3px_rgb(18_19_58/0.14)]' : 'text-[#191c22]/60 hover:text-[#191c22]')}>
                 Task {t === 't1' ? 1 : 2}
-                <span className={cn('flex items-center gap-1 rounded-full px-1.5 text-[11px] tabular', ok ? 'bg-[#2f3194] text-white' : 'bg-[#1e1f63]/[0.07] text-ink-3')}>{ok ? <CircleCheckFill className="size-3" /> : null}{w}</span>
+                <span className={cn('flex items-center gap-1 rounded-full px-1.5 text-[11px] tabular', ok ? 'bg-[#1762df] text-white' : 'bg-[#191c22]/[0.07] text-ink-3')}>{ok ? <CircleCheckFill className="size-3" /> : null}{w}</span>
               </button>
             );
           })}
         </div>
         <div role="tablist" aria-label="View" className="ms-auto inline-flex gap-1 lg:hidden">
           {([['prompt', 'Question'], ['answer', 'Your answer']] as const).map(([id, label]) => (
-            <button key={id} type="button" role="tab" aria-selected={pane === id} onClick={() => setPane(id)} className={cn('rounded-full px-3 py-1.5 text-[13px] font-semibold outline-none focus-visible:ring-2 focus-visible:ring-focus', pane === id ? 'bg-[#1e1f63] text-white' : 'text-[#1e1f63]/65')}>{label}</button>
+            <button key={id} type="button" role="tab" aria-selected={pane === id} onClick={() => setPane(id)} className={cn('rounded-full px-3 py-1.5 text-[13px] font-semibold outline-none focus-visible:ring-2 focus-visible:ring-focus', pane === id ? 'bg-[#191c22] text-white' : 'text-[#191c22]/65')}>{label}</button>
           ))}
         </div>
         <span className="ms-auto hidden text-[12px] text-muted lg:block">Task 2 contributes twice as much as Task 1 to the Writing score.</span>
       </div>
       <div className="flex min-h-0 flex-1 flex-col lg:grid lg:grid-cols-2">
-        <div className={cn('min-h-0 flex-1 overflow-y-auto bg-white px-4 py-5 sm:px-8 sm:py-6 lg:block lg:border-r lg:border-[#1e1f63]/[0.08] short:py-3', pane !== 'prompt' && 'hidden')}>
+        <div className={cn('min-h-0 flex-1 overflow-y-auto bg-white px-4 py-5 sm:px-8 sm:py-6 lg:block lg:border-r lg:border-[#191c22]/[0.08] short:py-3', pane !== 'prompt' && 'hidden')}>
           <div className="mx-auto grid max-w-[620px] gap-4">
             <div>
               <div className="text-[11.5px] font-bold tracking-[0.14em] text-accent">WRITING TASK {n}</div>
               <div className="mt-1 text-[13px] text-muted">You should spend about {task === 't1' ? 20 : 40} minutes on this task. Write at least {min} words.</div>
             </div>
-            <div className="whitespace-pre-line rounded-2xl bg-[#f5f6fe] p-4 text-[15px] leading-8 ring-1 ring-[#1e1f63]/[0.05]">{prompt.prompt}</div>
+            <div className="whitespace-pre-line rounded-2xl bg-[#f5f6fe] p-4 text-[15px] leading-8 ring-1 ring-[#191c22]/[0.05]">{prompt.prompt}</div>
             {task === 't1' && test.writing.t1.chart ? <BarChart spec={test.writing.t1.chart} /> : null}
             <Button variant="secondary" className="w-full lg:hidden" onPress={() => setPane('answer')}>Write your answer<ArrowLeft className="rotate-180" /></Button>
           </div>
         </div>
         <div className={cn('min-h-0 flex-1 flex-col px-3 py-3 sm:px-6 sm:py-5 lg:flex short:py-2', pane === 'answer' ? 'flex' : 'hidden')}>
-          <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-[20px] bg-white ring-1 ring-[#1e1f63]/15 transition-shadow focus-within:shadow-[0_0_0_4px_var(--kl-blue-100)] focus-within:ring-2 focus-within:ring-[#2f3194]">
+          <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-[20px] bg-white ring-1 ring-[#191c22]/15 transition-shadow focus-within:shadow-[0_0_0_4px_var(--kl-blue-100)] focus-within:ring-2 focus-within:ring-[#1762df]">
             <textarea
               key={task}
               aria-label={`Task ${n} answer`}
@@ -837,7 +817,7 @@ function Navigator({ exam, test, section, onGo, onPart }: { exam: MockExam; test
   const name = section === 'listening' ? 'Part' : 'Passage';
   useEffect(() => { active.current?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' }); }, [state.part]);
   return (
-    <nav aria-label="Question navigator" className="exam-text flex shrink-0 items-center gap-2 border-t border-[#1e1f63]/[0.08] bg-white px-2 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:gap-3 sm:px-4 short:py-1.5">
+    <nav aria-label="Question navigator" className="exam-text flex shrink-0 items-center gap-2 border-t border-[#191c22]/[0.08] bg-white px-2 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:gap-3 sm:px-4 short:py-1.5">
       <Button isIconOnly size="sm" variant="secondary" aria-label="Previous part" isDisabled={state.part === 0} onPress={() => onPart(state.part - 1)}><ChevronLeft /></Button>
       <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto py-0.5 [scrollbar-width:thin]">
         {groups.map((qs, pi) => {
@@ -847,21 +827,21 @@ function Navigator({ exam, test, section, onGo, onPart }: { exam: MockExam; test
           if (!current) {
             return (
               <button key={parts[pi].id} type="button" onClick={() => onPart(pi)}
-                className="hidden h-9 shrink-0 items-center gap-1.5 rounded-full px-3 text-[12px] font-bold text-[#1e1f63]/70 ring-1 ring-[#1e1f63]/12 outline-none transition-colors hover:bg-[#f5f6fe] hover:text-[#1e1f63] focus-visible:ring-2 focus-visible:ring-focus sm:flex sm:h-8 short:hidden">
+                className="hidden h-9 shrink-0 items-center gap-1.5 rounded-full px-3 text-[12px] font-bold text-[#191c22]/70 ring-1 ring-[#191c22]/12 outline-none transition-colors hover:bg-[#f5f6fe] hover:text-[#191c22] focus-visible:ring-2 focus-visible:ring-focus sm:flex sm:h-8 short:hidden">
                 {name} {pi + 1}
-                <span className={cn('rounded-full px-1.5 text-[11px] tabular', done === qs.length ? 'bg-[#2f3194] text-white' : 'bg-[#1e1f63]/[0.07]')}>{done}/{qs.length}</span>
+                <span className={cn('rounded-full px-1.5 text-[11px] tabular', done === qs.length ? 'bg-[#1762df] text-white' : 'bg-[#191c22]/[0.07]')}>{done}/{qs.length}</span>
               </button>
             );
           }
           return (
-            <div key={parts[pi].id} ref={active} className="flex shrink-0 items-center gap-1 rounded-full bg-[#eef0fb] p-1">
-              <span aria-current="true" className="px-2 text-[12px] font-bold whitespace-nowrap text-[#2f3194]">{name} {pi + 1}</span>
+            <div key={parts[pi].id} ref={active} className="flex shrink-0 items-center gap-1 rounded-full bg-[#eaf3ff] p-1">
+              <span aria-current="true" className="px-2 text-[12px] font-bold whitespace-nowrap text-[#1762df]">{name} {pi + 1}</span>
               {qs.map((q) => {
                 const isDone = Boolean(state.answers[q.id]?.trim());
                 const flag = state.flags.includes(q.id);
                 return (
                   <button key={q.id} type="button" onClick={() => onGo(q.id, pi)} aria-label={`Question ${q.n}${isDone ? ', answered' : ''}${flag ? ', flagged' : ''}`}
-                    className={cn('relative grid size-9 shrink-0 place-items-center rounded-full text-[12.5px] font-bold tabular outline-none transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-focus sm:size-8 sm:text-[12px]', isDone ? 'bg-[#2f3194] text-white' : 'bg-white text-[#1e1f63]/75 hover:text-[#1e1f63] hover:ring-1 hover:ring-[#2f3194]')}>
+                    className={cn('relative grid size-9 shrink-0 place-items-center rounded-full text-[12.5px] font-bold tabular outline-none transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-focus sm:size-8 sm:text-[12px]', isDone ? 'bg-[#1762df] text-white' : 'bg-white text-[#191c22]/75 hover:text-[#191c22] hover:ring-1 hover:ring-[#1762df]')}>
                     {q.n}
                     {flag ? <span className="absolute -top-0.5 -right-0.5 size-2.5 rounded-full bg-[#e3961a] ring-2 ring-white" /> : null}
                   </button>
@@ -871,7 +851,7 @@ function Navigator({ exam, test, section, onGo, onPart }: { exam: MockExam; test
           );
         })}
       </div>
-      <span className="shrink-0 text-center text-[11px] leading-tight text-muted tabular"><b className="block text-[13px] text-[#1e1f63]">{answered}/{total}</b>answered</span>
+      <span className="shrink-0 text-center text-[11px] leading-tight text-muted tabular"><b className="block text-[13px] text-[#191c22]">{answered}/{total}</b>answered</span>
       <Button isIconOnly size="sm" variant="secondary" aria-label="Next part" isDisabled={state.part === parts.length - 1} onPress={() => onPart(state.part + 1)}><ChevronRight /></Button>
     </nav>
   );
@@ -905,119 +885,5 @@ function ExamMenu({ exam, section, transcript, onTranscript, onGuide }: { exam: 
         </Popover.Dialog>
       </Popover.Content>
     </Popover>
-  );
-}
-
-// ---------- after the exam ----------
-
-const OUTCOME = {
-  completed: { shape: 'star', color: '#2f3194', icon: CircleCheck, title: 'آزمون کتبی شما ثبت شد', copy: 'نمره Listening و Reading همین حالا آماده است. Writing برای ممتحن فرستاده شد؛ کارنامه کامل بعد از Speaking منتشر می‌شود و با پیامک خبرتان می‌کنیم.' },
-  timeout: { shape: 'circle', color: '#e3961a', icon: Clock, title: 'زمان آزمون تمام شد', copy: 'پاسخ‌هایی که تا این لحظه نوشته بودید خودکار ثبت شد و Writing برای ممتحن فرستاده شد.' },
-  connection: { shape: 'tile', color: '#1e1f63', icon: PlugConnection, title: 'آزمون به دلیل قطع اتصال بسته شد', copy: 'مهلت اتصال دوباره یا فرصت‌های بازگشت تمام شد و آزمون با پاسخ‌های ثبت‌شده بسته شد. اگر مشکل فنی داشتید، با پذیرش آموزشگاه تماس بگیرید تا بررسی کنند.' },
-} as const satisfies Record<string, { shape: ShapeKind; color: string; icon: Icon; title: string; copy: string }>;
-
-function ExamDone({ booking, test, summary }: { booking: MockBooking; test: MockTest; summary: ExamSummary | null }) {
-  const navigate = useNavigate();
-  const settings = useApp((s) => s.settings.mock);
-  const live = useApp((s) => s.bookings.find((b) => b.id === booking.id)) ?? booking;
-  const writingExaminer = useApp((s) => s.teachers.find((t) => t.id === live.writingExaminerId));
-  const { slot, examiner } = useSpeakingSlot(live);
-  const attempt = live.attempt;
-  const baseMeta = OUTCOME[attempt?.endReason ?? summary?.endReason ?? 'completed'];
-  const included = live.skills ?? ['listening', 'reading', 'writing', 'speaking'];
-  const graded = included.includes('writing') || included.includes('speaking');
-  // A package without Writing or Speaking is scored in full right now.
-  const meta = !graded && baseMeta === OUTCOME.completed ? { ...baseMeta, title: 'آزمون شما ثبت و تصحیح شد', copy: 'نمره همین حالا آماده است. پاسخ‌نامه را با پاسخ‌های درست مقایسه کنید تا ببینید کجا نمره از دست رفته است.' } : baseMeta;
-  const answers = attempt?.answers ?? {};
-  const listening = scoreSection(test, 'listening', answers);
-  const reading = scoreSection(test, 'reading', answers);
-  const answeredIn = (section: 'listening' | 'reading') => (section === 'listening' ? test.listening.flatMap((p) => p.groups) : test.reading.flatMap((p) => p.groups)).flatMap((g) => g.questions).filter((q) => answers[q.id]?.trim()).length;
-  const words = { t1: wordCount(attempt?.writing.t1 ?? ''), t2: wordCount(attempt?.writing.t2 ?? '') };
-  const log = attempt?.log ?? summary?.log ?? [];
-  const resumes = summary?.resumesUsed ?? log.filter((e) => e.type === 'resume').length;
-  const spent = summary?.spent ?? (attempt?.submittedAt ? (new Date(attempt.submittedAt).getTime() - new Date(attempt.startedAt).getTime()) / 1000 : 0);
-  const spentMin = Math.max(1, Math.round(spent / 60));
-  const [revealed, setRevealed] = useState(false);
-  const tileGrid = ['', 'grid-cols-1', 'grid-cols-2', 'grid-cols-2 sm:grid-cols-3', 'grid-cols-2 sm:grid-cols-4'][included.length];
-  const tiles = {
-    listening: <BandTile key="l" label="Listening" band={listening.band} sub={`${faNumber(listening.raw)} از ${faNumber(listening.total)} درست`} />,
-    reading: <BandTile key="r" label="Reading" band={reading.band} sub={`${faNumber(reading.raw)} از ${faNumber(reading.total)} درست`} />,
-    writing: <BandTile key="w" label="Writing" pending="نزد ممتحن" />,
-    speaking: <BandTile key="s" label="Speaking" pending={slot ? formatDateTime(slot.at) : 'بعد از Speaking'} />,
-  };
-  const bandTiles = <div className={cn('grid gap-3', tileGrid)}>{included.map((k) => tiles[k])}</div>;
-  useEffect(() => { const t = setTimeout(() => setRevealed(true), 900); return () => clearTimeout(t); }, []);
-
-  type Step = { id: string; title: string; detail?: string; meta?: string; state: 'done' | 'current' | 'muted' };
-  const steps: Step[] = [{ id: 'written', title: 'پاسخ‌ها ثبت شد', detail: attempt?.submittedAt ? formatDateTime(attempt.submittedAt) : undefined, state: 'done' }];
-  if (included.includes('writing')) steps.push({ id: 'writing', title: 'تصحیح رایتینگ', detail: live.writing ? 'نمره ثبت شد' : writingExaminer ? `به ${writingExaminer.name} سپرده شد` : 'در صف تصحیح', state: live.writing ? 'done' : 'current' });
-  if (included.includes('speaking')) steps.push({ id: 'speaking', title: 'آزمون اسپیکینگ', detail: slot ? `${formatDateTime(slot.at)}${examiner ? ` · ${examiner.name}` : ''}` : 'زمان آن در رزرو شما تعیین می‌شود', meta: live.speakingMode === 'center' ? 'حضوری در مؤسسه؛ ۱۵ دقیقه زودتر حاضر باشید.' : 'لینک جلسه تصویری پیش از شروع پیامک می‌شود.', state: live.speaking ? 'done' : 'muted' });
-  steps.push(graded
-    ? { id: 'release', title: 'انتشار کارنامه کامل', detail: settings.autoRelease ? 'خودکار، پس از ثبت همه نمره‌ها' : 'پس از بازبینی دپارتمان؛ پیامک دریافت می‌کنید', state: 'muted' }
-    : { id: 'release', title: 'کارنامه آماده است', detail: 'نمره و پاسخ‌نامه همین حالا در دسترس است', state: 'done' });
-
-  const bar = (
-    <>
-      <Button variant="tertiary" className="max-sm:hidden" onPress={() => navigate('/exam')}>شروع آزمون تازه</Button>
-      <span className="flex-1 max-sm:hidden" />
-      <Button size="lg" className="max-sm:flex-1" onPress={() => navigate(`/exam/${booking.id}/result`)}>دیدن کارنامه و پاسخ‌نامه<ArrowLeft /></Button>
-    </>
-  );
-
-  return (
-    <Screen width="md" bar={bar}>
-      <header className="flex flex-col items-center text-center">
-        <motion.div initial={{ scale: 0.6, opacity: 0, rotate: -20 }} animate={{ scale: 1, opacity: 1, rotate: 0 }} transition={{ type: 'spring', stiffness: 260, damping: 16 }}>
-          <ShapeBadge kind={meta.shape} color={meta.color} icon={meta.icon} className="size-[4.5rem] short:size-12" />
-        </motion.div>
-        <h1 className="mt-5 text-[clamp(1.5rem,3vw,2rem)] leading-[1.35] font-black text-[#1e1f63] short:mt-3">{meta.title}</h1>
-        <p className="mt-2 max-w-lg text-[14.5px] leading-7 text-ink-2">{meta.copy}</p>
-      </header>
-
-      {settings.instantLR && attempt ? (
-        <div className="mt-7 short:mt-5">
-          {/* The scoring placeholder is the same tiles, so the reveal never changes the height. */}
-          <DitherSwap swapKey={revealed ? 'bands' : 'scoring'} duration={1500} className="rounded-[20px]" reserve={[bandTiles]}>
-            {revealed ? bandTiles : (
-              <div className={cn('grid gap-3', tileGrid)} aria-live="polite">
-                {included.map((k) => <BandTile key={k} label={SKILL_LABEL[k]} pending="در حال نمره‌دهی…" />)}
-              </div>
-            )}
-          </DitherSwap>
-        </div>
-      ) : null}
-
-      <Panel className="mt-4">
-        <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-          {included.includes('listening') ? <Stat label="Listening">{faNumber(answeredIn('listening'))} از {faNumber(listening.total)} پاسخ</Stat> : null}
-          {included.includes('reading') ? <Stat label="Reading">{faNumber(answeredIn('reading'))} از {faNumber(reading.total)} پاسخ</Stat> : null}
-          {included.includes('writing') ? <Stat label="Writing">{faNumber(words.t1)} + {faNumber(words.t2)} کلمه</Stat> : null}
-          <Stat label="زمان صرف‌شده">{faNumber(spentMin)} دقیقه<span className="ms-1 text-[12px] font-medium text-muted">· {faNumber(resumes)} بازگشت</span></Stat>
-        </dl>
-      </Panel>
-
-      <Panel className="mt-4">
-        <h2 className="mb-4 text-[15.5px] font-black text-[#1e1f63]">مراحل بعد</h2>
-        <Timeline items={steps} />
-      </Panel>
-
-      {log.length ? (
-        <details className="group mt-4 rounded-[24px] bg-white ring-1 ring-[#1e1f63]/[0.07]">
-          <summary className="flex cursor-pointer list-none items-center gap-2 px-5 py-4 text-[14px] font-bold outline-none select-none focus-visible:ring-2 focus-visible:ring-focus sm:px-6 [&::-webkit-details-marker]:hidden">
-            <span className="flex-1">گزارش رویدادهای آزمون <span className="font-normal text-muted">({faNumber(log.length)})</span></span>
-            <ChevronLeft className="size-4 shrink-0 text-muted transition-transform group-open:-rotate-90" />
-          </summary>
-          <ol className="divide-y divide-[#1e1f63]/[0.06] border-t border-[#1e1f63]/[0.06]">
-            {log.map((entry, i) => (
-              <li key={`${entry.type}-${entry.at}-${i}`} className="flex items-center justify-between gap-4 px-5 py-3 text-[13px] sm:px-6">
-                <span className="font-semibold">{LOG_LABEL[entry.type] ?? entry.type}</span>
-                <span className="text-muted">{entry.detail ? `${entry.detail} · ` : ''}<bdi className="tabular">{formatTimeSeconds(entry.at)}</bdi></span>
-              </li>
-            ))}
-          </ol>
-        </details>
-      ) : null}
-      <Button variant="tertiary" className="mt-4 w-full sm:hidden" onPress={() => navigate('/exam')}>شروع آزمون تازه</Button>
-    </Screen>
   );
 }

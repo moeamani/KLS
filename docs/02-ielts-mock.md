@@ -240,14 +240,11 @@ Every event (start, section start/submit/timeout, disconnect, resume, completed)
 
 ### After submission
 
-- Listening and Reading are marked at once (§ 4).
-- The finish page says how the test ended (submitted, time ran out, or connection lost) and shows:
-  the Listening and Reading bands with raw scores if `instantLR` is on (the default), Writing and
-  Speaking as pending; answered counts, word counts, time used and resumes; the next steps
-  (Writing marking and its examiner, the Speaking slot and examiner, how the full result is
-  released); and the event log with times.
+- Listening and Reading are marked automatically.
+- On the IELTS branch the candidate sees a waiting screen. Scores, feedback, and the answer
+  key appear together in the released report.
 - Writing goes to the examiner with the fewest unmarked scripts.
-- The booking becomes `awaiting_grading`.
+- The booking becomes `awaiting_grading`, or `graded` when no examiner is required.
 
 ---
 
@@ -334,8 +331,9 @@ When both Writing and Speaking are in (or Speaking is a no-show), the booking be
 
 - The manager or reception releases from the session page (all `graded` bookings at once) or from
   one booking. Each student gets a notification.
-- Before release the student sees Listening and Reading only (if `instantLR`); Writing and Speaking
-  show "در حال تصحیح".
+- The report requires every booked skill to be complete, including a recorded zero for a Speaking
+  no-show. With automatic release enabled, the last examiner grade publishes the report.
+  Administrators publish mocks that do not involve an examiner.
 - The **result report** (`ResultReport`, used by the student, and by staff before release) contains:
   - overall band, CEFR level, band descriptor, booking code, date and test form
   - four band tiles; Listening and Reading also show raw scores
@@ -411,5 +409,5 @@ the admin page lists forms and previews their structure.
 ## 11. Settings (Admin → تنظیمات → آزمون ماک)
 
 Section times, connection grace, timer on disconnect, maximum resumes, one window at a time,
-instant Listening and Reading, auto-release, cancellation window and refund percentage, re-mark fee,
+auto-release, cancellation window and refund percentage, re-mark fee,
 correction prices, and the instant mock price.

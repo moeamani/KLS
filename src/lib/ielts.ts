@@ -97,9 +97,10 @@ export const QUESTION_TYPE_LABEL: Record<Question['type'], string> = {
 };
 
 /** Accuracy per question type, for the result analysis. */
-export const byType = (test: MockTest, answers: Record<string, string>) => {
+export const byType = (test: MockTest, answers: Record<string, string>, skills: readonly string[]) => {
   const rows = new Map<Question['type'], { correct: number; total: number }>();
   for (const section of ['listening', 'reading'] as const) {
+    if (!skills.includes(section)) continue;
     for (const q of questionsOf(test, section)) {
       const row = rows.get(q.type) ?? { correct: 0, total: 0 };
       row.total += 1;

@@ -78,17 +78,17 @@ export function Reel() {
       <div className="sticky top-0 flex h-[100svh] flex-col justify-center overflow-hidden pt-16 md:flex-row md:items-center md:justify-start md:pt-0 short:pt-2">
         <div className="relative z-10 shrink-0 px-4 sm:px-6 md:flex md:w-[34vw] md:flex-col md:justify-center md:self-stretch md:ps-[5vw] md:pe-10 short:hidden" style={{ background: C.lilacSoft }}>
           {/* The reel slides in under this panel; a short fade softens its edge. */}
-          <span aria-hidden className="pointer-events-none absolute inset-y-0 -left-20 hidden w-20 bg-linear-to-l from-[#eef0fb] to-transparent md:block" />
+          <span aria-hidden className="pointer-events-none absolute inset-y-0 -left-20 hidden w-20 bg-linear-to-l from-[#eaf3ff] to-transparent md:block" />
           <Eyebrow mark="arch">{history.eyebrow}</Eyebrow>
-          <h2 id="history-title" className="mt-3 text-[clamp(1.75rem,3.6vw,3rem)] leading-[1.22] font-black text-[#1e1f63]">
+          <h2 id="history-title" className="mt-3 text-[clamp(1.75rem,3.6vw,3rem)] leading-[1.22] font-black text-[#191c22]">
             {history.heading}
           </h2>
-          <p className="mt-4 max-w-[26rem] text-[15px] leading-8 text-[#4b4d7d] max-md:hidden">{history.body}</p>
-          <div className="mt-7 flex items-center gap-4 text-[13px] font-extrabold text-[#4b4d7d] max-md:hidden" aria-hidden>
+          <p className="mt-4 max-w-[26rem] text-[15px] leading-8 text-[#515864] max-md:hidden">{history.body}</p>
+          <div className="mt-7 flex items-center gap-4 text-[13px] font-extrabold text-[#515864] max-md:hidden" aria-hidden>
             <span>
-              <span ref={countRef} className="text-[#1e1f63]">۰۱</span> / ۰{history.items.length.toLocaleString('fa-IR')}
+              <span ref={countRef} className="text-[#191c22]">۰۱</span> / ۰{history.items.length.toLocaleString('fa-IR')}
             </span>
-            <span className="relative h-[3px] w-32 rounded-full bg-[#1e1f63]/15">
+            <span className="relative h-[3px] w-32 rounded-full bg-[#191c22]/15">
               <span ref={barRef} className="absolute inset-0 origin-right rounded-full bg-[#e3961a]" style={{ transform: 'scaleX(0)' }} />
             </span>
           </div>
@@ -122,8 +122,8 @@ export function Reel() {
                     </span>
                   </div>
                   <figcaption className="mt-4">
-                    <span className="block text-[17px] font-black text-[#1e1f63] short:text-[14px]">{item.title}</span>
-                    <span className="mt-1.5 block text-[14px] leading-7 text-[#4b4d7d] short:hidden">{item.body}</span>
+                    <span className="block text-[17px] font-black text-[#191c22] short:text-[14px]">{item.title}</span>
+                    <span className="mt-1.5 block text-[14px] leading-7 text-[#515864] short:hidden">{item.body}</span>
                   </figcaption>
                 </figure>
               </li>

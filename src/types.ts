@@ -341,7 +341,6 @@ export interface Settings {
     timerOnDisconnect: 'run' | 'pause';
     singleSession: boolean;
     maxResumes: number;
-    instantLR: boolean;
     autoRelease: boolean;
     cancelHours: number;
     refundPercent: number;

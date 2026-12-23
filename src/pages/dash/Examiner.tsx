@@ -237,12 +237,12 @@ export function ExaminerWritingGrade() {
               <Textarea label="جمع‌بندی برای داوطلب (فارسی)" value={overall} onChange={setOverall} rows={3} placeholder="یک توصیه روشن برای قدم بعدی" />
             </div>
           </Card>
-          <div className="flex items-center justify-between gap-3 rounded-3xl bg-accent-700 p-4 text-white">
+          <div className="flex items-center justify-between gap-3 rounded-[22px] border border-border-button-default bg-white p-4 text-text-primary">
             <span className="flex flex-col">
-              <span className="text-body-2-medium text-white/70">نمره رایتینگ</span>
+              <span className="text-body-2-medium text-text-secondary">نمره رایتینگ</span>
               <span className="text-title-1-semibold tabular-nums">{formatBand(band)}</span>
             </span>
-            <Button type="submit" leadingIcon={RiCheckLine} className="!bg-none !bg-saffron-400 !text-accent-900">ثبت نمره</Button>
+            <Button type="submit" leadingIcon={RiCheckLine}>ثبت نمره</Button>
           </div>
         </form>
       </div>
@@ -252,7 +252,7 @@ export function ExaminerWritingGrade() {
         variant="default"
         icon={RiQuillPenLine}
         title={`ثبت رایتینگ ${formatBand(band)} برای ${student?.name ?? ''}؟`}
-        description="پس از ثبت، نمره برای مدیر آزمون می‌رود تا با اسپیکینگ منتشر شود. تا پیش از انتشار می‌توانید آن را عوض کنید."
+        description="کارنامه پس از ثبت همه نمره‌های آزمون، طبق تنظیمات انتشار در اختیار داوطلب قرار می‌گیرد."
         confirmLabel="ثبت نمره"
         cancelLabel="بررسی دوباره"
         onConfirm={submit}
@@ -371,12 +371,12 @@ export function ExaminerSpeakingGrade() {
               <Textarea className="ltr-fields" label="بازخورد (انگلیسی)" value={comment} onChange={setComment} rows={3} placeholder="Strengths and one thing to work on" />
             </div>
           </Card>
-          <div className="flex items-center justify-between gap-3 rounded-3xl bg-accent-700 p-4 text-white">
+          <div className="flex items-center justify-between gap-3 rounded-[22px] border border-border-button-default bg-white p-4 text-text-primary">
             <span className="flex flex-col">
-              <span className="text-body-2-medium text-white/70">نمره اسپیکینگ</span>
+              <span className="text-body-2-medium text-text-secondary">نمره اسپیکینگ</span>
               <span className="text-title-1-semibold tabular-nums">{formatBand(band)}</span>
             </span>
-            <Button type="submit" leadingIcon={RiCheckLine} className="!bg-none !bg-saffron-400 !text-accent-900">ثبت نمره</Button>
+            <Button type="submit" leadingIcon={RiCheckLine}>ثبت نمره</Button>
           </div>
         </form>
       </div>

@@ -4,15 +4,15 @@
  */
 
 export const C = {
-  blue: '#2f3194',
-  navy: '#1e1f63',
-  ink: '#12133a',
+  blue: '#1762df',
+  navy: '#191c22',
+  ink: '#11151d',
   saffron: '#f2b54a',
   saffronDeep: '#e3961a',
-  lilac: '#bec2ec',
-  lilacSoft: '#eef0fb',
+  lilac: '#b5d5ff',
+  lilacSoft: '#eaf3ff',
   cream: '#fff6e5',
-  muted: '#4b4d7d',
+  muted: '#515864',
   white: '#ffffff',
 } as const;
 
@@ -48,69 +48,6 @@ export const MENU: { label: string; columns: { title: string; links: MenuLink[] 
     columns: [
       { title: 'خانه زبان کرمانشاه', links: [{ label: 'چرا خانه زبان؟', to: '#why' }, { label: 'تاریخچه', to: '#history' }, { label: 'گالری', to: '#gallery' }, { label: 'تماس با ما', to: '#contact' }] },
     ],
-  },
-];
-
-/* ------------------------------------------------------------------ hero */
-
-export type SideId = 'kids' | 'teens' | 'adults' | 'private' | 'ielts' | 'ttc';
-
-export interface Side {
-  id: SideId;
-  /** The word in the pill: «خانه‌ای برای …» */
-  word: string;
-  /** Short name in the side index. */
-  short: string;
-  meta: string;
-  text: string;
-  cta: string;
-  to: string;
-  bg: string;
-  ink: string;
-  /** Fill of the side's window (its shape is in scenes.WINDOW); the next side bursts out of it. */
-  window: string;
-}
-
-export const hero = {
-  eyebrow: 'خانه زبان کرمانشاه · از ۱۳۸۰',
-  line: 'خانه‌ای برای',
-  /** Read by screen readers instead of the six visual slides. */
-  label: 'خانه زبان کرمانشاه، خانه‌ای برای کودکان، نوجوانان، بزرگسالان، کلاس‌های خصوصی، آیلتس و مدرسان آینده',
-  placement: 'تعیین سطح رایگان',
-  cue: 'اسکرول کنید',
-  index: 'بخش‌های خانه زبان',
-};
-
-export const SIDES: Side[] = [
-  {
-    id: 'kids', word: 'کودکان', short: 'کودکان', meta: '۷ تا ۱۱ سال · دو روز در هفته',
-    text: 'بازی، قصه و آواز؛ کلاس‌هایی که کودک در آن با اعتمادبه‌نفس انگلیسی حرف می‌زند.',
-    cta: 'دوره کودکان', to: '#ages:kids', bg: C.saffron, ink: C.navy, window: C.cream,
-  },
-  {
-    id: 'teens', word: 'نوجوانان', short: 'نوجوانان', meta: '۱۲ تا ۱۸ سال · مبتدی تا پیشرفته',
-    text: 'بازی‌سازی، تمرین هدفمند و کتاب‌های کمبریج؛ یادگیری‌ای که جذاب و ماندگار است.',
-    cta: 'دوره نوجوانان', to: '#ages:teens', bg: C.lilac, ink: C.navy, window: C.blue,
-  },
-  {
-    id: 'adults', word: 'بزرگسالان', short: 'بزرگسالان', meta: '۲۰ سال به بالا · ۸ صبح تا ۸ شب',
-    text: 'مکالمه‌محور، در سه مدل ترمیک، فشرده و فوق‌فشرده، با کتاب‌های انتشارات آکسفورد.',
-    cta: 'دوره بزرگسالان', to: '#ages:adults', bg: C.blue, ink: C.white, window: C.navy,
-  },
-  {
-    id: 'private', word: 'کلاس خصوصی', short: 'خصوصی', meta: '۱ تا ۴ نفر · آنلاین یا حضوری',
-    text: 'گروه‌های کوچک، با برنامه دقیق جلسات، آزمون کتبی و مصاحبه شفاهی پایان دوره.',
-    cta: 'دوره‌های خصوصی', to: '#private', bg: C.cream, ink: C.navy, window: C.saffron,
-  },
-  {
-    id: 'ielts', word: 'آیلتس', short: 'آیلتس', meta: 'کلاس آمادگی · کارگاه · آزمون ماک',
-    text: 'برای مهاجرت یا ادامه تحصیل؛ آموزش، تمرین و آزمون آزمایشی با کارنامه تفکیکی.',
-    cta: 'آزمون ماک آیلتس', to: '/exam', bg: C.ink, ink: C.white, window: C.blue,
-  },
-  {
-    id: 'ttc', word: 'مدرسان آینده', short: 'تربیت مدرس', meta: 'تربیت مدرس · ۴۰ تا ۵۰ ساعت',
-    text: 'دوره تربیت مدرس متدمحور؛ برای قبول‌شدگان، مدرک قابل استعلام از وزارت علوم.',
-    cta: 'دوره تربیت مدرس', to: '#special', bg: C.saffronDeep, ink: C.navy, window: C.cream,
   },
 ];
 

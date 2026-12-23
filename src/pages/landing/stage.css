@@ -1,0 +1,111 @@
+.sky {
+  overflow: hidden;
+  background:
+    linear-gradient(0deg, white 0%, transparent 21%),
+    radial-gradient(ellipse 65% 95% at 24% 36%, #acd6fb 30%, #d1eaff 65%, transparent 100%),
+    linear-gradient(135deg, #eaf6ff, #f5faff);
+}
+.sky-layout {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 46% 54%;
+  padding-block: clamp(48px, 5vw, 84px) clamp(84px, 7vw, 112px);
+}
+.sky-copy {
+  z-index: 1;
+  padding-inline-start: 2%;
+}
+.sky-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 15px;
+  font-weight: 700;
+  color: #1550b1;
+}
+.sky-tag span {
+  width: 8px;
+  height: 8px;
+  background: var(--brand);
+  border-radius: 100%;
+  box-shadow: 0 0 0 5px #256bff1a;
+}
+.sky h1 {
+  margin: 16px 0 24px;
+  font-size: clamp(48px, 5.9vw, 86px);
+  font-weight: 900;
+  line-height: 1.21;
+}
+.sky h1 span { position: relative; color: #105add; }
+.sky h1 svg { position: absolute; width: 98%; height: 0.24em; bottom: -0.02em; right: 0; color: #2875f6; }
+.sky-copy p { max-width: 28em; font-size: clamp(16px, 1.36vw, 19px); line-height: 1.95; color: #384b60; }
+.sky-links { display: flex; gap: 12px; margin-top: 32px; }
+.sky-links a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  min-height: 54px;
+  padding-inline: 26px;
+  background: #ffffffde;
+  font-weight: 750;
+  font-size: 16px;
+  border-radius: 16px;
+  box-shadow: inset 0 0 0 1px #17324d1c, 0 2px 3px #1c395111;
+  transition: transform .25s cubic-bezier(.2,.8,.2,1), background .2s;
+}
+.sky-links a:first-child {
+  color: white;
+  background: var(--brand);
+  box-shadow: inset 0 1px 2px #ffffff45, 0 5px 12px -4px #155ee459;
+}
+.sky-links a:hover { transform: translateY(-3px); background: white; }
+.sky-links a:first-child:hover { background: var(--kl-blue-700); }
+.sky-links a:active { transform: scale(.97); }
+.sky-visual { position: relative; width: 108%; margin-inline-start: -2%; pointer-events: none; }
+.sky-visual img {
+  width: 100%;
+  mask-image: linear-gradient(to right,transparent, black 14% 91%, transparent),
+    radial-gradient(ellipse 20% 26% at 50% 20%, black 72%, transparent),
+    linear-gradient(transparent, black 15% 94%, transparent);
+  mask-composite: intersect, add;
+}
+#exams { position: relative; margin-top: -48px; }
+.exam-link {
+  display: block;
+  background: white;
+  height: 100%;
+  padding: clamp(16px,1.75vw,26px);
+  border: 1px solid #151f321a;
+  border-radius: 24px;
+  box-shadow: 0 2px 3px #182d4505, 0 8px 24px -12px #182d4517;
+  transition: box-shadow .25s, border-color .25s;
+}
+.exam-link:hover { box-shadow: 0 8px 25px -8px #254f802e; border-color: #b3d1ff; }
+.sky a:focus-visible, .exam-link:focus-visible { outline: 3px solid var(--focus); outline-offset: 4px; }
+@media (min-width: 768px) and (max-width: 980px) {
+  .sky-links a { padding-inline: 16px; font-size: 15px; gap: 8px; }
+}
+@media (max-width: 767px) {
+  .sky {
+    background: linear-gradient(to top, white, transparent 14%), linear-gradient(#f3faff 5%, #d8edff 44%, #add6fb 60%, #c2e1ff 95%);
+  }
+  .sky-layout { grid-template-columns: 100%; padding-block: 40px 70px; gap: 28px; }
+  .sky-copy { padding: 0; text-align: center; }
+  .sky h1 { font-size: clamp(44px, 12.8vw, 64px); margin: 10px 0 18px; }
+  .sky-copy p { margin-inline: auto; font-size: 15px; }
+  .sky-links { margin-top: 20px; justify-content: center; gap: 8px; }
+  .sky-links a { gap: 8px; min-height: 48px; padding-inline: clamp(10px, 4vw, 24px); font-size: 14px; }
+  .sky-visual { width: min(108%, 520px); justify-self: center; margin: 0; }
+  .exam-link { border-radius: 18px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sky-copy > * { animation: sky-enter .75s cubic-bezier(.19,1,.22,1) backwards; }
+  .sky h1 { animation-delay: 80ms; }
+  .sky-copy p { animation-delay: 160ms; }
+  .sky-links { animation-delay: 240ms; }
+  .sky-visual img { animation: sky-enter 1s cubic-bezier(.19,1,.22,1) 120ms backwards; }
+  .sky h1 svg { animation: sky-stroke .6s cubic-bezier(.19,1,.22,1) .56s backwards; }
+}
+@keyframes sky-enter { from { transform: translateY(18px); opacity: 0; } }
+@keyframes sky-stroke { from { clip-path: inset(0 0 0 100%); } to { clip-path: inset(0); } }

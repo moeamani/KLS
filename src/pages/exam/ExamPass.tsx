@@ -56,35 +56,35 @@ export function ExamPassPage() {
         <Ticket head={
           <div className="flex items-start justify-between gap-4">
             <div className="min-w-0">
-              <div className="latin w-fit text-[11.5px] font-semibold tracking-[0.18em] text-white/60">ENTRY PASS · {booking.module === 'academic' ? 'ACADEMIC' : 'GENERAL TRAINING'}</div>
+              <div className="latin w-fit text-[11.5px] font-semibold tracking-[0.18em] text-ink-2">ENTRY PASS · {booking.module === 'academic' ? 'ACADEMIC' : 'GENERAL TRAINING'}</div>
               <div className="mt-1.5 text-[19px] leading-8 font-black sm:text-[22px]">{type.title}{booking.kind === 'single' ? <> · <span className="latin">{SKILL_LABEL[skills[0]]}</span></> : null}</div>
-              <div className="mt-0.5 truncate text-[13px] text-white/70">{student.name} · {MODULE_LABEL[booking.module]}</div>
+              <div className="mt-0.5 truncate text-[13px] text-ink-2">{student.name} · {MODULE_LABEL[booking.module]}</div>
             </div>
             <div className="shrink-0 text-end">
-              <div className="text-[12px] text-white/60">کد ورود</div>
-              <div className="latin text-[24px] leading-9 font-black tracking-wider text-[#f2b54a]">{booking.code}</div>
+              <div className="text-[12px] text-ink-2">کد ورود</div>
+              <div className="latin text-[24px] leading-9 font-black tracking-wider text-brand">{booking.code}</div>
             </div>
           </div>
         }>
           <ol className="grid gap-4">
             {rows.map((r) => (
               <li key={r.id} className="flex items-start gap-3">
-                <span className="grid size-9 shrink-0 place-items-center rounded-full bg-white/10"><r.icon className="size-[18px] text-[#f2b54a]" /></span>
+                <span className="grid size-9 shrink-0 place-items-center rounded-full bg-accent-soft"><r.icon className="size-[18px] text-brand" /></span>
                 <div className="min-w-0 flex-1">
                   <div className="latin w-fit text-[14.5px] font-bold">{r.title}</div>
-                  <div className="mt-0.5 text-[12.5px] leading-6 text-white/75">{r.detail}</div>
+                  <div className="mt-0.5 text-[12.5px] leading-6 text-ink-2">{r.detail}</div>
                 </div>
               </li>
             ))}
           </ol>
           {center || booking.speakingMode === 'center' ? (
-            <div className="mt-4 flex items-center gap-2 border-t border-white/10 pt-4 text-[13px] text-white/85"><MapPin className="size-4 shrink-0 text-[#f2b54a]" />خانه زبان کرمانشاه</div>
+            <div className="mt-4 flex items-center gap-2 border-t border-border pt-4 text-[13px] text-ink-2"><MapPin className="size-4 shrink-0 text-brand" />خانه زبان کرمانشاه</div>
           ) : null}
         </Ticket>
       </DitherSwap>
 
       <Panel className="mt-4">
-        <h2 className="text-[15.5px] font-black text-[#1e1f63]">همراه داشته باشید</h2>
+        <h2 className="text-[15.5px] font-black text-[#191c22]">همراه داشته باشید</h2>
         <ul className="mt-3 grid gap-2">
           {bring.map((b) => (
             <li key={b} className="flex gap-3 text-[14px] leading-7 text-ink-2">
@@ -93,7 +93,7 @@ export function ExamPassPage() {
             </li>
           ))}
         </ul>
-        <p className="mt-4 border-t border-[#1e1f63]/[0.07] pt-3 text-[12.5px] leading-6 text-muted">تا ۴۸ ساعت قبل از آزمون می‌توانید نوبت را تغییر دهید یا لغو کنید.</p>
+        <p className="mt-4 border-t border-[#191c22]/[0.07] pt-3 text-[12.5px] leading-6 text-muted">تا ۴۸ ساعت قبل از آزمون می‌توانید نوبت را تغییر دهید یا لغو کنید.</p>
       </Panel>
       {canTry ? <p className="no-print mt-3 px-1 text-[12px] leading-6 text-muted">نمونه اولیه: آزمون را همین حالا و در همان محیطی که روز آزمون می‌بینید امتحان کنید.</p> : null}
     </Screen>

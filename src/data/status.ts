@@ -1,3 +1,4 @@
+import { SKILLS } from './examTypes';
 import type { BookingStatus, ClassGroup, Correction, Enrollment, EnrollmentStatus, Invoice, MockBooking, Term } from '@/types';
 
 export type Tone = 'default' | 'accent' | 'success' | 'warning' | 'danger';
@@ -23,6 +24,16 @@ export const BOOKING_META: Record<EffectiveBooking, Meta> = {
 };
 export const bookingStatus = (b: Pick<MockBooking, 'status' | 'heldUntil'>): EffectiveBooking =>
   b.status === 'held' && b.heldUntil && new Date(b.heldUntil).getTime() < Date.now() ? 'expired' : b.status;
+/** One release gate for all candidate views. A recorded speaking absence is a final zero. */
+export const scoresComplete = (b: MockBooking) => {
+  const skills = b.skills ?? SKILLS;
+  return skills.length > 0
+    && (!skills.some((skill) => skill !== 'speaking') || Boolean(b.attempt?.submittedAt))
+    && (!skills.includes('writing') || Boolean(b.writing))
+    && (!skills.includes('speaking') || Boolean(b.speaking || b.speakingNoShow));
+};
+export const reportAvailable = (b: MockBooking) => b.status === 'released' && scoresComplete(b);
+
 /** Seats a booking takes: confirmed and live holds. */
 export const bookingTakesSeat = (b: MockBooking) => !['cancelled', 'expired', 'no_show'].includes(bookingStatus(b));
 

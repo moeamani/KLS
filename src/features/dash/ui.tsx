@@ -14,7 +14,7 @@ export function PageHead({ title, description, actions, eyebrow }: { title: Reac
     <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
       <div className="flex min-w-0 flex-col gap-1">
         {eyebrow ? <p className="text-body-2-medium text-text-tertiary">{eyebrow}</p> : null}
-        <h1 className="text-title-1-semibold text-text-primary">{title}</h1>
+        <h1 className="text-title-1-semibold text-text-primary sm:text-[26px]">{title}</h1>
         {description ? <p className="max-w-2xl text-body-regular text-text-secondary">{description}</p> : null}
       </div>
       {actions ? <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div> : null}
@@ -27,7 +27,7 @@ export function Card({
   title, description, action, children, className, bodyClassName, id,
 }: { title?: ReactNode; description?: ReactNode; action?: ReactNode; children?: ReactNode; className?: string; bodyClassName?: string; id?: string }) {
   return (
-    <section id={id} className={cx('flex min-w-0 flex-col rounded-3xl border border-border-button-default bg-background-primary-default', className)}>
+    <section id={id} className={cx('flex min-w-0 flex-col rounded-[22px] shadow-[0_2px_4px_rgb(14_27_45/0.025)] border border-border-button-default bg-background-primary-default', className)}>
       {title || action ? (
         <div className="flex items-start justify-between gap-3 px-4 pt-4 sm:px-5">
           <div className="flex min-w-0 flex-col gap-0.5">

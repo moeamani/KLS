@@ -1,8 +1,8 @@
 /* ==========================================================================
    KLS School · global styles
-   Tailwind v4 + HeroUI v3 with the KLS identity: the school's royal blue
+   Tailwind v4 + HeroUI v3 with the KLS identity: the school's clear blue
    (from its hexagon mark) for actions and state, saffron for highlights,
-   indigo-tinted neutrals, Yekan Bakh type.
+   soft neutrals, Yekan Bakh type.
    ========================================================================== */
 
 @import "tailwindcss";
@@ -23,20 +23,20 @@
 
 /* --------------------------------------------------------------------------
    KLS primitives
-   blue     · the school's royal blue (logo #2F3194): actions, links, focus
+   blue     · the school's clear blue (logo #1762DF): actions, links, focus
    saffron  · highlights and warnings
-   stone    · neutrals with a faint indigo tint, to sit with the blue
+   stone    · neutral interface surfaces
    (the --kl-blue-* names are kept as the "brand" ramp so components need no change)
    -------------------------------------------------------------------------- */
 :root {
-  --kl-blue-50: #eef0fb;  --kl-blue-100: #dfe1f6; --kl-blue-200: #bec2ec;
-  --kl-blue-500: #4447b8; --kl-blue-600: #2f3194; --kl-blue-700: #25277a;
-  --kl-blue-900: #191a50; --kl-blue-950: #101136;
+  --kl-blue-50: #eaf3ff;  --kl-blue-100: #d6e8ff; --kl-blue-200: #b5d5ff;
+  --kl-blue-500: #2877ff; --kl-blue-600: #1762df; --kl-blue-700: #114eb9;
+  --kl-blue-900: #163568; --kl-blue-950: #0d254f;
 
-  --kl-stone-25: #fbfbfd;  --kl-stone-50: #f4f4f8;  --kl-stone-100: #ebebf2;
-  --kl-stone-200: #dedee8; --kl-stone-300: #c6c6d3; --kl-stone-400: #9a9aab;
-  --kl-stone-500: #6c6c7d; --kl-stone-600: #4f4f5f; --kl-stone-700: #393948;
-  --kl-stone-900: #171720; --kl-stone-950: #0d0d14;
+  --kl-stone-25: #fbfbfd;  --kl-stone-50: #f7f8fa;  --kl-stone-100: #eff0f2;
+  --kl-stone-200: #e1e4e8; --kl-stone-300: #c7cbd1; --kl-stone-400: #949aa3;
+  --kl-stone-500: #666c76; --kl-stone-600: #545b66; --kl-stone-700: #363a41;
+  --kl-stone-900: #171a20; --kl-stone-950: #0d0d14;
 
   --kl-green-50: #edf7ee; --kl-green-200: #b5e0bb; --kl-green-500: #2f9a45;
   --kl-green-600: #24803a; --kl-green-700: #1d6630;
@@ -67,8 +67,8 @@
   --overlay: #ffffff;
   --overlay-foreground: var(--kl-stone-900);
 
-  /* 5.7:1 on white, 5.2:1 on the canvas */
-  --muted: #5e5e6e;
+  /* Primary and secondary text */
+  --muted: #5e6570;
 
   --default: var(--kl-stone-100);
   --default-foreground: var(--kl-stone-900);
@@ -308,9 +308,5 @@ html, body { overflow-x: clip; }
 @media (prefers-reduced-motion: reduce) {
   .js [data-reveal] { opacity: 1; transform: none; transition: none; }
 }
-
-/* The hero's pieces wait for the loop's first frame, then spring in from there. */
-.kls-stage:not([data-ready]) [data-piece],
-.kls-stage:not([data-ready]) [data-word] { opacity: 0; }
 
 @keyframes leg-in { from { opacity: 0; transform: translate3d(0, 12px, 0); } }

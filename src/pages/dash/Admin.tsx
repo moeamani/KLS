@@ -768,10 +768,9 @@ export function AdminSettings() {
             <SwitchCard title="فقط یک دستگاه" description={<Wrap>ورود هم‌زمان از دستگاه دوم بسته است.</Wrap>} isSelected={draft.singleSession} onChange={(v) => set('singleSession', v)} />
           </div>
         </Card>
-        <Card title="نتیجه‌ها" description="لیسنینگ و ریدینگ خودکار تصحیح می‌شوند.">
+        <Card title="نتیجه‌ها" description="تمام نمره‌ها با هم منتشر می‌شوند. آزمون‌های بدون ممتحن را از بخش رزروها منتشر کنید.">
           <div className="flex flex-col gap-3">
-            <SwitchCard title="نمره لیسنینگ و ریدینگ بلافاصله" description={<Wrap>داوطلب همان لحظه پایان آزمون این دو نمره را می‌بیند.</Wrap>} isSelected={draft.instantLR} onChange={(v) => set('instantLR', v)} />
-            <SwitchCard title="انتشار خودکار کارنامه" description={<Wrap>بعد از تصحیح رایتینگ و اسپیکینگ، بدون تأیید مدیر.</Wrap>} isSelected={draft.autoRelease} onChange={(v) => set('autoRelease', v)} />
+            <SwitchCard title="انتشار خودکار کارنامه" description={<Wrap>پس از ثبت آخرین نمره توسط ممتحن، بدون تأیید مدیر.</Wrap>} isSelected={draft.autoRelease} onChange={(v) => set('autoRelease', v)} />
           </div>
         </Card>
         <Card title="لغو و بازپرداخت">
@@ -787,11 +786,11 @@ export function AdminSettings() {
         </Card>
       </div>
       {dirty ? (
-        <div className="sticky bottom-4 z-20 flex flex-wrap items-center justify-between gap-3 rounded-3xl bg-accent-700 p-3 ps-5 text-white shadow-lg">
+        <div className="sticky bottom-4 z-20 flex flex-wrap items-center justify-between gap-3 rounded-[22px] border border-border-button-default bg-white p-3 ps-5 text-text-primary shadow-lg">
           <span className="text-body-medium">تغییرهای ذخیره‌نشده دارید.</span>
           <span className="flex gap-2">
-            <Button variant="ghost" size="small" className="!bg-white/10 !text-white" onClick={() => setDraft(saved)}>لغو تغییرها</Button>
-            <Button size="small" leadingIcon={RiSave3Line} className="!bg-none !bg-saffron-400 !text-accent-900" onClick={save}>ذخیره</Button>
+            <Button variant="ghost" size="small" onClick={() => setDraft(saved)}>لغو تغییرها</Button>
+            <Button size="small" leadingIcon={RiSave3Line} onClick={save}>ذخیره</Button>
           </span>
         </div>
       ) : null}

@@ -23,7 +23,7 @@ const page = (name: Exclude<keyof Dash, 'DashLayout'>) => {
   return <Suspense fallback={null}><Page /></Suspense>;
 };
 const panel = (role: Role) => (
-  <Suspense fallback={<div className="min-h-dvh bg-[#f4f4f8]" />}>
+  <Suspense fallback={<div className="min-h-dvh bg-[#f7f8fa]" />}>
     <DashLayout role={role} />
   </Suspense>
 );

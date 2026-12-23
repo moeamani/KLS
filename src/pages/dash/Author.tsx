@@ -346,11 +346,11 @@ function Editor({ id }: { id: string }) {
 
       {/* Save stays reachable on long forms */}
       {dirty ? (
-        <div className="sticky bottom-4 z-20 flex items-center justify-between gap-3 rounded-3xl bg-accent-700 p-3 ps-5 text-white shadow-lg">
+        <div className="sticky bottom-4 z-20 flex items-center justify-between gap-3 flex-wrap rounded-[22px] border border-border-button-default bg-white p-3 ps-5 text-text-primary shadow-lg">
           <span className="text-body-medium">تغییرهای ذخیره‌نشده دارید.</span>
           <span className="flex gap-2">
-            <Button variant="ghost" size="small" className="!bg-white/10 !text-white" onClick={() => setDraft(saved)}>لغو تغییرها</Button>
-            <Button size="small" leadingIcon={RiSave3Line} className="!bg-none !bg-saffron-400 !text-accent-900" onClick={save}>ذخیره</Button>
+            <Button variant="ghost" size="small" onClick={() => setDraft(saved)}>لغو تغییرها</Button>
+            <Button size="small" leadingIcon={RiSave3Line} onClick={save}>ذخیره</Button>
           </span>
         </div>
       ) : null}

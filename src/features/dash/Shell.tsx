@@ -45,7 +45,7 @@ export function DashLayout({ role }: { role: Role }) {
   return (
     <DashScope>
       <div className="flex min-h-dvh">
-        <div className="sticky top-0 hidden h-dvh shrink-0 py-3 ps-3 lg:block">
+        <div className="sticky top-0 hidden h-dvh shrink-0 lg:block">
           <Sidebar role={role} />
         </div>
 
@@ -68,7 +68,7 @@ export function DashLayout({ role }: { role: Role }) {
             <Sidebar role={role} mobile onClose={() => setMenu(false)} />
           </Drawer>
 
-          <main className="mx-auto flex w-full max-w-[1240px] min-w-0 flex-1 flex-col gap-5 px-4 pt-4 pb-12 sm:gap-6 sm:px-6 lg:px-8 lg:pt-7">
+          <main className="mx-auto flex w-full max-w-[1240px] min-w-0 flex-1 flex-col gap-5 px-4 pt-5 pb-12 sm:gap-6 sm:px-6 lg:px-8 lg:pt-7">
             <Outlet />
           </main>
         </div>

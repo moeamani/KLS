@@ -20,11 +20,6 @@ import { Stage } from './landing/Stage';
 import { CYCLE, type ShapeKind } from './landing/shapes';
 import { Container, Display, Eyebrow, Mixed, pill, Shape } from './landing/ui';
 
-// The KLS School homepage, from the initial proposal («پروپوزال اولیه»): one page for the whole
-// institute. Three scroll moments carry it — the hero's six sides bursting out of each other's
-// windows, each in its own shape; the route from A1 to C2 drawing itself; and the school's history
-// as a reel — with quiet, revealed sections between them. One rAF loop (lib/scroll) drives all of it.
-
 /* ------------------------------------------------------------- following links */
 
 let ageListeners: ((a: Age) => void)[] = [];
@@ -62,26 +57,26 @@ function useFollow() {
 
 function MegaMenu({ onFollow }: { onFollow: (to: string) => void }) {
   return (
-    <nav aria-label="منوی اصلی" className="hidden items-center gap-0.5 lg:flex">
+    <nav aria-label="منوی اصلی" className="hidden items-center gap-0.5 lg:flex" onKeyDown={(e) => { if (e.key === 'Escape') e.currentTarget.querySelector<HTMLElement>(':focus')?.blur(); }}>
       {MENU.map((item) => (
         <div key={item.label} className="group relative">
-          <button type="button" aria-haspopup="true" className="flex h-10 items-center gap-1 rounded-full px-3.5 text-[14px] font-bold text-[#1e1f63] outline-none transition-colors hover:bg-[#1e1f63]/[0.06] focus-visible:ring-2 focus-visible:ring-focus">
+          <button type="button" aria-haspopup="true" className="flex h-10 items-center gap-1 rounded-full px-3.5 text-[14px] font-bold text-[#191c22] outline-none transition-colors hover:bg-[#191c22]/[0.06] focus-visible:ring-2 focus-visible:ring-focus">
             {item.label}
             <ChevronDown className="size-3.5 transition-transform group-focus-within:rotate-180 group-hover:rotate-180" />
           </button>
           {/* The panel scrolls inside itself, so it never runs off a short screen. */}
           <div className="invisible absolute start-0 top-full z-40 translate-y-1 pt-3 opacity-0 transition-[opacity,visibility,translate] duration-200 group-focus-within:visible group-focus-within:translate-y-0 group-focus-within:opacity-100 group-hover:visible group-hover:translate-y-0 group-hover:opacity-100">
-            <div data-lenis-prevent className="flex max-h-[calc(100dvh-6rem)] gap-8 overflow-y-auto rounded-[28px] bg-white p-6 shadow-[0_30px_70px_-20px_rgb(18_19_58/0.35)] ring-1 ring-[#1e1f63]/10">
+            <div data-lenis-prevent className="flex max-h-[calc(100dvh-6rem)] gap-5 overflow-y-auto rounded-[20px] bg-white p-6 shadow-[0_30px_70px_-20px_rgb(18_19_58/0.35)] ring-1 ring-[#191c22]/10">
               {item.columns.map((col, ci) => (
-                <div key={col.title} className="w-48">
-                  <div className="mb-2 flex items-center gap-1.5 text-[12.5px] font-extrabold text-[#9c5a00]">
+                <div key={col.title} className="w-44 shrink-0">
+                  <div className="mb-2 flex items-center gap-1.5 text-[12.5px] font-extrabold text-brand">
                     <Shape kind={CYCLE[ci % CYCLE.length]} className="size-2.5" color={C.saffronDeep} />
                     {col.title}
                   </div>
                   <ul className="grid gap-0.5">
                     {col.links.map((l) => (
                       <li key={l.label}>
-                        <button type="button" onClick={() => onFollow(l.to)} className="w-full rounded-lg px-2 py-1.5 text-start text-[13.5px] text-[#4b4d7d] outline-none hover:bg-[#eef0fb] hover:text-[#1e1f63] focus-visible:ring-2 focus-visible:ring-focus">
+                        <button type="button" onClick={(e) => { e.currentTarget.blur(); onFollow(l.to); }} className="w-full rounded-lg px-2 py-1.5 text-start text-[13.5px] text-[#515864] outline-none hover:bg-[#eaf3ff] hover:text-[#191c22] focus-visible:ring-2 focus-visible:ring-focus">
                           <Mixed text={l.label} />
                         </button>
                       </li>
@@ -98,50 +93,51 @@ function MegaMenu({ onFollow }: { onFollow: (to: string) => void }) {
 }
 
 function MobileMenu({ open, onClose, onFollow }: { open: boolean; onClose: () => void; onFollow: (to: string) => void }) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
   useEffect(() => {
-    if (!open) return;
-    pauseScroll(true);
+    if (!open || !dialogRef.current) return;
+    const dialog = dialogRef.current;
     const prev = document.body.style.overflow;
+    dialog.showModal();
+    pauseScroll(true);
     document.body.style.overflow = 'hidden';
-    const esc = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
-    window.addEventListener('keydown', esc);
     return () => {
+      dialog.close();
       pauseScroll(false);
       document.body.style.overflow = prev;
-      window.removeEventListener('keydown', esc);
     };
-  }, [open, onClose]);
+  }, [open]);
   if (!open) return null;
   const quick = [
-    { label: 'پورتال زبان‌آموز', to: '#portal', icon: Person, bg: C.blue, fg: C.white },
+    { label: 'پورتال زبان‌آموز', to: '/login', icon: Person, bg: C.blue, fg: C.white },
     { label: 'دانلود', to: '#downloads', icon: ArrowDownToLine, bg: C.saffron, fg: C.navy },
     { label: 'تماس', to: '#contact', icon: Handset, bg: C.lilac, fg: C.navy },
   ];
   // A full-screen sheet with its own close button: it works at any height and any scroll position.
   return (
-    <div id="mobile-menu" data-lenis-prevent role="dialog" aria-modal="true" aria-label="منو" className="fixed inset-0 z-50 overflow-y-auto overscroll-contain bg-[#fff6e5] lg:hidden">
-      <div className="sticky top-0 z-10 flex h-16 items-center justify-between bg-[#fff6e5]/90 px-4 backdrop-blur">
+    <dialog ref={dialogRef} id="mobile-menu" data-lenis-prevent aria-label="منو" onCancel={(e) => { e.preventDefault(); onClose(); }} className="fixed inset-0 h-dvh max-h-none w-full max-w-none overflow-y-auto overscroll-contain bg-canvas">
+      <div className="sticky top-0 z-10 flex h-16 items-center justify-between bg-white/95 px-4 backdrop-blur">
         <span className="flex items-center gap-2.5">
           <LogoMark className="size-8" />
-          <span className="text-[15px] font-black text-[#1e1f63]">خانه زبان کرمانشاه</span>
+          <span className="text-[15px] font-black text-[#191c22]">خانه زبان کرمانشاه</span>
         </span>
-        <button type="button" aria-label="بستن منو" onClick={onClose} className="grid size-10 place-items-center rounded-full bg-[#1e1f63]/[0.07] text-[#1e1f63]">
+        <button autoFocus type="button" aria-label="بستن منو" onClick={onClose} className="grid size-10 place-items-center rounded-full bg-[#191c22]/[0.07] text-[#191c22]">
           <Xmark />
         </button>
       </div>
       <div className="grid gap-2 px-4 pt-2 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
         {MENU.map((item) => (
           <details key={item.label} className="group rounded-[22px] bg-white shadow-[0_1px_0_rgb(18_19_58/0.06)]">
-            <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-4 text-[16px] font-black text-[#1e1f63] [&::-webkit-details-marker]:hidden">
+            <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-4 text-[16px] font-black text-[#191c22] [&::-webkit-details-marker]:hidden">
               {item.label}
               <ChevronDown className="size-4 transition-transform group-open:rotate-180" />
             </summary>
-            <div className="grid gap-3 border-t border-[#1e1f63]/[0.06] px-4 py-3">
+            <div className="grid gap-3 border-t border-[#191c22]/[0.06] px-4 py-3">
               {item.columns.map((col) => (
                 <div key={col.title}>
-                  <div className="text-[12px] font-extrabold text-[#9c5a00]">{col.title}</div>
+                  <div className="text-[12px] font-extrabold text-brand">{col.title}</div>
                   {col.links.map((l) => (
-                    <button key={l.label} type="button" onClick={() => { onClose(); requestAnimationFrame(() => onFollow(l.to)); }} className="block w-full py-2 text-start text-[14.5px] text-[#4b4d7d]">
+                    <button key={l.label} type="button" onClick={() => { onClose(); requestAnimationFrame(() => onFollow(l.to)); }} className="block w-full py-2 text-start text-[14.5px] text-[#515864]">
                       <Mixed text={l.label} />
                     </button>
                   ))}
@@ -159,7 +155,7 @@ function MobileMenu({ open, onClose, onFollow }: { open: boolean; onClose: () =>
           ))}
         </div>
       </div>
-    </div>
+    </dialog>
   );
 }
 
@@ -181,17 +177,17 @@ function Statement() {
       last = prog;
       const n = words.length;
       words.forEach((w, i) => {
-        w.style.opacity = (0.16 + 0.84 * clamp(prog * n * 1.15 - i)).toFixed(3);
+        w.style.opacity = (0.7 + 0.3 * clamp(prog * n * 1.15 - i)).toFixed(3);
       });
     });
   }, []);
   return (
-    <p ref={ref} className="text-[clamp(1.6rem,4.2vw,3.4rem)] leading-[1.55] font-black text-[#1e1f63]">
+    <p ref={ref} className="text-[clamp(1.6rem,4.2vw,3.4rem)] leading-[1.55] font-black text-[#191c22]">
       {system.statement.split(' ').map((w, i) => {
         const marked = system.marked.some((m) => w.startsWith(m));
         return (
           <span key={i}>
-            <span data-w className={cn('inline-block', marked && 'text-[#2f3194] [background:linear-gradient(transparent_62%,#f2b54a_62%,#f2b54a_92%,transparent_92%)]')} style={{ opacity: 0.16 }}>
+            <span data-w className={cn('inline-block', marked && 'text-[#114eb9] [background:linear-gradient(transparent_62%,#d6e8ff_62%,#d6e8ff_92%,transparent_92%)]')} style={{ opacity: 0.7 }}>
               {w}
             </span>{' '}
           </span>
@@ -206,7 +202,7 @@ function Statement() {
 /** Badges of the twenty reasons: four shapes that leave room for a number, in turn. */
 const WHY_SHAPES: ShapeKind[] = ['flower', 'tile', 'circle', 'clover'];
 
-/** Same shapes as the hero's windows for these three sides. */
+/** Shapes for the three age groups. */
 const AGE_SHAPE: Record<Age, ShapeKind> = { kids: 'flower', teens: 'tile', adults: 'arch' };
 
 function AgeGroups({ onFollow }: { onFollow: (to: string) => void }) {
@@ -246,7 +242,7 @@ function AgeGroups({ onFollow }: { onFollow: (to: string) => void }) {
   };
   return (
     <div>
-      <div role="tablist" aria-label="رده سنی" className="mb-5 inline-flex gap-1 rounded-full bg-white p-1.5 ring-1 ring-[#1e1f63]/10">
+      <div role="tablist" aria-label="رده سنی" className="mb-5 inline-flex gap-1 rounded-full bg-white p-1.5 ring-1 ring-[#191c22]/10">
         {keys.map((k) => (
           <button key={k} type="button" role="tab" aria-selected={age === k} onClick={() => setAge(k)} className="relative rounded-full px-4 py-2 text-[14.5px] font-extrabold outline-none focus-visible:ring-2 focus-visible:ring-focus sm:px-6" style={{ color: age === k ? AGES[k].fg : C.navy }}>
             {age === k ? <motion.span layoutId="age-pill" className="absolute inset-0 rounded-full" style={{ background: AGES[k].bg }} transition={{ type: 'spring', stiffness: 420, damping: 20 }} /> : null}
@@ -315,38 +311,36 @@ export function LandingPage() {
   }, []);
 
   return (
-    <div ref={pageRef} className="min-h-dvh overflow-x-clip bg-[#fff6e5] text-[#1e1f63]">
-      {/* Floating bar: readable over every side's colour; scrolls away on short screens. */}
-      <header className="fixed inset-x-0 top-0 z-40 px-3 pt-3 sm:px-5 short:absolute">
-        <div className={cn('mx-auto flex h-14 max-w-[1320px] items-center gap-2 rounded-full ps-2 pe-2 backdrop-blur-xl transition-[background-color,box-shadow] duration-300 sm:gap-3 sm:ps-3', scrolled ? 'bg-white/90 shadow-[0_12px_40px_-16px_rgb(18_19_58/0.35)]' : 'bg-white/75')}>
-          <a href="#/" className="flex shrink-0 items-center gap-2.5 rounded-full px-1 outline-none focus-visible:ring-2 focus-visible:ring-focus" onClick={(e) => { e.preventDefault(); scrollToY(0); }}>
-            <LogoMark className="size-8" />
-            <span className="leading-tight">
-              <span className="latin block text-[14.5px] font-extrabold text-[var(--kl-blue-600)]">KLS <span className="font-semibold">School</span></span>
-              <span className="block text-[11px] font-semibold text-[#4b4d7d]">خانه زبان کرمانشاه</span>
+    <div ref={pageRef} className="min-h-dvh overflow-x-clip bg-white text-foreground">
+      <header className={cn('sticky top-0 z-40 border-b border-black/5 bg-white/95 backdrop-blur-xl short:static', scrolled && 'shadow-sm')}>
+        <Container className="flex h-16 items-center gap-2 sm:h-[76px] sm:gap-4">
+          <a href="#/" className="flex shrink-0 items-center gap-2.5 rounded-lg" onClick={(e) => { e.preventDefault(); scrollToY(0); }}>
+            <LogoMark className="size-9 sm:size-10" />
+            <span className="flex flex-col">
+              <span className="text-[15px] leading-6 font-extrabold sm:text-[17px]">خانه زبان کرمانشاه</span>
+              <span className="latin text-[10px] font-semibold tracking-[0.18em] text-ink-2">KLS SCHOOL</span>
             </span>
           </a>
-          <div className="flex-1 lg:flex lg:justify-center">
+          <div className="flex flex-1 items-center justify-center">
             <MegaMenu onFollow={follow} />
+            <button type="button" onClick={() => follow('#downloads')} className="hidden h-10 rounded-full px-3 text-sm font-bold hover:bg-canvas xl:block">دانلود</button>
+            <button type="button" onClick={() => follow('#contact')} className="hidden h-10 rounded-full px-3 text-sm font-bold hover:bg-canvas lg:block">تماس با ما</button>
           </div>
-          <div className="hidden items-center gap-1 lg:flex">
-            <button type="button" onClick={() => follow('#downloads')} className="h-10 rounded-full px-3.5 text-[13.5px] font-bold hover:bg-[#1e1f63]/[0.06]">دانلود</button>
-            <button type="button" onClick={() => follow('#contact')} className="h-10 rounded-full px-3.5 text-[13.5px] font-bold hover:bg-[#1e1f63]/[0.06]">تماس</button>
-            <button type="button" onClick={() => follow('#portal')} className="h-10 rounded-full bg-[#1e1f63] px-4 text-[13.5px] font-extrabold text-white transition-colors hover:bg-[#2f3194]">پورتال زبان‌آموز</button>
-          </div>
-          <button type="button" onClick={() => navigate('/exam')} className="h-10 rounded-full bg-[#1e1f63] px-4 text-[13.5px] font-extrabold text-white lg:hidden">آزمون ماک</button>
-          <button type="button" aria-label="منو" aria-expanded={menu} aria-controls="mobile-menu" onClick={() => setMenu(true)} className="grid size-10 place-items-center rounded-full bg-[#1e1f63]/[0.07] lg:hidden">
+          <button type="button" onClick={() => navigate('/login')} className="flex h-10 items-center gap-2 rounded-xl bg-foreground px-3 text-sm font-bold text-white transition hover:bg-brand sm:h-11 sm:px-5">
+            <Person className="size-4" aria-hidden /><span>ورود<span className="hidden sm:inline"> به پنل</span></span>
+          </button>
+          <button type="button" aria-label="منو" aria-expanded={menu} aria-controls="mobile-menu" onClick={() => setMenu(true)} className="grid size-10 place-items-center rounded-xl bg-canvas lg:hidden">
             <Bars />
           </button>
-        </div>
+        </Container>
       </header>
       <MobileMenu open={menu} onClose={() => setMenu(false)} onFollow={follow} />
 
       <main>
-        <Stage onFollow={follow} />
+        <Stage />
 
         {/* the system, in one sentence */}
-        <section id="system" className="relative py-24 sm:py-36">
+        <section id="system" className="relative py-20 sm:py-24">
           <Container>
             <div data-reveal><Eyebrow mark="circle">{system.eyebrow}</Eyebrow></div>
             <div className="mt-6 max-w-[62rem]">
@@ -360,11 +354,11 @@ export function LandingPage() {
                 </li>
               ))}
             </ul>
-            <dl className="mt-16 grid grid-cols-2 border-t border-[#1e1f63]/15 lg:grid-cols-4">
+            <dl className="mt-16 grid grid-cols-2 border-t border-[#191c22]/15 lg:grid-cols-4">
               {system.stats.map((s, i) => (
-                <div key={s.label} data-reveal style={{ '--i': i } as CSSProperties} className={cn('border-b border-[#1e1f63]/15 py-6 lg:border-b-0', i % 2 === 1 && 'ps-5 lg:ps-0', i > 0 && 'lg:border-s lg:ps-6', i % 2 === 1 && 'border-s')}>
-                  <dd className={cn('leading-none font-black text-[#2f3194]', s.latin ? 'latin text-[clamp(2.2rem,4.6vw,3.6rem)]' : 'text-[clamp(3rem,7vw,5.5rem)]')}>{s.value}</dd>
-                  <dt className="mt-3 text-[14px] font-bold text-[#4b4d7d]">{s.label}</dt>
+                <div key={s.label} data-reveal style={{ '--i': i } as CSSProperties} className={cn('border-b border-[#191c22]/15 py-6 lg:border-b-0', i % 2 === 1 && 'ps-5 lg:ps-0', i > 0 && 'lg:border-s lg:ps-6', i % 2 === 1 && 'border-s')}>
+                  <dd className={cn('leading-none font-black text-[#1762df]', s.latin ? 'latin text-[clamp(2.2rem,4.6vw,3.6rem)]' : 'text-[clamp(3rem,7vw,5.5rem)]')}>{s.value}</dd>
+                  <dt className="mt-3 text-[14px] font-bold text-[#515864]">{s.label}</dt>
                 </div>
               ))}
             </dl>
@@ -379,7 +373,7 @@ export function LandingPage() {
             <div data-reveal>
               <Eyebrow mark="flower">دوره زبان انگلیسی گروهی</Eyebrow>
               <Display>کلاسی که برای سن شما ساخته شده.</Display>
-              <p className="mt-4 max-w-2xl text-[16px] leading-8 text-[#4b4d7d]">کلاس‌ها بر اساس رده سنی جدا شده‌اند تا ارتباط مدرس و زبان‌آموز یکدست‌تر باشد.</p>
+              <p className="mt-4 max-w-2xl text-[16px] leading-8 text-[#515864]">کلاس‌ها بر اساس رده سنی جدا شده‌اند تا ارتباط مدرس و زبان‌آموز یکدست‌تر باشد.</p>
             </div>
             <div className="mt-10" data-reveal>
               <AgeGroups onFollow={follow} />
@@ -389,9 +383,9 @@ export function LandingPage() {
 
         {/* Two tapes crossed over the seam between the age groups and IELTS. */}
         <Seam>
-          <Marquee duration={46} dot={C.blue} className="-mx-[4%] rotate-[3.4deg] bg-[#bec2ec] py-2.5 text-[15px] font-black text-[#1e1f63] sm:py-3 sm:text-[19px]"
+          <Marquee duration={46} dot={C.blue} className="-mx-[4%] rotate-[3.4deg] bg-[#b5d5ff] py-2.5 text-[15px] font-black text-[#191c22] sm:py-3 sm:text-[19px]"
             items={path.levels.map((l) => <><span className="latin">{l.code}</span> {l.name}</>)} />
-          <Marquee reverse duration={38} dot={C.blue} className="-mx-[4%] -rotate-[2deg] bg-[#f2b54a] py-3.5 text-[18px] font-black text-[#1e1f63] shadow-[0_14px_30px_-14px_rgb(18_19_58/0.45)] sm:py-4 sm:text-[24px]"
+          <Marquee reverse duration={38} dot={C.blue} className="-mx-[4%] -rotate-[2deg] bg-[#f2b54a] py-3.5 text-[18px] font-black text-[#191c22] shadow-[0_14px_30px_-14px_rgb(18_19_58/0.45)] sm:py-4 sm:text-[24px]"
             items={['Listening', 'شنیدن', 'Reading', 'خواندن', 'Writing', 'نوشتن', 'Speaking', 'صحبت کردن', 'Grammar', 'Vocabulary', 'کلاس بحث آزاد']} />
         </Seam>
 
@@ -406,7 +400,7 @@ export function LandingPage() {
                 </Display>
                 <p className="mt-4 max-w-xl text-[16px] leading-8 text-white/70">{ielts.body}</p>
               </div>
-              <button type="button" onClick={() => navigate('/exam')} className={cn(pill, 'h-14 bg-[#f2b54a] px-8 text-[16px] text-[#1e1f63]')}>
+              <button type="button" onClick={() => navigate('/exam')} className={cn(pill, 'h-14 bg-[#f2b54a] px-8 text-[16px] text-[#191c22]')}>
                 {ielts.cta}
                 <ArrowLeft className="size-4" />
               </button>
@@ -443,7 +437,7 @@ export function LandingPage() {
               <article id="private" data-reveal className="relative overflow-hidden rounded-[32px] p-7 text-white sm:p-10" style={{ background: C.navy }}>
                 <div aria-hidden className="mb-7 flex -space-x-3 rtl:space-x-reverse">
                   {[C.saffron, C.lilac, C.white, C.blue].map((c, i) => (
-                    <span key={c} className="grid size-12 place-items-center rounded-full text-[15px] font-black ring-4 ring-[#1e1f63]" style={{ background: c, color: i === 3 ? C.white : C.navy }}>
+                    <span key={c} className="grid size-12 place-items-center rounded-full text-[15px] font-black ring-4 ring-[#191c22]" style={{ background: c, color: i === 3 ? C.white : C.navy }}>
                       {(i + 1).toLocaleString('fa-IR')}
                     </span>
                   ))}
@@ -451,16 +445,16 @@ export function LandingPage() {
                 <h3 className="text-[clamp(1.75rem,3vw,2.4rem)] font-black">{programs.private.title}</h3>
                 <p className="mt-3 max-w-lg text-[15.5px] leading-8 text-white/75">{programs.private.body}</p>
               </article>
-              <article id="workshops" data-reveal className="relative overflow-hidden rounded-[32px] bg-white p-7 ring-1 ring-[#1e1f63]/10 sm:p-10">
+              <article id="workshops" data-reveal className="relative overflow-hidden rounded-[32px] bg-white p-7 ring-1 ring-[#191c22]/10 sm:p-10">
                 <h3 className="text-[clamp(1.75rem,3vw,2.4rem)] font-black">{programs.workshops.title}</h3>
-                <p className="mt-2 text-[15.5px] leading-8 text-[#4b4d7d]">{programs.workshops.body}</p>
-                <ul className="mt-4 border-t border-[#1e1f63]/10">
+                <p className="mt-2 text-[15.5px] leading-8 text-[#515864]">{programs.workshops.body}</p>
+                <ul className="mt-4 border-t border-[#191c22]/10">
                   {programs.workshops.items.map(([t, d]) => (
-                    <li key={t} className="flex gap-3 border-b border-[#1e1f63]/10 py-4 last:border-0">
+                    <li key={t} className="flex gap-3 border-b border-[#191c22]/10 py-4 last:border-0">
                       <Shape kind="flower" className="mt-1.5 size-3.5 shrink-0" color={C.saffronDeep} />
                       <span>
                         <span className="block text-[16px] font-black">{t}</span>
-                        <span className="block text-[14.5px] leading-7 text-[#4b4d7d]">{d}</span>
+                        <span className="block text-[14.5px] leading-7 text-[#515864]">{d}</span>
                       </span>
                     </li>
                   ))}
@@ -477,17 +471,17 @@ export function LandingPage() {
                     <span key={t} className="rounded-full bg-white/12 px-3 py-1.5">{t}</span>
                   ))}
                 </div>
-                <span aria-hidden className="absolute -bottom-8 -left-6 grid size-32 rotate-12 place-items-center rounded-full bg-[#f2b54a] text-center text-[#1e1f63] sm:size-36">
+                <span aria-hidden className="absolute -bottom-8 -left-6 grid size-32 rotate-12 place-items-center rounded-full bg-[#f2b54a] text-center text-[#191c22] sm:size-36">
                   <span className="latin leading-tight font-bold">
                     <span className="block text-[26px]">TTC</span>
                     <span className="block text-[9px] tracking-[0.2em]">CERTIFIED</span>
                   </span>
                 </span>
               </article>
-              <article data-reveal className="relative overflow-hidden rounded-[32px] bg-white p-7 ring-1 ring-[#1e1f63]/10 sm:p-10">
+              <article data-reveal className="relative overflow-hidden rounded-[32px] bg-white p-7 ring-1 ring-[#191c22]/10 sm:p-10">
                 <h3 className="text-[clamp(1.75rem,3vw,2.4rem)] font-black">{programs.corporate.title}</h3>
-                <p className="mt-3 max-w-md text-[15.5px] leading-8 text-[#4b4d7d]">{programs.corporate.body}</p>
-                <button type="button" onClick={() => follow('#contact')} className={cn(pill, 'mt-7 h-12 bg-[#1e1f63] px-6 text-[15px] text-white')}>
+                <p className="mt-3 max-w-md text-[15.5px] leading-8 text-[#515864]">{programs.corporate.body}</p>
+                <button type="button" onClick={() => follow('#contact')} className={cn(pill, 'mt-7 h-12 bg-[#191c22] px-6 text-[15px] text-white')}>
                   {programs.corporate.cta}
                   <ArrowLeft className="size-4" />
                 </button>
@@ -497,7 +491,7 @@ export function LandingPage() {
         </section>
 
         <Seam>
-          <Marquee duration={44} dot={C.saffron} className="-mx-[4%] rotate-[1.5deg] bg-[#12133a] py-3 text-[17px] font-black text-[#fff6e5] shadow-[0_14px_30px_-14px_rgb(18_19_58/0.5)] sm:py-3.5 sm:text-[21px]"
+          <Marquee duration={44} dot={C.saffron} className="-mx-[4%] rotate-[1.5deg] bg-[#11151d] py-3 text-[17px] font-black text-[#fff6e5] shadow-[0_14px_30px_-14px_rgb(18_19_58/0.5)] sm:py-3.5 sm:text-[21px]"
             items={['کودکان', 'نوجوانان', 'بزرگسالان', 'کلاس خصوصی', <span key="i" className="latin">IELTS</span>, <span key="t" className="latin">TTC</span>, 'دوره‌های سازمانی', 'کارگاه‌ها']} />
         </Seam>
 
@@ -515,7 +509,7 @@ export function LandingPage() {
                 <li key={w} data-reveal style={{ '--i': i % 4 } as CSSProperties} className="flex items-center gap-4 border-b border-white/15 py-4 text-[15.5px] leading-7">
                   <span className="relative grid h-10 w-9 shrink-0 place-items-center">
                     <Shape kind={WHY_SHAPES[i % WHY_SHAPES.length]} className="absolute inset-0 size-full" color={i % 2 ? C.lilac : C.saffron} />
-                    <span className="relative text-[13px] font-black text-[#1e1f63] tabular">{(i + 1).toLocaleString('fa-IR')}</span>
+                    <span className="relative text-[13px] font-black text-[#191c22] tabular">{(i + 1).toLocaleString('fa-IR')}</span>
                   </span>
                   <span className="min-w-0 text-white/90">{w}</span>
                 </li>
@@ -559,30 +553,30 @@ export function LandingPage() {
             <div id="portal" data-reveal className="relative flex flex-col overflow-hidden rounded-[32px] p-7 text-white sm:p-9" style={{ background: C.ink }}>
               {/* The portal is a doorway: the Persian arch, rising from the card's bottom edge. */}
               <Shape kind="arch" className="pointer-events-none absolute -bottom-14 left-6 w-36 sm:w-44" color={C.blue} />
-              <span className="relative grid size-12 place-items-center rounded-full bg-[#f2b54a] text-[#1e1f63]"><Person className="size-6" /></span>
+              <span className="relative grid size-12 place-items-center rounded-full bg-[#f2b54a] text-[#191c22]"><Person className="size-6" /></span>
               <h2 className="relative mt-5 text-[28px] font-black">پورتال زبان‌آموز</h2>
               <p className="relative mt-2 flex-1 text-[15px] leading-8 text-white/70">ثبت‌نام آنلاین و مشاهده نمرات از سامانه گنبد دانش. اولین قدم ثبت‌نام، تعیین سطح است.</p>
               <div className="relative mt-6 flex flex-wrap gap-2">
-                <button type="button" onClick={() => navigate('/exam?type=placement')} className={cn(pill, 'h-12 bg-white px-6 text-[15px] text-[#1e1f63]')}>ثبت‌نام آنلاین</button>
+                <button type="button" onClick={() => navigate('/exam?type=placement')} className={cn(pill, 'h-12 bg-white px-6 text-[15px] text-[#191c22]')}>ثبت‌نام آنلاین</button>
                 <button type="button" onClick={() => navigate('/login')} className={cn(pill, 'h-12 px-6 text-[15px] text-white ring-2 ring-white/30 ring-inset')}>ورود به پنل و نمرات</button>
               </div>
             </div>
-            <div id="downloads" data-reveal className="rounded-[32px] bg-white p-6 ring-1 ring-[#1e1f63]/10 sm:p-9">
+            <div id="downloads" data-reveal className="rounded-[32px] bg-white p-6 ring-1 ring-[#191c22]/10 sm:p-9">
               <div className="flex items-center gap-3">
-                <span className="grid size-12 place-items-center rounded-full bg-[#eef0fb] text-[#2f3194]"><ArrowDownToLine className="size-6" /></span>
+                <span className="grid size-12 place-items-center rounded-full bg-[#eaf3ff] text-[#1762df]"><ArrowDownToLine className="size-6" /></span>
                 <h2 className="text-[28px] font-black">دانلود</h2>
               </div>
-              <p className="mt-2 text-[15px] text-[#4b4d7d]">فایل‌های صوتی و تصویری کتاب‌ها، دسته‌بندی‌شده بر اساس رده سنی.</p>
-              <ul className="mt-5 border-t border-[#1e1f63]/10">
+              <p className="mt-2 text-[15px] text-[#515864]">فایل‌های صوتی و تصویری کتاب‌ها، دسته‌بندی‌شده بر اساس رده سنی.</p>
+              <ul className="mt-5 border-t border-[#191c22]/10">
                 {DOWNLOADS.map((d) => (
-                  <li key={d.group} className="flex flex-wrap items-center justify-between gap-2 border-b border-[#1e1f63]/10 py-3.5 last:border-0">
+                  <li key={d.group} className="flex flex-wrap items-center justify-between gap-2 border-b border-[#191c22]/10 py-3.5 last:border-0">
                     <span>
                       <span className="text-[17px] font-black">{d.group}</span>
-                      <span className="ms-2 text-[13.5px] font-bold text-[#4b4d7d]">{d.books} کتاب اصلی</span>
+                      <span className="ms-2 text-[13.5px] font-bold text-[#515864]">{d.books} کتاب اصلی</span>
                     </span>
                     <span className="flex gap-1.5 text-[12px] font-bold">
-                      <span className={cn('flex items-center gap-1 rounded-full px-2.5 py-1', d.audio ? 'bg-[#eef0fb] text-[#2f3194]' : 'text-[#4b4d7d]/50')}>{d.audio ? <CircleCheck className="size-3" /> : null}صوتی</span>
-                      <span className={cn('flex items-center gap-1 rounded-full px-2.5 py-1', d.image ? 'bg-[#eef0fb] text-[#2f3194]' : 'text-[#4b4d7d]/50 line-through')}>{d.image ? <CircleCheck className="size-3" /> : null}تصویری</span>
+                      <span className={cn('flex items-center gap-1 rounded-full px-2.5 py-1', d.audio ? 'bg-[#eaf3ff] text-[#1762df]' : 'text-[#515864]/50')}>{d.audio ? <CircleCheck className="size-3" /> : null}صوتی</span>
+                      <span className={cn('flex items-center gap-1 rounded-full px-2.5 py-1', d.image ? 'bg-[#eaf3ff] text-[#1762df]' : 'text-[#515864]/50 line-through')}>{d.image ? <CircleCheck className="size-3" /> : null}تصویری</span>
                     </span>
                   </li>
                 ))}
@@ -596,7 +590,7 @@ export function LandingPage() {
                 <Eyebrow mark="flower">گالری</Eyebrow>
                 <Display>تازه‌ترین‌ها در اینستاگرام.</Display>
               </div>
-              <a href={INSTAGRAM} target="_blank" rel="noreferrer" dir="ltr" className={cn(pill, 'latin h-11 bg-[#1e1f63] px-5 text-[14px] text-white')}>@KLSchool.ir</a>
+              <a href={INSTAGRAM} target="_blank" rel="noreferrer" dir="ltr" className={cn(pill, 'latin h-11 bg-[#191c22] px-5 text-[14px] text-white')}>@KLSchool.ir</a>
             </div>
             <ul className="mt-10 grid grid-cols-3 gap-2.5 sm:gap-5">
               {GALLERY.map((g, i) => (
@@ -620,7 +614,7 @@ export function LandingPage() {
                 مشاوره، <span className="text-[#f2b54a]">تعیین سطح</span> و ثبت‌نام
               </Display>
               <p className="mt-4 max-w-md text-[16px] leading-8 text-white/65">{contact.body}</p>
-              <button type="button" onClick={() => navigate('/exam?type=placement')} className={cn(pill, 'mt-8 h-14 bg-white px-8 text-[16px] text-[#1e1f63]')}>
+              <button type="button" onClick={() => navigate('/exam?type=placement')} className={cn(pill, 'mt-8 h-14 bg-white px-8 text-[16px] text-[#191c22]')}>
                 {contact.cta}
                 <ArrowLeft className="size-4" />
               </button>
@@ -628,7 +622,7 @@ export function LandingPage() {
             <ul className="grid gap-2 sm:grid-cols-2" data-reveal>
               {PHONES.map((p, i) => (
                 <li key={p.value}>
-                  <a href={`tel:${p.value}`} className={cn('flex items-center gap-3 rounded-[22px] p-4 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-white/60', i === 0 ? 'bg-[#f2b54a] text-[#1e1f63]' : 'bg-white/[0.07] ring-1 ring-white/10 ring-inset hover:bg-white/[0.12]')}>
+                  <a href={`tel:${p.value}`} className={cn('flex items-center gap-3 rounded-[22px] p-4 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-white/60', i === 0 ? 'bg-[#f2b54a] text-[#191c22]' : 'bg-white/[0.07] ring-1 ring-white/10 ring-inset hover:bg-white/[0.12]')}>
                     <Handset className={cn('size-5 shrink-0', i === 0 ? '' : 'text-[#f2b54a]')} />
                     <span className="min-w-0">
                       <span className="block text-[12px] opacity-70">{p.label}</span>

@@ -30,7 +30,7 @@ export function Container({ children, className }: { children: ReactNode; classN
 /** Section eyebrow: the section's own small shape in the accent, and a short label. */
 export function Eyebrow({ children, light, className, mark = 'star' }: { children: ReactNode; light?: boolean; className?: string; mark?: ShapeKind }) {
   return (
-    <p className={cn('flex items-center gap-2 text-[13px] font-extrabold sm:text-[14px]', light ? 'text-white/80' : 'text-[#1e1f63]/75', className)}>
+    <p className={cn('flex items-center gap-2 text-[13px] font-extrabold sm:text-[14px]', light ? 'text-white/80' : 'text-[#191c22]/75', className)}>
       <Shape kind={mark} className="size-3 shrink-0" color={light ? C.saffron : C.saffronDeep} />
       {children}
     </p>
@@ -40,7 +40,7 @@ export function Eyebrow({ children, light, className, mark = 'star' }: { childre
 /** Section heading at the house display size. */
 export function Display({ children, className, light }: { children: ReactNode; className?: string; light?: boolean }) {
   return (
-    <h2 className={cn('mt-3 text-[clamp(2rem,5.4vw,4rem)] leading-[1.18] font-black text-balance', light ? 'text-white' : 'text-[#1e1f63]', className)}>
+    <h2 className={cn('mt-3 text-[clamp(2rem,5.4vw,4rem)] leading-[1.18] font-black text-balance', light ? 'text-white' : 'text-[#191c22]', className)}>
       {children}
     </h2>
   );

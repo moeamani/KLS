@@ -1,6 +1,6 @@
 import { examType, SKILLS, type Skill } from '@/data/examTypes';
 import type { SeedData } from '@/data/seed';
-import { BOOKING_META, bookingStatus, type EffectiveBooking, type Tone } from '@/data/status';
+import { BOOKING_META, bookingStatus, reportAvailable, type EffectiveBooking, type Tone } from '@/data/status';
 import { bookingScores, examWindow } from '@/store/selectors';
 import type { MockBooking, MockSession, SpeakingSlot } from '@/types';
 import type { ChipColor } from '@/components/base/badges/chip';
@@ -17,7 +17,9 @@ export const moduleTitle = (m: MockBooking['module']) => (m === 'academic' ? 'Ac
 /** Tone → BoardUI chip colour, already remapped to KLS colours in boardui.css. */
 export const TONE_CHIP: Record<Tone, ChipColor> = { default: 'neutral', accent: 'blue', success: 'lime', warning: 'yellow', danger: 'rose' };
 export const bookingChip = (b: MockBooking, audience: 'staff' | 'student' = 'staff') => {
-  const status = bookingStatus(b);
+  const status = audience === 'student' && b.status === 'released' && !reportAvailable(b)
+    ? 'awaiting_grading'
+    : bookingStatus(b);
   const meta = BOOKING_META[status];
   return { status, label: audience === 'student' ? meta.student ?? meta.label : meta.label, color: TONE_CHIP[meta.tone] };
 };
@@ -27,7 +29,7 @@ export type BookingAction = { kind: 'start' | 'resume' | 'pass' | 'result' | 'pa
 export const bookingAction = (s: SeedData, b: MockBooking): BookingAction => {
   const status = bookingStatus(b);
   const session = sessionOf(s, b);
-  if (status === 'released') return { kind: 'result', label: 'دیدن کارنامه', to: `/exam/${b.id}/result` };
+  if (reportAvailable(b)) return { kind: 'result', label: 'دیدن کارنامه', to: `/exam/${b.id}/result` };
   if (status === 'in_progress') return { kind: 'resume', label: 'ادامه آزمون', to: `/exam/${b.id}` };
   if (status === 'confirmed' && session) {
     const win = examWindow(session);
@@ -51,7 +53,7 @@ export const nextBooking = (s: SeedData, studentId: string) =>
 export interface BandPoint { id: string; at: string; title: string; overall?: number; listening?: number; reading?: number; writing?: number; speaking?: number }
 export const bandHistory = (s: SeedData, studentId: string): BandPoint[] =>
   myBookings(s, studentId)
-    .filter((b) => bookingStatus(b) === 'released')
+    .filter(reportAvailable)
     .map((b) => {
       const session = sessionOf(s, b);
       const sc = bookingScores(b, session);

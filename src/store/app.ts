@@ -1,9 +1,9 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { courseById } from '@/data/catalog';
-import { examType, type ExamKind, type Skill } from '@/data/examTypes';
+import { examType, SKILLS, type ExamKind, type Skill } from '@/data/examTypes';
 import { createSeed, uid, type SeedData } from '@/data/seed';
-import { balanceOf, bookingStatus, bookingTakesSeat, classState, dueInstallments, enrollmentStatus, enrollmentTakesSeat } from '@/data/status';
+import { balanceOf, scoresComplete, bookingStatus, bookingTakesSeat, classState, dueInstallments, enrollmentStatus, enrollmentTakesSeat } from '@/data/status';
 import { addDays, addMinutes, iso } from '@/lib/dates';
 import { faNumber, toman } from '@/lib/format';
 import { speakingBand, writingBand } from '@/lib/ielts';
@@ -162,9 +162,10 @@ export const useApp = create<AppState>()(
       const seatsTaken = (classId: string) => get().enrollments.filter((e) => e.classId === classId && enrollmentTakesSeat(e)).length;
 
       const recomputeBooking = (b: MockBooking): MockBooking => {
-        if (b.status !== 'awaiting_grading' && b.status !== 'graded') return b;
-        const done = Boolean(b.writing) && (Boolean(b.speaking) || Boolean(b.speakingNoShow));
-        if (!done) return { ...b, status: 'awaiting_grading' };
+        // A speaking-only interview has no written submission to move it into grading.
+        const interview = b.status === 'confirmed' && b.skills?.length === 1 && b.skills[0] === 'speaking';
+        if (!interview && b.status !== 'awaiting_grading' && b.status !== 'graded') return b;
+        if (!scoresComplete(b)) return { ...b, status: 'awaiting_grading' };
         if (get().settings.mock.autoRelease) return { ...b, status: 'released', releasedAt: now(), events: [...b.events, event('نتیجه خودکار منتشر شد', undefined, undefined, 'success')] };
         return { ...b, status: 'graded', events: b.status === 'graded' ? b.events : [...b.events, event('تصحیح کامل شد', 'در انتظار انتشار نتیجه')] };
       };
@@ -470,20 +471,31 @@ export const useApp = create<AppState>()(
           up.bookings(bookingId, (b) => (b.status === 'confirmed' ? { ...b, status: 'in_progress', attempt: { answers: {}, writing: { t1: '', t2: '' }, startedAt: now(), log: [] }, events: [...b.events, event('آزمون آغاز شد')] } : b)),
         submitAttempt: (bookingId, attempt) => {
           const s = get();
+          const booking = s.bookings.find((b) => b.id === bookingId);
+          if (!booking || booking.status !== 'in_progress') return;
+          const skills = booking.skills ?? SKILLS;
           const examiners = s.teachers.filter((t) => t.skills.includes('examiner') && t.status === 'active');
           const load = (id: string) => s.bookings.filter((b) => b.writingExaminerId === id && !b.writing).length;
           const examiner = [...examiners].sort((a, b) => load(a.id) - load(b.id))[0];
           const ended = attempt.endReason === 'timeout' ? 'با پایان زمان، پاسخ‌ها خودکار ثبت شد' : attempt.endReason === 'connection' ? 'به دلیل قطع طولانی اتصال، با پاسخ‌های ثبت‌شده پایان یافت' : undefined;
-          const booking = s.bookings.find((x) => x.id === bookingId);
-          const skills = booking?.skills ?? ['listening', 'reading', 'writing', 'speaking'];
-          // Listening/Reading-only packages are scored by the key at once and released.
-          if (!skills.includes('writing') && !skills.includes('speaking')) {
-            up.bookings(bookingId, (b) => ({ ...b, status: 'released', releasedAt: now(), attempt: { ...attempt, submittedAt: now() }, events: [...b.events, event('آزمون ثبت و خودکار تصحیح شد', ended), event('کارنامه منتشر شد')] }));
-            return;
-          }
           const writes = skills.includes('writing');
-          up.bookings(bookingId, (b) => ({ ...b, status: 'awaiting_grading', attempt: { ...attempt, submittedAt: now() }, writingExaminerId: writes ? examiner?.id : undefined, events: [...b.events, event('آزمون ثبت شد', ended), ...(writes ? [event('رایتینگ به ممتحن سپرده شد', examiner?.name)] : [])] }));
-          if (examiner && writes) notify(examiner.id, 'رایتینگ جدید در صف تصحیح', undefined, '/teacher/grading');
+          const manual = writes || skills.includes('speaking');
+          // When there is no last examiner to trigger release, the admin publishes
+          // the automatically marked script. Submission never reveals an IELTS key.
+          up.bookings(bookingId, (b) => {
+            const submitted: MockBooking = {
+              ...b, status: manual ? 'awaiting_grading' : 'graded',
+              attempt: { ...attempt, submittedAt: now() },
+              writingExaminerId: writes ? examiner?.id : undefined,
+              events: [
+                ...b.events, event('آزمون ثبت شد', ended),
+                ...(writes ? [event('رایتینگ به ممتحن سپرده شد', examiner?.name)] : []),
+                ...(!manual ? [event('تصحیح خودکار انجام شد', 'در انتظار انتشار نتیجه')] : []),
+              ],
+            };
+            return manual ? recomputeBooking(submitted) : submitted;
+          });
+          if (examiner && writes) notify(examiner.id, 'رایتینگ جدید در صف تصحیح', undefined, '/examiner/writing');
         },
         markNoShow: (bookingId, by) => {
           up.bookings(bookingId, (b) => ({ ...b, status: 'no_show', events: [...b.events, event('غیبت در آزمون ثبت شد', undefined, nameOf(get(), by), 'danger')] }));
@@ -491,7 +503,7 @@ export const useApp = create<AppState>()(
         },
         assignWriting: (bookingId, teacherId, by) => {
           up.bookings(bookingId, (b) => ({ ...b, writingExaminerId: teacherId, events: [...b.events, event('ممتحن رایتینگ تغییر کرد', nameOf(get(), teacherId), nameOf(get(), by))] }));
-          notify(teacherId, 'رایتینگ جدید در صف تصحیح', undefined, '/teacher/grading');
+          notify(teacherId, 'رایتینگ جدید در صف تصحیح', undefined, '/examiner/writing');
         },
         saveWritingGrade: (bookingId, grade) => {
           const b = get().bookings.find((x) => x.id === bookingId);
@@ -523,10 +535,12 @@ export const useApp = create<AppState>()(
         speakingNoShow: (bookingId, by) =>
           up.bookings(bookingId, (x) => recomputeBooking({ ...x, speakingNoShow: true, events: [...x.events, event('غیبت در اسپیکینگ', 'نمره اسپیکینگ صفر در نظر گرفته می‌شود', nameOf(get(), by), 'danger')] })),
         releaseResults: (bookingIds, by) => {
-          const ids = new Set(bookingIds);
+          const requested = new Set(bookingIds);
+          const ids = new Set(get().bookings.filter((b) => requested.has(b.id) && b.status === 'graded' && scoresComplete(b)).map((b) => b.id));
+          if (!ids.size) return;
           set((s) => ({ bookings: s.bookings.map((b) => (ids.has(b.id) && b.status === 'graded' ? { ...b, status: 'released', releasedAt: now(), events: [...b.events, event('نتیجه منتشر شد', undefined, nameOf(s, by), 'success')] } : b)) }));
-          get().bookings.filter((b) => ids.has(b.id)).forEach((b) => notify(b.studentId, 'نتیجه آزمون ماک شما منتشر شد', `کد رزرو ${b.code}`, `/portal/mock/${b.id}/result`));
-          log(nameOf(get(), by), 'انتشار نتایج آزمون ماک', `${faNumber(bookingIds.length)} نفر`);
+          get().bookings.filter((b) => ids.has(b.id)).forEach((b) => notify(b.studentId, 'نتیجه آزمون ماک شما منتشر شد', `کد رزرو ${b.code}`, `/exam/${b.id}/result`));
+          log(nameOf(get(), by), 'انتشار نتایج آزمون ماک', `${faNumber(ids.size)} نفر`);
         },
         requestRemark: (bookingId, skill, reason) => {
           const s = get();

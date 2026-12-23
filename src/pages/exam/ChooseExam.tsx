@@ -2,14 +2,12 @@ import { ArrowLeft, BookOpen, ChartLine, Display, GraduationCap, Headphones, Mic
 import { Button, cn } from '@heroui/react';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
-import { Chips, Label, Options, Panel, Screen, Segmented, ShapeBadge, Title, type Icon } from '@/components/exam/kit';
+import { Chips, Label, Options, Panel, Screen, Segmented, Title, type Icon } from '@/components/exam/kit';
 import {
   examType, SINGLE_PRICE, SKILL_INFO, SKILL_LABEL, SKILLS, speakingTimes, upcomingSessions, type ExamKind, type Skill,
 } from '@/data/examTypes';
 import { formatDateTime } from '@/lib/dates';
 import { faNumber, toman } from '@/lib/format';
-import { C } from '@/pages/landing/content';
-import type { ShapeKind } from '@/pages/landing/shapes';
 import { useApp } from '@/store/app';
 import type { MockModule } from '@/types';
 
@@ -20,11 +18,11 @@ type Family = 'full' | 'single' | 'placement' | 'progress';
 const FULL: ExamKind[] = ['full_online', 'hybrid', 'full_computer', 'full_paper'];
 const familyOf = (k: ExamKind): Family => (FULL.includes(k) ? 'full' : (k as Family));
 
-const FAMILY: Record<Family, { title: string; line: string; time: string; price: string; shape: ShapeKind; color: string; icon: Icon; ink: string }> = {
-  full: { title: 'ماک کامل آیلتس', line: 'هر چهار مهارت، با زمان‌بندی آزمون رسمی', time: '۱۶۵ دقیقه', price: `از ${toman(1_600_000)}`, shape: 'star', color: C.blue, icon: Display, ink: 'text-white' },
-  single: { title: 'ماک تک‌مهارت', line: 'فقط همان مهارتی که می‌خواهید تمرین کنید', time: '۱۵ تا ۶۰ دقیقه', price: `از ${toman(450_000)}`, shape: 'circle', color: C.saffron, icon: Headphones, ink: 'text-[#1e1f63]' },
-  placement: { title: 'تعیین سطح', line: 'سطح CEFR و کلاس مناسب شما در ۱۵ دقیقه', time: '۱۵ دقیقه', price: 'رایگان', shape: 'flower', color: C.lilac, icon: GraduationCap, ink: 'text-[#1e1f63]' },
-  progress: { title: 'آزمون کلاس', line: 'ارزیابی پیشرفت، با کدی که مدرس می‌دهد', time: '۹۰ دقیقه', price: 'رایگان', shape: 'tile', color: C.navy, icon: ChartLine, ink: 'text-white' },
+const FAMILY: Record<Family, { title: string; line: string; time: string; price: string; icon: Icon; tone: string }> = {
+  full: { title: 'ماک کامل آیلتس', line: 'هر چهار مهارت، با زمان‌بندی آزمون رسمی', time: '۱۶۵ دقیقه', price: `از ${toman(1_600_000)}`, icon: Display, tone: 'bg-blue-50 text-blue-600' },
+  single: { title: 'ماک تک‌مهارت', line: 'فقط همان مهارتی که می‌خواهید تمرین کنید', time: '۱۵ تا ۶۰ دقیقه', price: `از ${toman(450_000)}`, icon: Headphones, tone: 'bg-orange-50 text-orange-600' },
+  placement: { title: 'تعیین سطح', line: 'سطح CEFR و کلاس مناسب شما در ۱۵ دقیقه', time: '۱۵ دقیقه', price: 'رایگان', icon: GraduationCap, tone: 'bg-emerald-50 text-emerald-700' },
+  progress: { title: 'آزمون کلاس', line: 'ارزیابی پیشرفت، با کدی که مدرس می‌دهد', time: '۹۰ دقیقه', price: 'رایگان', icon: ChartLine, tone: 'bg-violet-50 text-violet-600' },
 };
 
 const DELIVERY: Record<string, { title: string; sub: string }> = {
@@ -44,7 +42,7 @@ export function ChooseExamPage() {
   const [family, setFamily] = useState<Family>(familyOf(initial));
   const [full, setFull] = useState<ExamKind>(FULL.includes(initial) ? initial : 'full_online');
   const [module, setModule] = useState<MockModule>(params.get('module') === 'general' ? 'general' : 'academic');
-  const [skill, setSkill] = useState<Skill>('listening');
+  const [skill, setSkill] = useState<Skill>(() => SKILLS.find((item) => item === params.get('skill')) ?? 'listening');
   const [when, setWhen] = useState<'now' | 'scheduled'>('now');
   const sessions = useMemo(upcomingSessions, []);
   const times = useMemo(speakingTimes, []);
@@ -103,9 +101,9 @@ export function ChooseExamPage() {
   const bar = (
     <>
       <div className="min-w-0 flex-1 leading-tight">
-        <div className="truncate text-[14px] font-black">{summary}</div>
+        <div className="truncate text-[14px] font-bold">{summary}</div>
         <div className="mt-1 truncate text-[12.5px] text-ink-2">
-          <span className="max-sm:hidden">{faNumber(minutes)} دقیقه · </span><b className="font-extrabold text-[#1e1f63]">{price ? toman(price) : 'رایگان'}</b> · {whenText}
+          <span className="max-sm:hidden">{faNumber(minutes)} دقیقه · </span><b className="font-extrabold text-[#191c22]">{price ? toman(price) : 'رایگان'}</b> · {whenText}
         </div>
       </div>
       <Button size="lg" className="shrink-0" isDisabled={(kind === 'progress' && !codeOk) || busy} onPress={go}>
@@ -147,17 +145,17 @@ export function ChooseExamPage() {
           return (
             <button key={f} type="button" role="radio" aria-checked={on} onClick={() => setFamily(f)}
               className={cn('relative flex flex-col items-start rounded-[22px] p-3.5 text-start outline-none transition-[background-color,box-shadow,translate] duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] focus-visible:ring-2 focus-visible:ring-focus lg:p-4 short:flex-row short:items-center short:gap-2.5 short:rounded-2xl short:p-2.5',
-                on ? 'bg-white ring-2 ring-[#2f3194] shadow-[0_14px_30px_-18px_rgb(47_49_148/0.6)]' : 'bg-white/70 ring-1 ring-[#1e1f63]/[0.08] hover:-translate-y-0.5 hover:bg-white')}>
-              <ShapeBadge kind={x.shape} color={x.color} icon={x.icon} iconClass={x.ink} className="size-10 lg:size-12 short:size-9" />
+                on ? 'bg-white ring-2 ring-[#1762df] shadow-sm' : 'bg-white ring-1 ring-[#191c22]/[0.08] hover:-translate-y-0.5 hover:bg-white')}>
+              <span className={cn("grid size-10 shrink-0 place-items-center rounded-[14px] lg:size-12 short:size-9", x.tone)}><x.icon aria-hidden className="size-5 lg:size-6" /></span>
               <span className="mt-3 block min-w-0 short:mt-0">
-                <span className="block text-[15px] leading-6 font-black lg:text-[16px] short:truncate short:text-[14px]">{x.title}</span>
+                <span className="block text-[15px] leading-6 font-bold lg:text-[16px] short:truncate short:text-[14px]">{x.title}</span>
                 <span className="mt-0.5 hidden text-[13px] leading-6 text-ink-2 lg:block low:hidden">{x.line}</span>
                 <span className="mt-1 flex flex-wrap gap-x-2.5 text-[12px] leading-5 lg:mt-2 short:mt-0">
-                  <span className="text-[#1e1f63]/55">{x.time}</span>
-                  <span className="font-bold text-[#1e1f63]/80 short:hidden">{x.price}</span>
+                  <span className="text-muted">{x.time}</span>
+                  <span className="font-bold text-[#191c22]/80 short:hidden">{x.price}</span>
                 </span>
               </span>
-              <span aria-hidden className={cn('absolute top-3.5 left-3.5 grid size-5 place-items-center rounded-full transition-colors lg:top-4 lg:left-4 short:hidden', on ? 'bg-[#2f3194]' : 'ring-2 ring-[#1e1f63]/15')}>
+              <span aria-hidden className={cn('absolute top-3.5 left-3.5 grid size-5 place-items-center rounded-full transition-colors lg:top-4 lg:left-4 short:hidden', on ? 'bg-[#1762df]' : 'ring-2 ring-[#191c22]/15')}>
                 {on ? <span className="size-1.5 rounded-full bg-white" /> : null}
               </span>
             </button>
@@ -206,7 +204,7 @@ export function ChooseExamPage() {
               <Label>کد کلاس</Label>
               <input value={classCode} onChange={(e) => setClassCode(e.target.value)} dir="ltr" autoComplete="off" placeholder={DEMO_CLASS_CODE}
                 aria-invalid={Boolean(classCode) && !codeOk}
-                className="latin h-12 w-full rounded-full bg-white px-5 text-[16px] font-semibold tracking-wider ring-1 ring-[#1e1f63]/15 outline-none transition-shadow focus:ring-2 focus:ring-[#2f3194]" />
+                className="latin h-12 w-full rounded-full bg-white px-5 text-[16px] font-semibold tracking-wider ring-1 ring-[#191c22]/15 outline-none transition-shadow focus:ring-2 focus:ring-[#1762df]" />
               {classCode && !codeOk
                 ? <span role="alert" className="mt-2 block text-[12.5px] text-danger">این کد پیدا نشد. کد را از مدرس کلاس بگیرید و دوباره وارد کنید.</span>
                 : <span className="mt-2 block text-[12.5px] text-muted">در این نمونه اولیه: <bdi className="latin font-bold">{DEMO_CLASS_CODE}</bdi></span>}

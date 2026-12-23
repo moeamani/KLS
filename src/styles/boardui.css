@@ -3,8 +3,8 @@
    scale and the component animations, for the dashboards.
 
    Re-branded for KLS in the token layer only, as BoardUI's theming guide asks:
-   - the accent ramp sits on the school blue #2F3194 (lilac below, navy above)
-   - chart series use the KLS colours (blue, saffron, lilac, navy)
+   - the accent ramp sits on the primary action blue
+   - chart series use the same colours as the skill badges
    - the page ground is the KLS canvas and primary text the KLS ink
    Left out on purpose: BoardUI's Inter family (the app uses Yekan Bakh and
    IBM Plex), its softer sm–xl shadows and its html/body base rules, so the
@@ -57,16 +57,16 @@
    * primitives above. Content/data blues (charts, status chips, calendar
    * events, info notifications) deliberately keep referencing blue-*.
    * --------------------------------------------------------------------------*/
-  --color-accent-50:  #eef0fb;
-  --color-accent-100: #dfe1f6;
-  --color-accent-200: #bec2ec;
-  --color-accent-300: #9497d9;
-  --color-accent-400: #5f62c4;
-  --color-accent-500: #2f3194;
-  --color-accent-600: #27297f;
-  --color-accent-700: #1e1f63;
-  --color-accent-800: #18194f;
-  --color-accent-900: #12133a;
+  --color-accent-50:  #eaf3ff;
+  --color-accent-100: #d6e8ff;
+  --color-accent-200: #b5d5ff;
+  --color-accent-300: #86b7ff;
+  --color-accent-400: #4c92ff;
+  --color-accent-500: #1762df;
+  --color-accent-600: #114fbd;
+  --color-accent-700: #191c22;
+  --color-accent-800: #16386c;
+  --color-accent-900: #11151d;
   --color-accent-950: #0b0c26;
 
   /* ----- Typography ----------------------------------------------------------
@@ -1994,33 +1994,32 @@ input[type="search"]::-webkit-search-cancel-button {
 
 /* ---- KLS brand on the BoardUI semantic layer ---- */
 :root {
-  --color-background-full: #f4f4f8;
-  --color-text-primary: #12133a;
-  --color-foreground-icon-primary: #12133a;
+  --color-background-full: #f7f8fa;
+  --color-text-primary: #11151d;
+  --color-foreground-icon-primary: #11151d;
 
-  --color-chart-1: #2f3194;        --color-chart-1-active: #1e1f63;
-  --color-chart-2: #f2b54a;        --color-chart-2-active: #e3961a;
-  --color-chart-3: #bec2ec;        --color-chart-3-active: #9497d9;
-  --color-chart-4: #1e1f63;        --color-chart-4-active: #12133a;
-  --color-chart-5: #e3961a;        --color-chart-5-active: #c67d0c;
-  --color-chart-6: #5f62c4;        --color-chart-6-active: #2f3194;
-  --color-chart-7: #9497d9;        --color-chart-7-active: #5f62c4;
-  --color-chart-8: #f9d58e;        --color-chart-8-active: #f2b54a;
-  --color-chart-9: #12133a;        --color-chart-9-active: #0b0c26;
-  /* Status chips in KLS colours: green and red only for final states, saffron for
-     "someone has to act", blue and lilac for in-progress. No rainbow. */
-  --color-status-lime-background: var(--kl-green-50);
-  --color-status-lime-text: var(--kl-green-700);
-  --color-status-rose-background: var(--kl-red-50);
-  --color-status-rose-text: var(--kl-red-700);
-  --color-status-yellow-background: var(--kl-saffron-50);
-  --color-status-yellow-text: var(--kl-saffron-700);
-  --color-status-orange-background: #fdefd2;
-  --color-status-orange-text: var(--kl-saffron-700);
-  --color-status-blue-background: #eef0fb;
-  --color-status-blue-text: #2f3194;
-  --color-status-purple-background: #dfe1f6;
-  --color-status-purple-text: #1e1f63;
-  --color-status-cyan-background: #f4f4f8;
-  --color-status-cyan-text: #27297f;
+  --color-chart-1: #3282ff; --color-chart-1-active: #155edb;
+  --color-chart-2: #ff8d38; --color-chart-2-active: #cc5300;
+  --color-chart-3: #2cc6ac; --color-chart-3-active: #087564;
+  --color-chart-4: #e95898; --color-chart-4-active: #b31d63;
+  --color-chart-5: #875ee8; --color-chart-5-active: #5836b7;
+  --color-chart-6: #509dd8; --color-chart-6-active: #1e6ca8;
+  --color-chart-7: #57b661; --color-chart-7-active: #15823b;
+  --color-chart-8: #f9d58e; --color-chart-8-active: #f2b54a;
+  --color-chart-9: #38434f; --color-chart-9-active: #111827;
+  --color-text-tertiary: #686d76;
+  --color-status-lime-background: #e1faee;
+  --color-status-lime-text: #057242;
+  --color-status-rose-background: #ffe7f1;
+  --color-status-rose-text: #a41a54;
+  --color-status-yellow-background: #fff2de;
+  --color-status-yellow-text: #9d480b;
+  --color-status-orange-background: #ffebdc;
+  --color-status-orange-text: #ad4609;
+  --color-status-blue-background: #e7f1ff;
+  --color-status-blue-text: #145ccd;
+  --color-status-purple-background: #f2ebff;
+  --color-status-purple-text: #6444b6;
+  --color-status-cyan-background: #d7f6f2;
+  --color-status-cyan-text: #08685e;
 }

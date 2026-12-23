@@ -4,7 +4,6 @@ import { questionsOf } from '@/lib/ielts';
 import { faNumber } from '@/lib/format';
 import { MOCK_SESSION_KEY, useApp } from '@/store/app';
 import type { ExamLog, MockAttempt, MockBooking, MockTest } from '@/types';
-import { wordCount } from '@/lib/ielts';
 
 // One candidate's written test (Listening → Reading → Writing). The live state is kept on
 // its own storage key, as the server would hold it, so a reload, a closed tab or a second
@@ -49,15 +48,6 @@ const save = (state: ExamState | null) => {
 
 export type Phase = 'intro' | 'resume' | 'running' | 'locked' | 'done';
 
-/** What the finish screen shows once the live state has been handed to the server. */
-export interface ExamSummary {
-  endReason: MockAttempt['endReason'];
-  answered: Record<'listening' | 'reading', number>;
-  words: { t1: number; t2: number };
-  resumesUsed: number;
-  spent: number;
-  log: ExamLog[];
-}
 export type Connection = 'online' | 'offline' | 'reconnecting';
 
 export function useMockExam(booking: MockBooking, test: MockTest) {
@@ -85,7 +75,6 @@ export function useMockExam(booking: MockBooking, test: MockTest) {
   const simulated = useRef(false);
   const [simulatedOffline, setSimulatedOfflineState] = useState(false);
   const [lastSaved, setLastSaved] = useState<number | null>(null);
-  const [summary, setSummary] = useState<ExamSummary | null>(null);
   const isOnline = () => navigator.onLine && !simulated.current;
 
   // A single-skill or partial package runs only its written skills, in the usual order.
@@ -102,10 +91,6 @@ export function useMockExam(booking: MockBooking, test: MockTest) {
     if (!e) return;
     setRunning(false);
     offlineSince.current = null;
-    const answeredIn = (section: 'listening' | 'reading') => questions[section].filter((q) => e.answers[q.id]?.trim()).length;
-    const total = sectionsRef.current.reduce((sum, x) => sum + DURATION[x], 0);
-    const left = sectionsRef.current.reduce((sum, x) => sum + e.remaining[x], 0);
-    setSummary({ endReason: reason, answered: { listening: answeredIn('listening'), reading: answeredIn('reading') }, words: { t1: wordCount(e.writing.t1), t2: wordCount(e.writing.t2) }, resumesUsed: e.resumesUsed, spent: Math.max(0, total - left), log: e.log });
     submitAttempt(booking.id, { answers: e.answers, writing: e.writing, startedAt: new Date(e.startedAt).toISOString(), log: [...e.log, { type: reason ?? 'completed', at: new Date().toISOString() }], endReason: reason });
     commit(null);
     setFinished(true);
@@ -258,7 +243,7 @@ export function useMockExam(booking: MockBooking, test: MockTest) {
   const phase: Phase = finished ? 'done' : locked ? 'locked' : running ? 'running' : exam ? 'resume' : 'intro';
 
   return {
-    phase, exam, questions, sections, connection, graceLeft, GRACE, DURATION, settings, simulatedOffline, lastSaved, summary,
+    phase, exam, questions, sections, connection, graceLeft, GRACE, DURATION, settings, simulatedOffline, lastSaved,
     start, resume, openSection, nextSection: () => nextSection('early'), setAnswer, setWriting, toggleFlag, setPart, markPlayed, leave, setSimulatedOffline, fastForward, autoFill,
   };
 }

@@ -1,15 +1,12 @@
 # KLS School · IELTS mock (branch `IELTS`)
 
-This branch is a focused build of the KLS School platform with only two parts:
+This branch includes the KLS landing page, IELTS mock and placement exams, and dashboards
+for candidates, examiners, test authors, and administrators.
 
-1. **Landing** (`/`): an IELTS mock landing page, mobile first. Its hero card cycles
-   exam pass → exam in progress → result with a dithered, iridescent dissolve.
-2. **Exam** (`/exam`): starts a sample instant mock and runs it end to end:
-   briefing and sound check → Listening → Reading → Writing → finish (Listening and Reading bands
-   revealed with the same dissolve) → result report and answer key (`/exam/:id/result`).
-
-The full platform (public site, student, parent, teacher and admin panels) lives on the other
-branches.
+Candidates see a waiting screen after submitting a mock exam. The report reveals every
+booked skill together after the required manual grades are recorded and the result is released.
+New demo sessions enable automatic release after the final examiner grade. Administrators can
+require approval, and they publish automatically marked mocks that have no examiner.
 
 ## Run
 
@@ -39,8 +36,10 @@ of ordered-dither dots in rainbow colors while the new content is revealed (CSS 
 canvas). The outgoing layer is a frozen copy of the previous markup. `appear` plays it on mount.
 It respects `prefers-reduced-motion`.
 
-Used in: the landing showcase card and its pill, the "ready for the next section" card, and the
-band reveal on the finish page.
+Used in the age-group panels, entry pass, and placement result. The IELTS landing uses a
+scroll-linked illustration, staged entrances, and reduced-motion fallbacks.
+
+Run the release regression tests with `node --test tests/result-release.test.mjs`.
 
 ## Documentation
 

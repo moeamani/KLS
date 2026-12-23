@@ -32,12 +32,12 @@ export function LoginPage() {
 
   return (
     <DashScope>
-      <main className="mx-auto flex min-h-dvh w-full max-w-[440px] flex-col justify-center gap-6 px-4 py-8">
+      <main className="mx-auto flex min-h-dvh w-full max-w-[488px] flex-col justify-center gap-6 px-4 py-8">
         <div className="flex flex-col items-center gap-3 text-center">
           <LogoMark className="size-12" />
           <div className="flex flex-col gap-1">
             <h1 className="text-title-1-semibold text-text-primary">ورود به پنل آزمون</h1>
-            <p className="text-body-regular text-text-secondary">نسخه نمایشی: نقش خود را انتخاب کنید. در نسخه نهایی، ورود با شماره موبایل و کد یک‌بارمصرف است.</p>
+            <p className="text-body-regular text-text-secondary">برای ورود به نسخه نمایشی، نقش خود را انتخاب کنید.</p>
           </div>
         </div>
 
@@ -47,7 +47,7 @@ export function LoginPage() {
         >
           <RadioGroup aria-label="نقش" value={role} onChange={(v) => setRole(v as Role)} className="flex flex-col gap-2">
             {ROLE_ORDER.map((r) => (
-              <RadioCard key={r} value={r} title={ROLES[r].title} description={ROLES[r].blurb} className="[&_.truncate]:whitespace-normal" />
+              <RadioCard key={r} value={r} title={ROLES[r].title} description={ROLES[r].blurb} className="rounded-2xl data-[selected]:border-accent-500 data-[selected]:bg-accent-50/60 [&_.truncate]:whitespace-normal" />
             ))}
           </RadioGroup>
           <Button type="submit" leadingIcon={RiLoginBoxLine} className="w-full">ورود به پنل {ROLES[role].title}</Button>

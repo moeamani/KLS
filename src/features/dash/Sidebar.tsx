@@ -14,7 +14,7 @@ import { nextBooking, speakingQueue, writingQueue } from './data';
 import { NAV, ROLE_ORDER, ROLES, type Icon, type Role } from './roles';
 
 // Adapted from BoardUI's DashboardSidebar (components/application/dashboard/dashboard-sidebar.tsx):
-// the same floating panel, selected-row gradient and collapse morph, with router links,
+// a collapsible navigation rail with router links,
 // the KLS mark and per-role navigation instead of the template's demo rows.
 
 const COLLAPSE_KEY = 'kls.dash.collapsed';
@@ -43,19 +43,19 @@ function NavRow({ to, end, icon: IconC, label, badge, collapsed, onNavigate }: {
       title={collapsed ? label : undefined}
       className={({ isActive }) =>
         cx(
-          'flex h-9 items-center justify-between overflow-hidden rounded-2lg p-2 outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring',
+          'flex h-10 items-center justify-between overflow-hidden rounded-2lg p-2 outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring',
           'transition-[width,background-color] duration-300 ease-in-out motion-reduce:transition-none',
           collapsed ? 'w-9' : 'w-full',
-          isActive ? 'bg-linear-to-b from-accent-500 to-accent-600 shadow-nav-selected' : 'hover:bg-background-secondary-hover',
+          isActive ? 'bg-[#eff1f4]' : 'hover:bg-background-secondary-hover',
         )
       }
     >
       {({ isActive }) => (
         <>
           <span className="flex min-w-0 items-center gap-2">
-            <IconC className={cx('size-5 shrink-0', isActive ? 'text-white' : 'text-foreground-icon-secondary')} aria-hidden />
+            <IconC className={cx('size-5 shrink-0', isActive ? 'text-text-primary' : 'text-foreground-icon-secondary')} aria-hidden />
             <Collapsible collapsed={collapsed}>
-              <span className={cx('text-body-medium whitespace-nowrap', isActive ? 'text-white' : 'text-text-secondary')}>{label}</span>
+              <span className={cx('text-body-medium whitespace-nowrap', isActive ? 'text-text-primary font-semibold' : 'text-text-secondary')}>{label}</span>
             </Collapsible>
           </span>
           {badge ? (
@@ -98,9 +98,9 @@ export function Sidebar({ role, mobile = false, onClose }: { role: Role; mobile?
       aria-label={`ناوبری ${info.title}`}
       className={cx(
         'flex h-full shrink-0 flex-col justify-between overflow-hidden',
-        mobile ? 'w-full bg-background-secondary-default p-3' : 'rounded-3xl border border-border-button-white bg-background-secondary-default shadow-sidebar',
+        mobile ? 'w-full bg-white p-3' : 'border-e border-separator-border bg-white',
         'transition-[width] duration-300 ease-in-out motion-reduce:transition-none',
-        !mobile && (collapsed ? 'w-[60px] px-[11px] py-3' : 'w-[248px] p-3'),
+        !mobile && (collapsed ? 'w-[60px] px-[11px] py-3' : 'w-[244px] px-4 py-5'),
       )}
     >
       <div className="-m-2 flex min-h-0 w-[calc(100%+16px)] flex-col gap-4 overflow-y-auto p-2 [scrollbar-width:none]">
@@ -130,14 +130,14 @@ export function Sidebar({ role, mobile = false, onClose }: { role: Role; mobile?
           )}
         </div>
 
-        <nav aria-label="بخش‌ها" className={cx('flex w-full flex-col gap-1', !collapsed && 'px-0.5')}>
+        <nav aria-label="بخش‌ها" className={cx('flex w-full flex-col gap-1 border-t border-separator-border pt-4', !collapsed && 'px-0.5')}>
           {NAV[role].map((item) => (
             <NavRow key={item.key} to={item.to} end={item.end} icon={item.icon} label={item.label} badge={badges[item.key]} collapsed={collapsed} onNavigate={onClose} />
           ))}
         </nav>
       </div>
 
-      <div className="flex w-full shrink-0 flex-col gap-1 pt-3">
+      <div className="flex w-full shrink-0 flex-col gap-1 border-t border-separator-border pt-3">
         {role === 'candidate' ? <NavRow to="/exam" icon={RiTicket2Line} label="رزرو آزمون تازه" collapsed={collapsed} onNavigate={onClose} /> : null}
         <NavRow to="/" end icon={RiArrowGoBackLine} label="بازگشت به سایت" collapsed={collapsed} onNavigate={onClose} />
         <UserCard role={role} name={user?.name ?? info.title} collapsed={collapsed} onDone={onClose} />
@@ -159,7 +159,7 @@ function UserCard({ role, name, collapsed, onDone }: { role: Role; name: string;
       <DropdownTrigger
         aria-label="حساب کاربری و تعویض نقش"
         className={cx(
-          'mt-2 flex items-center gap-2 rounded-2xl bg-background-primary-default p-1.5 text-start shadow-card outline-none transition-colors hover:bg-background-primary-hover focus-visible:ring-2 focus-visible:ring-border-focus-ring',
+          'mt-2 flex items-center gap-2 rounded-xl bg-background-primary-default p-1.5 text-start border border-separator-border outline-none transition-colors hover:bg-background-primary-hover focus-visible:ring-2 focus-visible:ring-border-focus-ring',
           collapsed ? 'w-9 justify-center p-0.5' : 'w-full',
         )}
       >

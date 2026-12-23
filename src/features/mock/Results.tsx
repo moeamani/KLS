@@ -5,11 +5,11 @@ import { useNavigate } from 'react-router';
 import { Stat, Ticket } from '@/components/exam/kit';
 import { BandTile } from '@/components/ui/Band';
 import { Section } from '@/components/ui/Page';
-import { MODULE_LABEL } from '@/data/status';
+import { MODULE_LABEL, reportAvailable } from '@/data/status';
 import { formatDate } from '@/lib/dates';
 import { faNumber, faPercent } from '@/lib/format';
 import { bandLabel, byType, cefrOf, criteriaBand, formatBand, isCorrect, QUESTION_TYPE_LABEL, SPEAKING_CRITERIA, WRITING_CRITERIA, wordCount } from '@/lib/ielts';
-import { Shape } from '@/pages/landing/ui';
+import { SKILLS, SKILL_LABEL, type Skill } from '@/data/examTypes';
 import { bookingScores, testFor } from '@/store/selectors';
 import type { MockBooking, MockSession, Student } from '@/types';
 import { GroupView } from './ExamParts';
@@ -19,40 +19,42 @@ export function ResultReport({ booking, session, student, staffView = false }: {
   const navigate = useNavigate();
   const test = testFor(booking, session);
   const scores = bookingScores(booking, session);
-  const released = booking.status === 'released' || staffView;
-  const included = booking.skills ?? ['listening', 'reading', 'writing', 'speaking'];
-  const has = (k: 'listening' | 'reading' | 'writing' | 'speaking') => included.includes(k);
+  const included = booking.skills ?? SKILLS;
+  const has = (k: Skill) => included.includes(k);
   const graded = has('writing') || has('speaking');
   const [tab, setTab] = useState(graded ? 'feedback' : 'review');
   // Packages without all four skills get each skill's band, not an overall band.
   const partial = included.length < 4;
   const single = included.length === 1 ? included[0] : undefined;
-  const singleBand = single === 'listening' ? scores.listening?.band : single === 'reading' ? scores.reading?.band : single === 'writing' ? (released ? scores.writing : undefined) : single === 'speaking' ? (released ? scores.speaking : undefined) : undefined;
-  const headline = partial ? singleBand : released ? scores.overall : undefined;
-  const analysis = useMemo(() => (booking.attempt ? byType(test, booking.attempt.answers) : []), [test, booking.attempt]);
-  const skills = [
-    { label: 'Listening', band: scores.listening?.band },
-    { label: 'Reading', band: scores.reading?.band },
-    { label: 'Writing', band: scores.writing },
-    { label: 'Speaking', band: scores.speaking },
-  ].filter((x) => has(x.label.toLowerCase() as 'listening'));
-  const weakest = released && scores.overall != null ? [...skills].sort((a, b) => (a.band ?? 9) - (b.band ?? 9))[0] : undefined;
-  const suggestion = weakest ? ({ Writing: ['Writing Workshop', '/ielts/skills'], Speaking: ['Speaking Clinic', '/ielts/skills'], Listening: ['Listening & Reading Strategies', '/ielts/skills'], Reading: ['Listening & Reading Strategies', '/ielts/skills'] } as Record<string, [string, string]>)[weakest.label] : undefined;
+  const analysis = useMemo(() => (booking.attempt ? byType(test, booking.attempt.answers, included) : []), [test, booking.attempt, included]);
+  if (!staffView && !reportAvailable(booking)) return null;
+  const bandFor = (skill: Skill) => skill === 'listening' || skill === 'reading' ? scores[skill]?.band : scores[skill];
+  const headline = single ? bandFor(single) : partial ? undefined : scores.overall;
+  const weakest = scores.overall == null ? undefined : included
+    .map((skill) => ({ skill, label: SKILL_LABEL[skill], band: bandFor(skill) }))
+    .sort((a, b) => (a.band ?? 9) - (b.band ?? 9))[0];
+  const suggestion = weakest && {
+    writing: 'Writing Workshop', speaking: 'Speaking Clinic',
+    listening: 'Listening & Reading Strategies', reading: 'Listening & Reading Strategies',
+  }[weakest.skill];
 
   return (
     <div className="grid gap-5">
       <Ticket head={
         <div className="grid gap-5 sm:grid-cols-[auto_1fr] sm:items-center">
           <div className="relative grid size-[124px] shrink-0 place-items-center">
-            <Shape kind="star" className="absolute inset-0 size-full" color="#f2b54a" />
-            <div className="relative text-center text-[#1e1f63]">
+            <svg viewBox="0 0 100 100" aria-hidden className="absolute inset-0 size-full -rotate-90 fill-none stroke-[5]">
+              <circle cx="50" cy="50" r="46" className="stroke-default" />
+              {headline != null && <circle cx="50" cy="50" r="46" pathLength="9" strokeDasharray={`${headline} 9`} strokeLinecap="round" className="stroke-accent" />}
+            </svg>
+            <div className="relative text-center text-[#191c22]">
               <div className="latin text-[10.5px] font-bold opacity-75">{single ? `${single[0].toUpperCase()}${single.slice(1)} Band` : partial ? 'Skill bands' : 'Overall Band'}</div>
               <div className="text-[40px] leading-[46px] font-black tabular">{headline != null ? formatBand(headline) : '—'}</div>
               {headline != null ? <div className="latin text-[11px] font-bold opacity-80">CEFR {cefrOf(headline)}</div> : null}
             </div>
           </div>
           <div className="min-w-0">
-            <div className="text-[13px] text-white/65">کارنامه آزمون آزمایشی آیلتس · {MODULE_LABEL[booking.module]}</div>
+            <div className="text-[13px] text-ink-2">کارنامه آزمون آزمایشی آیلتس · {MODULE_LABEL[booking.module]}</div>
             <h2 className="mt-1 text-[22px] font-black">{student.name}</h2>
             <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-4">
               <Stat label="کد رزرو"><bdi className="latin">{booking.code}</bdi></Stat>
@@ -67,8 +69,8 @@ export function ResultReport({ booking, session, student, staffView = false }: {
       <div className={cn('grid gap-3', included.length >= 4 ? 'grid-cols-2 lg:grid-cols-4' : included.length === 3 ? 'grid-cols-2 sm:grid-cols-3' : included.length === 2 ? 'grid-cols-2' : 'grid-cols-1')}>
         {has('listening') ? <BandTile label="Listening" band={scores.listening?.band} sub={scores.listening ? `${faNumber(scores.listening.raw)} از ${faNumber(scores.listening.total)} درست` : undefined} /> : null}
         {has('reading') ? <BandTile label="Reading" band={scores.reading?.band} sub={scores.reading ? `${faNumber(scores.reading.raw)} از ${faNumber(scores.reading.total)} درست` : undefined} /> : null}
-        {has('writing') ? <BandTile label="Writing" band={released ? scores.writing : undefined} pending={booking.writing && !released ? 'در انتظار انتشار' : undefined} /> : null}
-        {has('speaking') ? <BandTile label="Speaking" band={released ? scores.speaking : undefined} pending={booking.speakingNoShow ? 'غیبت' : booking.speaking && !released ? 'در انتظار انتشار' : undefined} /> : null}
+        {has('writing') ? <BandTile label="Writing" band={scores.writing} /> : null}
+        {has('speaking') ? <BandTile label="Speaking" band={scores.speaking} sub={booking.speakingNoShow ? 'غیبت' : undefined} /> : null}
       </div>
 
       {booking.remark ? (
@@ -84,9 +86,9 @@ export function ResultReport({ booking, session, student, staffView = false }: {
         <div className="flex flex-wrap items-center gap-3 rounded-[20px] bg-[#fff6e5] p-4 ring-1 ring-[#e3961a]/25">
           <div className="min-w-0 flex-1 text-[13.5px] leading-6">
             <span className="font-bold">پیشنهاد برای نمره بالاتر: </span>
-            کمترین نمره شما در <span className="ltr font-bold">{weakest!.label}</span> است. کلاس تکمیلی <span className="ltr font-semibold">{suggestion[0]}</span> برای همین مهارت طراحی شده است.
+            کمترین نمره شما در <span className="ltr font-bold">{weakest!.label}</span> است. کلاس تکمیلی <span className="ltr font-semibold">{suggestion}</span> برای همین مهارت طراحی شده است.
           </div>
-          {!staffView ? <button type="button" onClick={() => navigate(suggestion[1])} className="flex items-center gap-1 text-[13px] font-bold text-[#2f3194]">مشاهده کلاس<ArrowLeft className="size-3.5" /></button> : null}
+          {!staffView ? <button type="button" onClick={() => navigate(`/exam?type=single&skill=${weakest!.skill}`)} className="flex items-center gap-1 text-[13px] font-bold text-[#1762df]">آزمون تک‌مهارت<ArrowLeft className="size-3.5" /></button> : null}
         </div>
       ) : null}
 
@@ -99,7 +101,7 @@ export function ResultReport({ booking, session, student, staffView = false }: {
           </Tabs.List>
         </Tabs.ListContainer>
         <Tabs.Panel id="feedback" className="grid gap-4">
-          {!has('writing') ? null : released && booking.writing ? (
+          {!has('writing') ? null : booking.writing ? (
             <Section title="Writing" description="هر معیار از ۰ تا ۹؛ Task 2 دو برابر Task 1 وزن دارد.">
               <div className="grid gap-4 md:grid-cols-2">
                 {(['t1', 't2'] as const).map((t) => (
@@ -116,9 +118,9 @@ export function ResultReport({ booking, session, student, staffView = false }: {
               {booking.writing.comments.overall ? <p className="mt-4 text-[13.5px] leading-7">{booking.writing.comments.overall}</p> : null}
             </Section>
           ) : (
-            <Section title="Writing"><p className="text-[13.5px] text-muted">{booking.writing ? 'تصحیح انجام شده و پس از انتشار نتیجه نمایش داده می‌شود.' : 'رایتینگ در صف تصحیح ممتحن است.'}</p></Section>
+            <Section title="Writing"><p className="text-[13.5px] text-muted">رایتینگ در صف تصحیح ممتحن است.</p></Section>
           )}
-          {!has('speaking') ? null : released && booking.speaking ? (
+          {!has('speaking') ? null : booking.speaking ? (
             <Section title="Speaking">
               <dl className="grid gap-2 text-[13px] sm:grid-cols-4">
                 {SPEAKING_CRITERIA.map((c) => <div key={c.id} className="rounded-lg bg-surface-secondary p-3"><dt className="text-ink-2">{c.label}</dt><dd className="mt-1 text-lg font-extrabold tabular">{faNumber(booking.speaking!.scores[c.id])}</dd></div>)}
@@ -126,11 +128,11 @@ export function ResultReport({ booking, session, student, staffView = false }: {
               <p className="exam-text mt-3 text-[13.5px] leading-7 text-ink-2">{booking.speaking.comment}</p>
             </Section>
           ) : (
-            <Section title="Speaking"><p className="text-[13.5px] text-muted">{booking.speakingNoShow ? 'در آزمون اسپیکینگ حاضر نشدید؛ نمره این مهارت صفر است.' : booking.speaking ? 'نمره ثبت شده و پس از انتشار نتیجه نمایش داده می‌شود.' : 'پس از آزمون اسپیکینگ، نمره و بازخورد اینجا می‌آید.'}</p></Section>
+            <Section title="Speaking"><p className="text-[13.5px] text-muted">{booking.speakingNoShow ? 'در آزمون اسپیکینگ حاضر نشدید؛ نمره این مهارت صفر است.' : 'پس از آزمون اسپیکینگ، نمره و بازخورد اینجا می‌آید.'}</p></Section>
           )}
         </Tabs.Panel>
         <Tabs.Panel id="analysis">
-          <Section title="دقت به تفکیک نوع سؤال" description="لیسنینگ و ریدینگ با هم.">
+          <Section title="دقت به تفکیک نوع سؤال" description={has('listening') && has('reading') ? 'لیسنینگ و ریدینگ با هم.' : undefined}>
             {analysis.length ? (
               <ul className="grid gap-3">
                 {analysis.map((row) => {

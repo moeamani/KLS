@@ -10,7 +10,7 @@ import type { ShapeKind } from '@/pages/landing/shapes';
  * - A page is a `Screen`: at least one viewport tall, with its main action in an
  *   `ActionBar` pinned to the bottom edge. The action is on screen at every size,
  *   from a phone held sideways to a wide monitor, and the content scrolls under it.
- * - One look: white panels on the light ground, navy type, the KLS blue for
+ * - One look: white panels on the light ground, charcoal type, the KLS blue for
  *   selection and saffron only for small highlights.
  */
 
@@ -31,7 +31,7 @@ export function Screen({ children, bar, width = 'md', className }: { children: R
 
 export function ActionBar({ children, width = 'md' }: { children: ReactNode; width?: Width }) {
   return (
-    <div className="no-print sticky bottom-0 z-20 border-t border-[#1e1f63]/[0.08] bg-white/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl">
+    <div className="no-print sticky bottom-0 z-20 border-t border-[#191c22]/[0.08] bg-white/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl">
       <div className={cn('mx-auto flex w-full items-center gap-2.5 px-4 py-3 sm:gap-3 sm:px-6 short:py-2', WIDTH[width])}>{children}</div>
     </div>
   );
@@ -42,12 +42,12 @@ export function Title({ eyebrow, title, sub, className }: { eyebrow?: ReactNode;
   return (
     <header className={className}>
       {eyebrow ? (
-        <p className="flex items-center gap-2 text-[13px] font-extrabold text-[#1e1f63]/65">
-          <Shape kind="star" className="size-3 shrink-0" color="#e3961a" />
+        <p className="flex items-center gap-2 text-[13px] font-extrabold text-[#191c22]/65">
+          <span className="size-2 rounded-full bg-accent ring-4 ring-accent-soft" aria-hidden />
           {eyebrow}
         </p>
       ) : null}
-      <h1 className="mt-2 text-[clamp(1.6rem,3.4vw,2.4rem)] leading-[1.3] font-black text-[#1e1f63] short:text-[1.4rem]">{title}</h1>
+      <h1 className="mt-2 text-[clamp(1.6rem,3.4vw,2.4rem)] leading-[1.3] font-black text-[#191c22] short:text-[1.4rem]">{title}</h1>
       {sub ? <p className="mt-2 max-w-2xl text-[15px] leading-7 text-ink-2 short:hidden">{sub}</p> : null}
     </header>
   );
@@ -55,13 +55,13 @@ export function Title({ eyebrow, title, sub, className }: { eyebrow?: ReactNode;
 
 /** A white panel. `pad={false}` for edge-to-edge lists. */
 export function Panel({ children, className, pad = true, as: Tag = 'section' }: { children: ReactNode; className?: string; pad?: boolean; as?: 'section' | 'div' | 'article' }) {
-  return <Tag className={cn('rounded-[24px] bg-white shadow-[0_1px_2px_rgb(18_19_58/0.04)] ring-1 ring-[#1e1f63]/[0.07]', pad && 'p-5 sm:p-6', className)}>{children}</Tag>;
+  return <Tag className={cn('rounded-[24px] bg-white shadow-[0_1px_2px_rgb(18_19_58/0.04)] ring-1 ring-[#191c22]/[0.07]', pad && 'p-5 sm:p-6', className)}>{children}</Tag>;
 }
 
 export function Label({ children, hint }: { children: ReactNode; hint?: ReactNode }) {
   return (
     <div className="mb-2.5 flex items-baseline justify-between gap-3">
-      <span className="text-[13.5px] font-extrabold text-[#1e1f63]">{children}</span>
+      <span className="text-[13.5px] font-extrabold text-[#191c22]">{children}</span>
       {hint ? <span className="text-[12px] text-muted">{hint}</span> : null}
     </div>
   );
@@ -78,13 +78,13 @@ export function Segmented<T extends string>({ label, value, onChange, options, c
   return (
     <fieldset className={className}>
       <legend className="contents"><Label>{label}</Label></legend>
-      <div role="radiogroup" aria-label={label} className="flex w-full gap-1 rounded-full bg-[#eef0fb] p-1">
+      <div role="radiogroup" aria-label={label} className="flex w-full gap-1 rounded-[14px] bg-default p-1">
         {options.map((o) => {
           const on = o.id === value;
           return (
             <button key={o.id} type="button" role="radio" aria-checked={on} onClick={() => onChange(o.id)}
-              className={cn('h-10 min-w-0 flex-1 truncate rounded-full px-3 text-[14px] font-bold outline-none transition-[background-color,color,box-shadow] duration-200 focus-visible:ring-2 focus-visible:ring-focus',
-                on ? 'bg-white text-[#1e1f63] shadow-[0_1px_3px_rgb(18_19_58/0.14)]' : 'text-[#1e1f63]/60 hover:text-[#1e1f63]')}>
+              className={cn('h-10 min-w-0 flex-1 truncate rounded-[11px] px-3 text-[14px] font-bold outline-none transition-[background-color,color,box-shadow] duration-200 focus-visible:ring-2 focus-visible:ring-focus',
+                on ? 'bg-white text-[#191c22] shadow-[0_1px_3px_rgb(18_19_58/0.14)]' : 'text-muted hover:text-[#191c22]')}>
               {o.label}
             </button>
           );
@@ -123,16 +123,16 @@ export function Options<T extends string>({ label, hint, value, onChange, option
           return (
             <button key={o.id} type="button" role="radio" aria-checked={on} disabled={o.disabled} onClick={() => onChange(o.id)}
               className={cn('flex min-h-14 items-center gap-3 rounded-2xl px-3.5 py-3 text-start outline-none transition-[background-color,box-shadow] duration-200 focus-visible:ring-2 focus-visible:ring-focus disabled:cursor-not-allowed disabled:opacity-45',
-                on ? 'bg-[#f5f6fe] ring-2 ring-[#2f3194]' : 'bg-white ring-1 ring-[#1e1f63]/[0.12] hover:ring-[#1e1f63]/30')}>
-              <span aria-hidden className={cn('grid size-[18px] shrink-0 place-items-center rounded-full ring-2 transition-colors', on ? 'bg-[#2f3194] ring-[#2f3194]' : 'ring-[#1e1f63]/25')}>
+                on ? 'bg-[#f5f6fe] ring-2 ring-[#1762df]' : 'bg-white ring-1 ring-[#191c22]/[0.12] hover:ring-[#191c22]/30')}>
+              <span aria-hidden className={cn('grid size-[18px] shrink-0 place-items-center rounded-full ring-2 transition-colors', on ? 'bg-[#1762df] ring-[#1762df]' : 'ring-[#191c22]/25')}>
                 {on ? <span className="size-1.5 rounded-full bg-white" /> : null}
               </span>
-              {o.icon ? <o.icon className={cn('size-[18px] shrink-0', on ? 'text-[#2f3194]' : 'text-[#1e1f63]/55')} /> : null}
+              {o.icon ? <o.icon className={cn('size-[18px] shrink-0', on ? 'text-[#1762df]' : 'text-[#191c22]/55')} /> : null}
               <span className="min-w-0 flex-1">
-                <span className="block text-[14.5px] leading-6 font-extrabold text-[#1e1f63]">{o.title}</span>
+                <span className="block text-[14.5px] leading-6 font-extrabold text-[#191c22]">{o.title}</span>
                 {o.sub ? <span className="block text-[12.5px] leading-5 text-ink-2">{o.sub}</span> : null}
               </span>
-              {o.side ? <span className="shrink-0 text-end text-[12.5px] leading-5 font-bold text-[#1e1f63]/75">{o.side}</span> : null}
+              {o.side ? <span className="shrink-0 text-end text-[12.5px] leading-5 font-bold text-[#191c22]/75">{o.side}</span> : null}
             </button>
           );
         })}
@@ -159,7 +159,7 @@ export function Chips<T extends string>({ label, hint, value, onChange, options,
           return (
             <button key={o.id} type="button" role="radio" aria-checked={on} onClick={() => onChange(o.id)}
               className={cn('min-h-10 rounded-full px-4 py-2 text-[13.5px] font-bold outline-none transition-[background-color,color,box-shadow] duration-200 focus-visible:ring-2 focus-visible:ring-focus',
-                on ? 'bg-[#1e1f63] text-white' : 'bg-white text-[#1e1f63] ring-1 ring-[#1e1f63]/[0.14] hover:ring-[#1e1f63]/35')}>
+                on ? 'bg-[#191c22] text-white' : 'bg-white text-[#191c22] ring-1 ring-[#191c22]/[0.14] hover:ring-[#191c22]/35')}>
               {o.title}
             </button>
           );
@@ -180,17 +180,16 @@ export function ShapeBadge({ kind, color, icon: I, iconClass = 'text-white', cla
 }
 
 /**
- * The navy ticket used for the briefing and the entry pass: a header, a tear line
+ * The ticket used for the briefing and the entry pass: a header, a tear line
  * with two notches cut out of the sides, and a body.
  */
 export function Ticket({ head, children, className }: { head: ReactNode; children?: ReactNode; className?: string }) {
   return (
-    <div className={cn('relative overflow-hidden rounded-[28px] bg-[#1e1f63] text-white shadow-[0_24px_48px_-24px_rgb(18_19_58/0.55)]', className)}>
-      <Shape kind="star" className="pointer-events-none absolute -bottom-28 -left-24 w-72 opacity-[0.045]" color="#fff" />
+    <div className={cn('relative overflow-hidden rounded-[24px] border border-border bg-white text-foreground shadow-sm', className)}>
       <div className="relative p-5 sm:p-6 short:p-4">{head}</div>
       {children ? (
         <>
-          <div aria-hidden className="relative mx-5 border-t-2 border-dashed border-white/15 sm:mx-6">
+          <div aria-hidden className="relative mx-5 border-t border-dashed border-line-strong sm:mx-6">
             <span className="absolute -top-[13px] -right-[34px] size-6 rounded-full bg-canvas sm:-right-[38px]" />
             <span className="absolute -top-[13px] -left-[34px] size-6 rounded-full bg-canvas sm:-left-[38px]" />
           </div>
@@ -208,13 +207,13 @@ export function TimeStrip({ items, className }: { items: { id: string; label: Re
       {items.map((it, i) => (
         // A floor on the weight keeps a short section wide enough for its name on a phone.
         <li key={it.id} className="min-w-0" style={{ flex: `${it.minutes + 40} 1 0` }}>
-          <span className={cn('block h-1.5 rounded-full', i === 0 ? 'bg-[#f2b54a]' : 'bg-white/25')} />
+          <span className={cn('block h-1.5 rounded-full', ['bg-blue-500', 'bg-teal-500', 'bg-orange-400'][i])} />
           <span className="mt-2.5 flex items-center gap-1.5 text-[13.5px] font-bold">
-            {it.icon ? <it.icon className="hidden size-4 shrink-0 text-[#f2b54a] sm:block" /> : null}
+            {it.icon ? <it.icon className="hidden size-4 shrink-0 text-ink-2 sm:block" /> : null}
             <span className="latin truncate">{it.label}</span>
           </span>
-          {it.note ? <span className="mt-0.5 block truncate text-[12px] text-white/75">{it.note}</span> : null}
-          {it.detail ? <span className="block truncate text-[12px] text-white/55 max-sm:hidden">{it.detail}</span> : null}
+          {it.note ? <span className="mt-0.5 block truncate text-[12px] text-ink-2">{it.note}</span> : null}
+          {it.detail ? <span className="block truncate text-[12px] text-muted max-sm:hidden">{it.detail}</span> : null}
         </li>
       ))}
     </ol>
