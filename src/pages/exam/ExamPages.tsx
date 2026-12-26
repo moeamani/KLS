@@ -1,9 +1,9 @@
-import { RiArrowRightLine, RiHome5Line, RiPrinterLine, RiTicketLine, RiTimeLine } from '@remixicon/react';
-import { Button, ButtonLink } from '@/components/base/buttons/button';
+import { RiArrowRightLine, RiPrinterLine, RiTimeLine } from '@remixicon/react';
+import { Button } from '@/components/base/buttons/button';
 import { DirectionProvider } from '@/components/foundations/direction/direction';
 import { useEffect } from 'react';
-import { Link, Navigate, Outlet, useHref, useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
-import { LogoMark } from '@/components/Logo';
+import { Navigate, Outlet, useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
+import { SiteHeader } from '@/components/site/SiteHeader';
 import { Screen, Title } from '@/components/exam/kit';
 import { MockRunner } from '@/features/mock/MockRunner';
 import { ResultReport } from '@/features/mock/Results';
@@ -17,23 +17,10 @@ import type { Student } from '@/types';
 export function ExamLayout() {
   const { pathname } = useLocation();
   useEffect(() => { window.scrollTo({ top: 0 }); }, [pathname]);
-  const home = useHref('/');
-  const exams = useHref('/exam');
   return (
     <DirectionProvider locale="fa-IR">
       <div className="bui min-h-dvh bg-background-full text-text-primary">
-        <header className="sticky top-0 z-30 border-b border-separator-border bg-background-primary-default print:hidden short:static">
-          <div className="mx-auto flex h-14 max-w-[1184px] items-center justify-between gap-3 px-4 sm:px-6 short:h-12">
-            <Link to="/" aria-label="خانه زبان کرمانشاه، صفحه اصلی" className="flex items-center gap-2.5 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring">
-              <LogoMark className="size-8" />
-              <span className="grid"><span className="latin text-body-semibold">KLS Exams</span><span className="text-caption-1-medium text-text-secondary">خانه زبان کرمانشاه</span></span>
-            </Link>
-            <nav className="flex items-center gap-2" aria-label="آزمون">
-              {pathname !== '/exam' && <ButtonLink href={exams} variant="secondary" size="small" leadingIcon={RiTicketLine}>آزمون‌ها</ButtonLink>}
-              <ButtonLink href={home} variant="secondary" size="small" iconOnly aria-label="صفحه اصلی" leadingIcon={RiHome5Line} />
-            </nav>
-          </div>
-        </header>
+        <SiteHeader />
         <main id="main"><Outlet /></main>
       </div>
     </DirectionProvider>

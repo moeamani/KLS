@@ -1,24 +1,26 @@
-import { useEffect, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router';
-import { RiArrowGoBackLine, RiArrowRightLine } from '@remixicon/react';
-import { Button } from '@/components/base/buttons/button';
-import { RadioCard } from '@/components/base/radio/radio-card';
-import { RadioGroup } from '@/components/base/radio/radio';
+import { useEffect } from 'react';
+import { useSearchParams } from 'react-router';
+import { RiCalendarCheckLine, RiFileChartLine, RiLockLine, RiQuillPenLine } from '@remixicon/react';
 import { toast } from '@/components/base/toast/toast';
-import { LogoMark } from '@/components/Logo';
-import { DashScope } from '@/features/dash/Shell';
-import { ToButton } from '@/features/dash/ui';
-import { ROLE_ORDER, ROLES, roleOfPanel, type Role } from '@/features/dash/roles';
-import { useApp } from '@/store/app';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/shadcn/card';
+import { SiteHeader } from '@/components/site/SiteHeader';
+import { LoginForm } from '@/features/auth/LoginForm';
+import { ROLES, type Role } from '@/features/dash/roles';
 
-/** Prototype sign-in: pick who you are. A real build signs in with the mobile number and a one-time code. */
+const PANEL_FEATURES = [
+  { icon: RiCalendarCheckLine, title: 'رزرو و نوبت‌ها', body: 'آزمون، نوبت اسپیکینگ و کارت ورود در یک جا.' },
+  { icon: RiQuillPenLine, title: 'تصحیح ممتحن', body: 'نمره‌دهی رایتینگ و اسپیکینگ با معیارهای آیلتس.' },
+  { icon: RiFileChartLine, title: 'کارنامه کامل', body: 'نمره هر مهارت و بازخورد، پس از ثبت همه نمره‌ها.' },
+];
+
+/**
+ * The sign-in page. Signing in normally starts from the header's dialog; this page is where
+ * protected panels send visitors (with `?role=` and `?next=`), so it carries the same header and form.
+ */
 export function LoginPage() {
   const [params] = useSearchParams();
-  const navigate = useNavigate();
-  const session = useApp((s) => s.session);
-  const login = useApp((s) => s.login);
   const asked = params.get('role') as Role | null;
-  const [role, setRole] = useState<Role>(asked && ROLES[asked] ? asked : roleOfPanel(session?.panel) ?? 'candidate');
+  const role = asked && ROLES[asked] ? asked : undefined;
   const next = params.get('next');
 
   useEffect(() => {
@@ -26,44 +28,41 @@ export function LoginPage() {
     toast.dismiss();
   }, []);
 
-  const enter = () => {
-    const info = ROLES[role];
-    login(info.panel, info.userId);
-    navigate(next && next.startsWith(info.base) ? next : info.base, { replace: true });
-  };
-
   return (
-    <DashScope>
-      <main className="mx-auto grid min-h-dvh w-full max-w-[1040px] items-center gap-4 px-4 py-6 md:grid-cols-[0.8fr_1fr] md:px-6">
-        <section className="grid content-between gap-5 rounded-3xl bg-accent-950 p-6 text-accent-50 md:min-h-[530px] md:p-9">
-          <div className="flex items-center gap-3">
-            <span className="grid size-11 place-items-center rounded-xl bg-accent-100"><LogoMark className="size-7" /></span>
-            <span><span className="latin block text-headline-semibold">KLS Exams</span><span className="text-body-2-medium text-accent-200">خانه زبان کرمانشاه</span></span>
+    <div className="min-h-dvh bg-[color:var(--kl-stone-25)] text-card-foreground">
+      <SiteHeader />
+      <main className="mx-auto grid w-[min(100%-2rem,68rem)] items-stretch gap-4 py-6 md:min-h-[calc(100dvh-4rem)] md:grid-cols-[0.75fr_1fr] md:content-center md:py-12">
+        <section className="relative hidden content-between gap-8 overflow-hidden rounded-3xl bg-accent-950 p-8 text-accent-50 md:grid">
+          <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_20%_10%,var(--color-accent-800),transparent_65%)]" />
+          <div className="relative grid gap-3">
+            <span className="latin text-body-semibold tracking-wide text-accent-300">KLS EXAMS</span>
+            <h2 className="text-display-4-semibold text-balance">پنل‌های آزمون خانه زبان</h2>
+            <p className="text-headline-regular text-accent-100">رزرو آزمون، ارزیابی مهارت‌ها و انتشار کارنامه، هر کدام در پنل نقش خودش.</p>
           </div>
-          <div className="hidden gap-3 md:grid">
-            <h2 className="text-display-3-semibold">پنل‌های آزمون</h2>
-            <p className="text-headline-regular text-accent-100">رزرو آزمون، ارزیابی مهارت‌ها و انتشار کارنامه.</p>
-          </div>
-          <ToButton to="/" variant="secondary" size="small" className="w-fit" leadingIcon={RiArrowGoBackLine}>بازگشت به سایت</ToButton>
+          <ul className="relative grid gap-4">
+            {PANEL_FEATURES.map(({ icon: Icon, title, body }) => (
+              <li key={title} className="flex gap-3">
+                <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-white/10 text-accent-300"><Icon className="size-5" aria-hidden /></span>
+                <span className="grid gap-0.5"><span className="text-body-semibold">{title}</span><span className="text-body-2-regular text-accent-200">{body}</span></span>
+              </li>
+            ))}
+          </ul>
         </section>
-        <section className="grid gap-5 rounded-3xl border border-border-button-default bg-background-primary-default p-5 sm:p-8 md:min-h-[530px]">
-          <header className="grid content-center gap-1">
-            <h1 className="text-title-1-semibold text-text-primary">ورود به پنل آزمون</h1>
-            <p className="text-body-regular text-text-secondary">نقش خود را برای ورود به نسخه نمایشی انتخاب کنید.</p>
-          </header>
-          <form className="grid gap-4" onSubmit={(event) => { event.preventDefault(); enter(); }}>
-            <RadioGroup aria-label="نقش" value={role} onChange={(value) => setRole(value as Role)} className="grid gap-2">
-              {ROLE_ORDER.map((entry) => {
-                const { icon: Icon, title, blurb } = ROLES[entry];
-                return <RadioCard key={entry} value={entry} title={<span className="flex items-center gap-2"><Icon className="size-4 text-accent-600" aria-hidden />{title}</span>}
-                  description={<span className="block whitespace-normal ps-6">{blurb}</span>}
-                  className="rounded-2xl data-[selected]:border-accent-500 data-[selected]:bg-accent-50" />;
-              })}
-            </RadioGroup>
-            <Button type="submit" trailingIcon={RiArrowRightLine} className="h-11 w-full">ورود به پنل {ROLES[role].title}</Button>
-          </form>
-        </section>
+        <Card className="gap-6">
+          <CardHeader>
+            <CardTitle className="text-title-1-semibold">ورود به پنل آزمون</CardTitle>
+            <CardDescription>نقش خود را انتخاب کنید تا به پنل همان نقش بروید.</CardDescription>
+          </CardHeader>
+          <CardContent className="grid gap-5">
+            {next ? (
+              <p className="flex items-center gap-2 rounded-2xl border border-[color:var(--kl-saffron-200)] bg-highlight-soft px-3.5 py-2.5 text-body-medium text-[color:var(--kl-saffron-700)]">
+                <RiLockLine className="size-4 shrink-0" aria-hidden />برای دیدن این صفحه، اول وارد شوید.
+              </p>
+            ) : null}
+            <LoginForm role={role} next={next} />
+          </CardContent>
+        </Card>
       </main>
-    </DashScope>
+    </div>
   );
 }

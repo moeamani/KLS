@@ -7,6 +7,15 @@
     radial-gradient(ellipse at 25% 45%, var(--color-accent-800), transparent 72%),
     var(--color-accent-950);
 }
+/* A faint grid, fading out from the start side, so the dark green isn't a flat slab. */
+.landing-hero-grid {
+  position: absolute; inset: 0; pointer-events: none;
+  background-image:
+    linear-gradient(to right, rgb(255 255 255 / 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(255 255 255 / 0.05) 1px, transparent 1px);
+  background-size: 48px 48px;
+  mask-image: radial-gradient(ellipse 70% 80% at 80% 30%, #000 10%, transparent 75%);
+}
 .landing-hero-copy { color: var(--color-accent-100); }
 .landing-hero-label { display: inline-flex; align-items: center; gap: 0.625rem; color: var(--color-accent-200); }
 .landing-hero .landing-cta { height: 2.75rem; padding-inline: 0.75rem; color: var(--color-accent-950); background: var(--color-accent-300); }
@@ -28,7 +37,7 @@
 .landing-wave { display: flex; height: 3rem; align-items: center; justify-content: center; gap: 0.25rem; }
 .landing-wave span { flex: 1; max-width: 0.5rem; border-radius: 10rem; }
 .landing-section { display: grid; gap: 1.5rem; padding-block: clamp(2.75rem, 6vw, 5.25rem); }
-.landing-band { background: var(--color-background-secondary-default); border-block: 1px solid var(--color-separator-border); }
+.landing-band { background: var(--kl-stone-50); border-block: 1px solid var(--color-border); }
 .landing-choice, .landing-card { display: grid; border: 1px solid var(--color-border-button-default); border-radius: 1.5rem; background: var(--color-background-primary-default); padding: 1.25rem; }
 .landing-choice { align-content: space-between; gap: 1.5rem; transition: background-color 150ms ease-out, border-color 150ms ease-out; }
 .landing-choice:hover { border-color: var(--color-accent-500); background: var(--color-accent-50); }

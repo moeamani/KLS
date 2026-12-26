@@ -74,8 +74,9 @@ const textareaStyles = sortCx({
   field: [
     "relative flex w-full flex-col",
     "rounded-2lg",
-    "bg-background-tertiary-default text-foreground-icon-tertiary",
-    "ring-2 ring-inset ring-transparent",
+    // KLS: a white field with a 1px edge (an inset ring, so the height is unchanged) and a soft focus halo.
+    "bg-background-primary-default text-foreground-icon-tertiary",
+    "ring-1 ring-inset ring-input",
     "transition-[background-color,box-shadow,color] duration-[var(--input-transition-ms)] ease",
   ].join(" "),
 
@@ -170,17 +171,17 @@ export function TextareaBase({
             !isFocusWithin &&
             !isDisabled &&
             !isInvalid &&
-            "ring-border-button-hover",
+            "ring-input-hover",
           // Focus wins over hover
           isFocusWithin &&
             !isDisabled &&
             !isInvalid &&
-            "ring-border-button-active",
+            "ring-primary shadow-[0_0_0_3px_rgb(68_125_100/0.16)]",
           // Disabled
           isDisabled &&
-            "bg-input-disabled-background text-input-disabled-foreground",
+            "bg-input-disabled-background text-input-disabled-foreground ring-input/70",
           // Invalid
-          isInvalid && "bg-background-tertiary-error text-foreground-icon-error",
+          isInvalid && "bg-background-tertiary-error text-foreground-icon-error ring-[color:var(--kl-red-200)]",
           ctx.fieldClassName,
           fieldClassName,
         )

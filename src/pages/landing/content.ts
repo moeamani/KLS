@@ -175,14 +175,7 @@ export const calendar = {
   ],
 };
 
-/* ----------------------------------------------- portal, files, gallery */
-
-export const DOWNLOADS = [
-  { group: 'کودک', books: '۸', audio: true, image: false },
-  { group: 'نوجوان', books: '۱۱', audio: true, image: true },
-  { group: 'بزرگسال', books: '۶ تا ۸', audio: true, image: true },
-  { group: 'آیلتس', books: '۴', audio: true, image: false },
-];
+/* -------------------------------------------------------------- contact */
 
 export const INSTAGRAM = 'https://instagram.com/klschool.ir';
 export const TELEGRAM = 'https://t.me/KLSchool';

@@ -188,7 +188,7 @@ function UserCard({ role, name, collapsed, onDone }: { role: Role; name: string;
             <RiExchangeLine className="size-[18px] shrink-0 text-foreground-icon-secondary" aria-hidden />
             <span className="text-body-medium text-text-primary">صفحه ورود</span>
           </DropdownItem>
-          <DropdownItem onSelect={() => { logout(); go('/login'); }} className="px-2 py-1.5">
+          <DropdownItem onSelect={() => { go('/'); logout(); }} className="px-2 py-1.5">
             <RiLogoutBoxRLine className="size-[18px] shrink-0 text-foreground-icon-secondary" aria-hidden />
             <span className="text-body-medium text-text-primary">خروج</span>
           </DropdownItem>

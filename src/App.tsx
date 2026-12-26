@@ -1,6 +1,7 @@
 import { lazy, Suspense, type ComponentType } from 'react';
 import { I18nProvider, RouterProvider as AriaRouterProvider, Toast } from '@heroui/react';
 import { MotionConfig } from 'motion/react';
+import { Direction } from 'radix-ui';
 import { createHashRouter, Outlet, useHref, useNavigate } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
 import { ChooseExamPage } from '@/pages/exam/ChooseExam';
@@ -31,10 +32,12 @@ const panel = (role: Role) => (
 function Root() {
   const navigate = useNavigate();
   return (
-    <AriaRouterProvider navigate={(to) => navigate(to)} useHref={useHref}>
-      <Outlet />
-      <Toast.Provider placement="bottom" />
-    </AriaRouterProvider>
+    <Direction.Provider dir="rtl">
+      <AriaRouterProvider navigate={(to) => navigate(to)} useHref={useHref}>
+        <Outlet />
+        <Toast.Provider placement="bottom" />
+      </AriaRouterProvider>
+    </Direction.Provider>
   );
 }
 
