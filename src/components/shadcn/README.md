@@ -17,3 +17,19 @@ What differs from upstream:
 
 To add another component, copy it from ui.shadcn.com (new-york v4) and apply the
 same three changes.
+
+## Where they are used
+
+- **Site:** header, sign-in dialog, landing, login and 404 (`src/components/site`, `src/pages`).
+- **Panels** (candidate, examiner, author, admin): everything under `src/features/dash`
+  and `src/pages/dash`. `src/features/dash/fields.tsx` composes these parts into the
+  panels' recipes: `TextField`, `TextAreaField`, `SelectField`, `NumberField` (Field +
+  label + hint around each control), `CheckboxField`, `SwitchField`, `SwitchCard`,
+  `Meter`, `ConfirmDialog`, `PanelDialog`, `DetailSheet` and `TabCount`.
+- **Toasts:** `sonner`, mounted once in `src/App.tsx`. Call `toast()` from `'sonner'`.
+
+KLS additions to upstream: Badge tones `success`, `warning`, `danger` and `info` on the
+KLS ramps; `NumberInput` (Persian digits, − / + steppers, arrow keys); `TableCell
+asHeader` for row headers; `ToggleGroup` styled as a segmented control.
+
+The exam runner (`src/features/mock`) and the booking pages still use HeroUI and BoardUI.

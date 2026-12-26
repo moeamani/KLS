@@ -1,22 +1,23 @@
 import { useState } from 'react';
 import { Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { Chip } from '@/components/base/badges/chip';
+import { Badge } from '@/components/shadcn/badge';
+import { Progress } from '@/components/shadcn/progress';
 import { faNumber } from '@/lib/format';
 import { formatBand } from '@/lib/ielts';
-import { cx } from '@/utils/cx';
+import { cn as cx } from '@/lib/utils';
 import type { BandPoint } from './data';
 
-// Chart cards after BoardUI's revenue and orders cards: a headline that follows the
-// hovered point, a delta chip, a small legend and a quiet chart. KLS chart tokens only.
+// Chart cards: a headline that follows the hovered point, a delta badge, a small legend
+// and a quiet chart. KLS chart tokens only.
 
-const tick = { fontSize: 12, fill: 'var(--color-text-tertiary)' };
+const tick = { fontSize: 12, fill: 'var(--color-muted-foreground)' };
 const faTick = (v: number) => faNumber(v);
 
 function delta(now?: number, before?: number) {
   if (now == null || before == null) return null;
   const d = Math.round((now - before) * 10) / 10;
-  if (d === 0) return { label: 'بدون تغییر', color: 'neutral' as const };
-  return { label: `${d > 0 ? '+' : '−'}${formatBand(Math.abs(d))}`, color: d > 0 ? ('lime' as const) : ('rose' as const) };
+  if (d === 0) return { label: 'بدون تغییر', variant: 'secondary' as const };
+  return { label: `${d > 0 ? '+' : '−'}${formatBand(Math.abs(d))}`, variant: d > 0 ? ('success' as const) : ('danger' as const) };
 }
 
 /** Overall band across released mocks; hover a point to read that exam. */
@@ -29,18 +30,18 @@ export function BandTrendCard({ points, className }: { points: BandPoint[]; clas
   const data = shown.map((p, i) => ({ i, label: p.title, overall: p.overall }));
 
   return (
-    <section className={cx('flex min-h-[300px] min-w-0 flex-col gap-4 rounded-3xl border border-border-button-default bg-background-primary-default px-4 pt-4 pb-3 sm:px-5', className)}>
+    <section className={cx('flex min-h-[300px] min-w-0 flex-col gap-4 rounded-3xl border border-border bg-card px-4 pt-4 pb-3 shadow-card sm:px-5', className)}>
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 flex-col gap-0.5">
-          <p className="truncate text-body-medium text-text-secondary">{active == null ? 'نمره کلی آخرین آزمون' : point?.title}</p>
+          <p className="truncate text-body-medium text-muted-foreground">{active == null ? 'نمره کلی آخرین آزمون' : point?.title}</p>
           <div className="flex items-center gap-2">
-            <p key={index} className="animate-number-fade text-title-1-semibold text-text-primary tabular-nums">{formatBand(point?.overall)}</p>
-            {change ? <Chip variant="bold" color={change.color}>{change.label}</Chip> : null}
+            <p key={index} className="animate-number-fade text-title-1-semibold text-foreground tabular-nums">{formatBand(point?.overall)}</p>
+            {change ? <Badge variant={change.variant} className="tabular-nums">{change.label}</Badge> : null}
           </div>
-          <p className="text-body-2-medium text-text-tertiary">{shown.length > 1 ? `نسبت به آزمون قبل` : 'برای دیدن روند، آزمون بعدی را بدهید'}</p>
+          <p className="text-body-2-medium text-muted-foreground">{shown.length > 1 ? `نسبت به آزمون قبل` : 'برای دیدن روند، آزمون بعدی را بدهید'}</p>
         </div>
-        <span className="flex shrink-0 items-center gap-1.5 text-body-2-medium text-text-secondary">
-          <span className="size-2 rounded-full bg-chart-1 ring-4 ring-blue-100 me-1" aria-hidden /> Overall
+        <span className="flex shrink-0 items-center gap-1.5 text-body-2-medium text-muted-foreground">
+          <span className="size-2 rounded-full bg-chart-1 ring-4 ring-[color:var(--kl-blue-100)] me-1" aria-hidden /> Overall
         </span>
       </div>
       <div className="min-h-36 flex-1" aria-hidden={shown.length === 0}>
@@ -51,11 +52,11 @@ export function BandTrendCard({ points, className }: { points: BandPoint[]; clas
             onMouseMove={(s) => { const i = Number(s?.activeTooltipIndex); if (s?.isTooltipActive && Number.isFinite(i)) setActive(i); }}
             onMouseLeave={() => setActive(null)}
           >
-            <CartesianGrid vertical={false} stroke="var(--color-separator-border)" />
+            <CartesianGrid vertical={false} stroke="var(--color-border)" />
             <YAxis width={28} domain={[4, 9]} ticks={[4, 5, 6, 7, 8, 9]} tickFormatter={faTick} tickLine={false} axisLine={false} tick={tick} />
             <XAxis dataKey="i" tickFormatter={(i: number) => faNumber(i + 1)} tickLine={false} axisLine={false} tickMargin={10} tick={tick} />
             <Tooltip content={() => null} cursor={{ stroke: 'var(--color-chart-cursor)', strokeDasharray: '4 4' }} />
-            <Line type="monotone" dataKey="overall" stroke="var(--color-chart-1)" strokeWidth={2.5} dot={{ r: 4, fill: 'var(--color-chart-1)', strokeWidth: 0 }} activeDot={{ r: 6, fill: 'var(--color-chart-2)', stroke: 'var(--color-background-primary-default)', strokeWidth: 2 }} isAnimationActive={false} />
+            <Line type="monotone" dataKey="overall" stroke="var(--color-chart-1)" strokeWidth={2.5} dot={{ r: 4, fill: 'var(--color-chart-1)', strokeWidth: 0 }} activeDot={{ r: 6, fill: 'var(--color-chart-2)', stroke: 'var(--color-card)', strokeWidth: 2 }} isAnimationActive={false} />
           </LineChart>
         </ResponsiveContainer>
       </div>
@@ -80,18 +81,17 @@ export function SkillBars({ point, className }: { point?: BandPoint; className?:
         return (
           <li key={s.key} className="flex flex-col gap-1.5">
             <div className="flex items-center justify-between gap-2">
-              <span className="latin text-body-medium text-text-primary">{s.label}</span>
+              <span className="latin text-body-medium text-foreground">{s.label}</span>
               <span className="flex items-center gap-2">
-                {weak ? <Chip variant="caption" color="yellow">تمرین بیشتر</Chip> : null}
-                <span className="text-body-semibold text-text-primary tabular-nums">{formatBand(s.value)}</span>
+                {weak ? <Badge variant="warning">تمرین بیشتر</Badge> : null}
+                <span className="text-body-semibold text-foreground tabular-nums">{formatBand(s.value)}</span>
               </span>
             </div>
-            <div className="h-2 overflow-hidden rounded-full bg-background-tertiary-default">
-              <div
-                className={cx('h-full rounded-full transition-[width] duration-500 ease-out motion-reduce:transition-none', weak ? 'bg-orange-400' : 'bg-chart-1')}
-                style={{ width: `${((s.value ?? 0) / 9) * 100}%` }}
-              />
-            </div>
+            <Progress
+              aria-label={`${s.label} ${formatBand(s.value)} از ۹`}
+              value={((s.value ?? 0) / 9) * 100}
+              indicatorClassName={weak ? 'bg-[color:var(--kl-saffron-500)]' : 'bg-chart-1'}
+            />
           </li>
         );
       })}
@@ -113,16 +113,16 @@ export function BarsCard({
   const [active, setActive] = useState<number | null>(null);
   const point = active != null ? data[active] : null;
   return (
-    <section className={cx('flex min-h-[300px] min-w-0 flex-col gap-4 rounded-3xl border border-border-button-default bg-background-primary-default px-4 pt-4 pb-3 sm:px-5', className)}>
+    <section className={cx('flex min-h-[300px] min-w-0 flex-col gap-4 rounded-3xl border border-border bg-card px-4 pt-4 pb-3 shadow-card sm:px-5', className)}>
       <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex min-w-0 flex-col gap-0.5">
-          <p className="truncate text-body-medium text-text-secondary">{point ? point.label : title}</p>
-          <p key={active ?? 'all'} className="animate-number-fade text-title-1-semibold text-text-primary tabular-nums">
+          <p className="truncate text-body-medium text-muted-foreground">{point ? point.label : title}</p>
+          <p key={active ?? 'all'} className="animate-number-fade text-title-1-semibold text-foreground tabular-nums">
             {point ? series.map((s) => faNumber(Number(point[s.key]))).join(' / ') : value}
           </p>
-          {caption ? <p className="text-body-2-medium text-text-tertiary">{caption}</p> : null}
+          {caption ? <p className="text-body-2-medium text-muted-foreground">{caption}</p> : null}
         </div>
-        <dl className="flex shrink-0 flex-wrap items-center gap-3 text-body-2-medium text-text-secondary">
+        <dl className="flex shrink-0 flex-wrap items-center gap-3 text-body-2-medium text-muted-foreground">
           {series.map((s) => (
             <div key={s.key} className="flex items-center gap-1.5">
               <span className="size-2 rounded-full" style={{ background: s.color }} aria-hidden />
@@ -140,7 +140,7 @@ export function BarsCard({
             onMouseMove={(s) => { const i = Number(s?.activeTooltipIndex); if (s?.isTooltipActive && Number.isFinite(i)) setActive(i); }}
             onMouseLeave={() => setActive(null)}
           >
-            <CartesianGrid vertical={false} stroke="var(--color-separator-border)" />
+            <CartesianGrid vertical={false} stroke="var(--color-border)" />
             <YAxis width={28} allowDecimals={false} tickFormatter={faTick} tickLine={false} axisLine={false} tick={tick} />
             <XAxis dataKey="short" tickLine={false} axisLine={false} tickMargin={10} tick={tick} interval={0} />
             <Tooltip content={() => null} cursor={{ fill: 'var(--color-background-secondary-default)' }} />

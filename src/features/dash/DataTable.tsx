@@ -1,19 +1,17 @@
 import { useMemo, useState, type ReactNode } from 'react';
-import { RiSearchLine } from '@remixicon/react';
+import { RiArrowDownSLine, RiArrowLeftSLine, RiArrowRightSLine, RiArrowUpSLine, RiExpandUpDownLine, RiSearchLine } from '@remixicon/react';
 import {
   flexRender, getCoreRowModel, getPaginationRowModel, getSortedRowModel, useReactTable,
   type ColumnDef, type PaginationState, type SortingState,
 } from '@tanstack/react-table';
-import { InputBase } from '@/components/base/input/input';
-import { Pagination } from '@/components/base/pagination/pagination';
-import { Table, TableBody, TableCell, TableColumn, TableHeader, TableRow } from '@/components/base/table/table';
-import { ChevronSortDown } from '@/components/foundations/icons/chevrons';
+import { Button } from '@/components/shadcn/button';
+import { Input } from '@/components/shadcn/input';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/shadcn/table';
 import { faNumber } from '@/lib/format';
-import { cx } from '@/utils/cx';
+import { cn as cx } from '@/lib/utils';
 
-// BoardUI's data-table recipe (components/application/data-table/data-table.tsx) made generic:
-// TanStack owns sorting and paging, React Aria's Table renders, the toolbar pre-filters.
-// Below md the rows become cards, so phones never scroll sideways.
+// shadcn's data-table recipe made generic: TanStack owns sorting and paging, the shadcn Table
+// renders, the toolbar pre-filters. Below md the rows become cards, so phones never scroll sideways.
 
 export type { ColumnDef } from '@tanstack/react-table';
 
@@ -30,7 +28,7 @@ export interface DataTableProps<T> {
   searchPlaceholder?: string;
   /** Selects and segmented filters, already filtering `data` from outside. */
   filters?: ReactNode;
-  /** The column that names the row (React Aria's row header). */
+  /** The column that names the row: its cells are row headers for screen readers. */
   rowHeader: string;
   /** Tailwind width classes per column id. */
   widths?: Record<string, string>;
@@ -46,7 +44,54 @@ export interface DataTableProps<T> {
 }
 
 function SortChevron({ dir }: { dir: false | 'asc' | 'desc' }) {
-  return <ChevronSortDown className={cx('size-6 shrink-0 transition-[transform,color] duration-150', dir === 'asc' && 'rotate-180', dir ? 'text-text-secondary' : 'text-text-tertiary')} />;
+  const IconC = dir === 'asc' ? RiArrowUpSLine : dir === 'desc' ? RiArrowDownSLine : RiExpandUpDownLine;
+  return <IconC className={cx('size-4 shrink-0 transition-colors duration-150', dir ? 'text-foreground' : 'text-muted-foreground/60')} aria-hidden />;
+}
+
+/** Page numbers with gaps: 1 … 4 5 6 … 12. */
+function pageList(current: number, total: number): (number | 'gap')[] {
+  if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1);
+  const near = [current - 1, current, current + 1].filter((p) => p > 1 && p < total);
+  const list: (number | 'gap')[] = [1];
+  if (near[0] > 2) list.push('gap');
+  list.push(...near);
+  if (near[near.length - 1] < total - 1) list.push('gap');
+  list.push(total);
+  return list;
+}
+
+function Pager({ page, total, onChange, label }: { page: number; total: number; onChange: (page: number) => void; label: string }) {
+  return (
+    <nav aria-label={label} className="flex items-center justify-between gap-2">
+      <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => onChange(page - 1)}>
+        <RiArrowRightSLine aria-hidden />قبلی
+      </Button>
+      <ol className="hidden items-center gap-1 sm:flex">
+        {pageList(page, total).map((p, i) => (
+          <li key={p === 'gap' ? `gap-${i}` : p}>
+            {p === 'gap' ? (
+              <span className="grid size-8 place-items-center text-muted-foreground" aria-hidden>…</span>
+            ) : (
+              <Button
+                variant={p === page ? 'soft' : 'ghost'}
+                size="icon-sm"
+                aria-label={`صفحه ${faNumber(p)}`}
+                aria-current={p === page ? 'page' : undefined}
+                onClick={() => onChange(p)}
+                className={cx('tabular-nums', p !== page && 'font-medium text-muted-foreground')}
+              >
+                {faNumber(p)}
+              </Button>
+            )}
+          </li>
+        ))}
+      </ol>
+      <span className="text-body-2-medium text-muted-foreground sm:hidden">صفحه {faNumber(page)} از {faNumber(total)}</span>
+      <Button variant="outline" size="sm" disabled={page >= total} onClick={() => onChange(page + 1)}>
+        بعدی<RiArrowLeftSLine aria-hidden />
+      </Button>
+    </nav>
+  );
 }
 
 export function DataTable<T>({
@@ -85,24 +130,26 @@ export function DataTable<T>({
   const emptyNode = empty ?? <span>موردی پیدا نشد.</span>;
 
   return (
-    <section className={cx('flex w-full min-w-0 flex-col rounded-3xl border border-border-button-default bg-background-primary-default pt-3', totalPages > 1 ? 'pb-3' : 'pb-1', className)}>
+    <section className={cx('flex w-full min-w-0 flex-col rounded-3xl border border-border bg-card pt-3 shadow-card', totalPages > 1 ? 'pb-3' : 'pb-1', className)}>
       {/* Toolbar: count, then filters and search */}
       <div className="flex w-full flex-col gap-3 px-3 sm:px-4 md:flex-row md:items-center md:justify-between">
-        <p className="text-body-medium whitespace-nowrap text-text-secondary">
-          <span className="text-text-primary tabular-nums">{faNumber(rows.length)}</span> {noun}
+        <p className="text-body-medium whitespace-nowrap text-muted-foreground">
+          <span className="font-semibold text-foreground tabular-nums">{faNumber(rows.length)}</span> {noun}
         </p>
         <div className="flex min-w-0 flex-wrap items-center gap-2 md:justify-end">
           {filters}
           {searchText ? (
-            <InputBase
-              aria-label={searchPlaceholder}
-              placeholder={searchPlaceholder}
-              leadingIcon={RiSearchLine}
-              value={query}
-              onChange={(e) => { setQuery(e.target.value); table.setPageIndex(0); }}
-              fieldClassName="w-full min-w-0 rounded-full bg-background-secondary-default sm:w-56"
-              className="text-body-medium"
-            />
+            <div className="relative w-full min-w-0 sm:w-56">
+              <RiSearchLine className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+              <Input
+                type="search"
+                aria-label={searchPlaceholder}
+                placeholder={searchPlaceholder}
+                value={query}
+                onChange={(e) => { setQuery(e.target.value); table.setPageIndex(0); }}
+                className="rounded-full bg-subtle ps-9 text-body-medium shadow-none focus-visible:bg-card [&::-webkit-search-cancel-button]:hidden"
+              />
+            </div>
           ) : null}
         </div>
       </div>
@@ -111,48 +158,55 @@ export function DataTable<T>({
       {card ? (
         <ul className="mt-3 flex flex-col gap-2 px-3 md:hidden">
           {pageRows.length ? pageRows.map((row) => (
-            <li key={row.id} className={cx('rounded-2xl border border-separator-border bg-background-primary-default p-3', rowTone?.(row.original) === 'attention' && 'border-saffron-300 bg-saffron-50')}>
+            <li key={row.id} className={cx('rounded-2xl border border-border bg-card p-3', rowTone?.(row.original) === 'attention' && 'border-[color:var(--kl-saffron-200)] bg-[color:var(--kl-saffron-50)]')}>
               {card(row.original)}
             </li>
-          )) : <li className="py-10 text-center text-body-medium text-text-tertiary">{emptyNode}</li>}
+          )) : <li className="py-10 text-center text-body-medium text-muted-foreground">{emptyNode}</li>}
         </ul>
       ) : null}
 
-      <div className={cx('mt-2', card && 'hidden md:block')}>
-        <Table aria-label={label} size="md" selectionMode="none" className={minWidth}>
+      <div className={cx('mt-3', card && 'hidden md:block')}>
+        <Table aria-label={label} className={minWidth}>
           <TableHeader>
-            {headers.map((header) => {
-              const id = header.column.id;
-              const title = flexRender(header.column.columnDef.header, header.getContext());
-              return (
-                <TableColumn key={header.id} id={header.id} isRowHeader={id === rowHeader} className={widths[id]}>
-                  {header.column.getCanSort() ? (
-                    <button type="button" onClick={header.column.getToggleSortingHandler()} className="flex cursor-pointer items-center gap-0.5 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring">
-                      {title}
-                      <SortChevron dir={header.column.getIsSorted()} />
-                    </button>
-                  ) : title}
-                </TableColumn>
-              );
-            })}
+            <TableRow className="border-y border-border bg-subtle hover:bg-subtle">
+              {headers.map((header) => {
+                const id = header.column.id;
+                const title = flexRender(header.column.columnDef.header, header.getContext());
+                const sorted = header.column.getIsSorted();
+                return (
+                  <TableHead key={header.id} className={widths[id]} aria-sort={sorted === 'asc' ? 'ascending' : sorted === 'desc' ? 'descending' : undefined}>
+                    {header.column.getCanSort() ? (
+                      <button type="button" onClick={header.column.getToggleSortingHandler()} className="-mx-1 flex cursor-pointer items-center gap-1 rounded-md px-1 outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/30">
+                        {title}
+                        <SortChevron dir={sorted} />
+                      </button>
+                    ) : title}
+                  </TableHead>
+                );
+              })}
+            </TableRow>
           </TableHeader>
-          <TableBody renderEmptyState={() => <div className="flex h-36 items-center justify-center text-body-medium text-text-tertiary">{emptyNode}</div>}>
-            {pageRows.map((row) => (
-              <TableRow key={row.id} id={row.id} style={rowTone?.(row.original) === 'attention' ? { backgroundColor: 'var(--color-saffron-50)' } : undefined}>
+          <TableBody>
+            {pageRows.length ? pageRows.map((row) => (
+              <TableRow key={row.id} className={cx(rowTone?.(row.original) === 'attention' && 'bg-[color:var(--kl-saffron-50)] hover:bg-[color:var(--kl-saffron-50)]')}>
                 {row.getVisibleCells().map((cell) => (
-                  <TableCell key={cell.id} className={widths[cell.column.id]}>
+                  <TableCell key={cell.id} asHeader={cell.column.id === rowHeader} className={widths[cell.column.id]}>
                     {flexRender(cell.column.columnDef.cell, cell.getContext())}
                   </TableCell>
                 ))}
               </TableRow>
-            ))}
+            )) : (
+              <TableRow className="hover:bg-transparent">
+                <TableCell colSpan={headers.length} className="h-36 text-center text-muted-foreground">{emptyNode}</TableCell>
+              </TableRow>
+            )}
           </TableBody>
         </Table>
       </div>
 
       {totalPages > 1 ? (
-        <div className="mt-2 border-t border-separator-border px-3 pt-3">
-          <Pagination page={pageIndex + 1} totalPages={totalPages} onChange={(p) => table.setPageIndex(p - 1)} previousLabel="قبلی" nextLabel="بعدی" aria-label={`صفحه‌های ${label}`} />
+        <div className="mt-2 border-t border-border px-3 pt-3">
+          <Pager page={pageIndex + 1} total={totalPages} onChange={(p) => table.setPageIndex(p - 1)} label={`صفحه‌های ${label}`} />
         </div>
       ) : null}
     </section>

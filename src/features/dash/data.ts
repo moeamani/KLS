@@ -3,7 +3,6 @@ import type { SeedData } from '@/data/seed';
 import { BOOKING_META, bookingStatus, reportAvailable, type EffectiveBooking, type Tone } from '@/data/status';
 import { bookingScores, examWindow } from '@/store/selectors';
 import type { MockBooking, MockSession, SpeakingSlot } from '@/types';
-import type { ChipColor } from '@/components/base/badges/chip';
 
 // Everything the dashboards read, derived from the one store. No dashboard keeps its own copy.
 
@@ -14,14 +13,12 @@ export const studentOf = (s: SeedData, id: string) => s.students.find((x) => x.i
 export const kindTitle = (b: MockBooking) => (b.kind ? examType(b.kind).title : 'ماک کامل چهارمهارت');
 export const moduleTitle = (m: MockBooking['module']) => (m === 'academic' ? 'Academic' : 'General');
 
-/** Tone → BoardUI chip colour, already remapped to KLS colours in boardui.css. */
-export const TONE_CHIP: Record<Tone, ChipColor> = { default: 'neutral', accent: 'blue', success: 'lime', warning: 'yellow', danger: 'rose' };
 export const bookingChip = (b: MockBooking, audience: 'staff' | 'student' = 'staff') => {
   const status = audience === 'student' && b.status === 'released' && !reportAvailable(b)
     ? 'awaiting_grading'
     : bookingStatus(b);
   const meta = BOOKING_META[status];
-  return { status, label: audience === 'student' ? meta.student ?? meta.label : meta.label, color: TONE_CHIP[meta.tone] };
+  return { status, label: audience === 'student' ? meta.student ?? meta.label : meta.label, tone: meta.tone as Tone };
 };
 
 /** What the candidate can do with a booking right now, as one primary action. */

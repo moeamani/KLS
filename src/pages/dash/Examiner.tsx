@@ -3,25 +3,22 @@ import { Navigate, useNavigate, useParams } from 'react-router';
 import {
   RiArrowDownSLine, RiArrowLeftLine, RiCheckLine, RiCheckboxCircleLine, RiComputerLine, RiBuildingLine, RiMicLine, RiQuillPenLine, RiTimeLine, RiUserUnfollowLine, RiAwardLine,
 } from '@remixicon/react';
-import { Chip } from '@/components/base/badges/chip';
-import { Button } from '@/components/base/buttons/button';
-import { NumberField } from '@/components/base/number-field/number-field';
-import { AlertDialog } from '@/components/base/modal/modal';
-import { Tab, TabList, TabPanel, Tabs } from '@/components/base/tabs/tabs';
-import { Textarea } from '@/components/base/textarea/textarea';
-import { toast } from '@/components/base/toast/toast';
-import { StatCards } from '@/components/application/dashboard/stat-cards';
+import { toast } from 'sonner';
+import { Badge } from '@/components/shadcn/badge';
+import { Button } from '@/components/shadcn/button';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/shadcn/tabs';
 import { BarChart } from '@/features/mock/ExamParts';
 import { formatDateTime, formatTime, longDate, relativeTime } from '@/lib/dates';
 import { faNumber } from '@/lib/format';
 import { criteriaBand, formatBand, MIN_WORDS, SPEAKING_CRITERIA, speakingBand, WRITING_CRITERIA, wordCount, writingBand } from '@/lib/ielts';
 import { gradedBy, moduleTitle, sessionOf, speakingQueue, studentOf, writingQueue, type SpeakingItem, type WritingItem } from '@/features/dash/data';
 import { DataTable, type ColumnDef } from '@/features/dash/DataTable';
-import { Card, Empty, IconTile, PageHead, ToButton } from '@/features/dash/ui';
+import { ConfirmDialog, NumberField, TabCount, TextAreaField } from '@/features/dash/fields';
+import { Card, Empty, IconTile, PageHead, StatCards, ToButton } from '@/features/dash/ui';
 import { useApp, useSessionUser } from '@/store/app';
 import { testFor } from '@/store/selectors';
 import type { SpeakingCriterion, WritingCriterion } from '@/types';
-import { cx } from '@/utils/cx';
+import { cn as cx } from '@/lib/utils';
 
 const useExaminer = () => {
   const state = useApp();
@@ -45,21 +42,21 @@ export function ExaminerHome() {
     <>
       <PageHead eyebrow={longDate()} title={me?.name ?? 'ممتحن'} description="رایتینگ‌هایی که به شما سپرده شده و نوبت‌های اسپیکینگ. قدیمی‌ترین‌ها بالای صف‌اند." />
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
-        <Card title="صف رایتینگ" description="به ترتیب زمان تحویل" action={<ToButton to="/examiner/writing" variant="ghost" size="small" trailingIcon={RiArrowLeftLine}>همه</ToButton>} bodyClassName="px-2 pb-2 sm:px-3 sm:pb-3">
+        <Card title="صف رایتینگ" description="به ترتیب زمان تحویل" action={<ToButton variant="soft" size="sm" to="/examiner/writing">همه<RiArrowLeftLine aria-hidden /></ToButton>} bodyClassName="px-2 pb-2 sm:px-3 sm:pb-3">
           {writing.length ? <ul className="flex flex-col">{writing.slice(0, 4).map((w) => <WritingRow key={w.booking.id} item={w} />)}</ul>
             : <Empty icon={RiCheckboxCircleLine} title="صف رایتینگ خالی است" body="رایتینگ تازه که برسد، اینجا و در اعلان‌ها می‌آید." className="py-6" />}
         </Card>
-        <Card title="نوبت‌های اسپیکینگ" description="به ترتیب ساعت" action={<ToButton to="/examiner/speaking" variant="ghost" size="small" trailingIcon={RiArrowLeftLine}>همه</ToButton>} bodyClassName="px-2 pb-2 sm:px-3 sm:pb-3">
+        <Card title="نوبت‌های اسپیکینگ" description="به ترتیب ساعت" action={<ToButton variant="soft" size="sm" to="/examiner/speaking">همه<RiArrowLeftLine aria-hidden /></ToButton>} bodyClassName="px-2 pb-2 sm:px-3 sm:pb-3">
           {speaking.length ? <ul className="flex flex-col">{speaking.slice(0, 4).map((x) => <SpeakingRow key={x.booking.id} item={x} />)}</ul>
             : <Empty icon={RiMicLine} title="نوبت اسپیکینگی ندارید" className="py-6" />}
         </Card>
       </div>
       <StatCards
         stats={[
-          { icon: RiQuillPenLine, label: 'رایتینگ در صف', value: faNumber(writing.length), delta: writing.length ? `قدیمی‌ترین ${faNumber(oldest)} روز` : 'صف خالی', deltaColor: oldest >= 2 ? 'rose' : 'neutral' },
-          { icon: RiMicLine, label: 'اسپیکینگ پیش‌رو', value: faNumber(speaking.length), delta: dueNow ? `${faNumber(dueNow)} نوبت الان` : 'نوبت فوری ندارید', deltaColor: dueNow ? 'lime' : 'neutral' },
-          { icon: RiCheckboxCircleLine, label: 'تصحیح‌شده', value: faNumber(done.length), delta: 'از ابتدای ترم', deltaColor: 'neutral' },
-          { icon: RiAwardLine, label: 'میانگین نمره‌ای که داده‌اید', value: formatBand(mean), delta: `${faNumber(given.length)} نمره`, deltaColor: 'neutral' },
+          { icon: RiQuillPenLine, label: 'رایتینگ در صف', value: faNumber(writing.length), delta: writing.length ? `قدیمی‌ترین ${faNumber(oldest)} روز` : 'صف خالی', deltaTone: oldest >= 2 ? 'danger' : 'neutral' },
+          { icon: RiMicLine, label: 'اسپیکینگ پیش‌رو', value: faNumber(speaking.length), delta: dueNow ? `${faNumber(dueNow)} نوبت الان` : 'نوبت فوری ندارید', deltaTone: dueNow ? 'success' : 'neutral' },
+          { icon: RiCheckboxCircleLine, label: 'تصحیح‌شده', value: faNumber(done.length), delta: 'از ابتدای ترم', deltaTone: 'neutral' },
+          { icon: RiAwardLine, label: 'میانگین نمره‌ای که داده‌اید', value: formatBand(mean), delta: `${faNumber(given.length)} نمره`, deltaTone: 'neutral' },
         ]}
       />
     </>
@@ -70,14 +67,14 @@ function WritingRow({ item }: { item: WritingItem }) {
   const state = useApp();
   const student = studentOf(state, item.booking.studentId);
   return (
-    <li className="flex items-center gap-3 rounded-2xl px-2 py-2.5 hover:bg-background-secondary-default">
+    <li className="flex items-center gap-3 rounded-2xl px-2 py-2.5 hover:bg-subtle">
       <IconTile icon={RiQuillPenLine} tone={item.remark ? 'saffron' : 'blue'} />
       <div className="flex min-w-0 flex-1 flex-col">
-        <span className="truncate text-body-medium text-text-primary">{student?.name}</span>
-        <span className="truncate text-body-2-regular text-text-tertiary"><span className="latin">{item.booking.code} · {moduleTitle(item.booking.module)}</span> · {relativeTime(item.waitingSince)}</span>
+        <span className="truncate text-body-medium text-foreground">{student?.name}</span>
+        <span className="truncate text-body-2-regular text-muted-foreground"><span className="latin">{item.booking.code} · {moduleTitle(item.booking.module)}</span> · {relativeTime(item.waitingSince)}</span>
       </div>
-      {item.remark ? <Chip variant="caption" color="yellow">بازبینی</Chip> : null}
-      <ToButton to={`/examiner/writing/${item.booking.id}`} size="small">تصحیح</ToButton>
+      {item.remark ? <Badge variant="warning">بازبینی</Badge> : null}
+      <ToButton size="sm" to={`/examiner/writing/${item.booking.id}`}>تصحیح</ToButton>
     </li>
   );
 }
@@ -87,13 +84,13 @@ function SpeakingRow({ item }: { item: SpeakingItem }) {
   const student = studentOf(state, item.booking.studentId);
   const online = item.booking.speakingMode === 'online' || (!item.booking.speakingMode && item.booking.delivery === 'online');
   return (
-    <li className="flex items-center gap-3 rounded-2xl px-2 py-2.5 hover:bg-background-secondary-default">
+    <li className="flex items-center gap-3 rounded-2xl px-2 py-2.5 hover:bg-subtle">
       <IconTile icon={online ? RiComputerLine : RiBuildingLine} tone={item.due ? 'saffron' : 'lilac'} />
       <div className="flex min-w-0 flex-1 flex-col">
-        <span className="truncate text-body-medium text-text-primary">{student?.name}</span>
-        <span className="truncate text-body-2-regular text-text-tertiary">{formatDateTime(item.slot.at)} · {online ? 'تصویری' : 'حضوری'}</span>
+        <span className="truncate text-body-medium text-foreground">{student?.name}</span>
+        <span className="truncate text-body-2-regular text-muted-foreground">{formatDateTime(item.slot.at)} · {online ? 'تصویری' : 'حضوری'}</span>
       </div>
-      <ToButton to={`/examiner/speaking/${item.booking.id}`} size="small" variant={item.due ? 'primary' : 'secondary'}>{item.due ? 'نمره‌دهی' : 'جزئیات'}</ToButton>
+      <ToButton variant={item.due ? 'default' : 'outline'} size="sm" to={`/examiner/speaking/${item.booking.id}`}>{item.due ? 'نمره‌دهی' : 'جزئیات'}</ToButton>
     </li>
   );
 }
@@ -102,12 +99,12 @@ function SpeakingRow({ item }: { item: SpeakingItem }) {
 export function ExaminerWriting() {
   const { state, writing } = useExaminer();
   const columns = useMemo<ColumnDef<WritingItem, unknown>[]>(() => [
-    { id: 'name', header: 'داوطلب', accessorFn: (w) => studentOf(state, w.booking.studentId)?.name ?? '', cell: ({ row }) => <span className="text-body-medium text-text-primary">{studentOf(state, row.original.booking.studentId)?.name}</span> },
-    { id: 'code', header: 'کد', accessorFn: (w) => w.booking.code, cell: ({ row }) => <span className="latin text-body-medium text-text-secondary">{row.original.booking.code}</span> },
-    { id: 'module', header: 'ماژول', accessorFn: (w) => w.booking.module, cell: ({ row }) => <span className="latin text-body-medium text-text-primary">{moduleTitle(row.original.booking.module)}</span> },
-    { id: 'since', header: 'تحویل', accessorFn: (w) => w.waitingSince, cell: ({ row }) => <span className={cx('whitespace-nowrap text-body-medium', daysWaiting(row.original.waitingSince) >= 2 ? 'text-status-rose-text' : 'text-text-primary')}>{relativeTime(row.original.waitingSince)}</span> },
-    { id: 'kind', header: 'نوع', accessorFn: (w) => (w.remark ? 1 : 0), cell: ({ row }) => <Chip variant="subtle" color={row.original.remark ? 'yellow' : 'blue'}>{row.original.remark ? 'بازبینی' : 'تصحیح اول'}</Chip> },
-    { id: 'action', header: '', enableSorting: false, cell: ({ row }) => <ToButton to={`/examiner/writing/${row.original.booking.id}`} size="small">تصحیح</ToButton> },
+    { id: 'name', header: 'داوطلب', accessorFn: (w) => studentOf(state, w.booking.studentId)?.name ?? '', cell: ({ row }) => <span className="text-body-medium text-foreground">{studentOf(state, row.original.booking.studentId)?.name}</span> },
+    { id: 'code', header: 'کد', accessorFn: (w) => w.booking.code, cell: ({ row }) => <span className="latin text-body-medium text-muted-foreground">{row.original.booking.code}</span> },
+    { id: 'module', header: 'ماژول', accessorFn: (w) => w.booking.module, cell: ({ row }) => <span className="latin text-body-medium text-foreground">{moduleTitle(row.original.booking.module)}</span> },
+    { id: 'since', header: 'تحویل', accessorFn: (w) => w.waitingSince, cell: ({ row }) => <span className={cx('whitespace-nowrap text-body-medium', daysWaiting(row.original.waitingSince) >= 2 ? 'text-[color:var(--kl-red-700)]' : 'text-foreground')}>{relativeTime(row.original.waitingSince)}</span> },
+    { id: 'kind', header: 'نوع', accessorFn: (w) => (w.remark ? 1 : 0), cell: ({ row }) => <Badge variant={row.original.remark ? 'warning' : 'soft'}>{row.original.remark ? 'بازبینی' : 'تصحیح اول'}</Badge> },
+    { id: 'action', header: '', enableSorting: false, cell: ({ row }) => <ToButton size="sm" to={`/examiner/writing/${row.original.booking.id}`}>تصحیح</ToButton> },
   ], [state]);
   return (
     <>
@@ -137,8 +134,8 @@ function CriteriaFields<K extends string>({ criteria, value, onChange, title }: 
   return (
     <fieldset className="flex flex-col gap-3">
       <legend className="mb-2 flex w-full items-center justify-between">
-        <span className="text-headline-semibold text-text-primary">{title}</span>
-        <span className="flex items-center gap-1.5 rounded-full bg-accent-50 px-3 py-1 text-body-semibold text-accent-600 tabular-nums">{formatBand(criteriaBand(value))}</span>
+        <span className="text-headline-semibold text-foreground">{title}</span>
+        <span className="flex items-center gap-1.5 rounded-full bg-primary-soft px-3 py-1 text-body-semibold text-primary-soft-foreground tabular-nums">{formatBand(criteriaBand(value))}</span>
       </legend>
       <div className="grid grid-cols-2 gap-3">
         {criteria.map((c) => (
@@ -147,8 +144,8 @@ function CriteriaFields<K extends string>({ criteria, value, onChange, title }: 
             label={<span title={c.en}>{c.label}</span>}
             value={value[c.id]}
             onChange={(n) => onChange({ ...value, [c.id]: Number.isFinite(n) ? n : 0 })}
-            minValue={0}
-            maxValue={9}
+            min={0}
+            max={9}
             step={1}
           />
         ))}
@@ -193,35 +190,35 @@ export function ExaminerWritingGrade() {
         eyebrow={<span className="latin">{booking.code} · {moduleTitle(booking.module)}</span>}
         title={`رایتینگ ${student?.name ?? ''}`}
         description={`تحویل ${relativeTime(booking.attempt.submittedAt ?? booking.createdAt)}. متن داوطلب بدون نام او هم قابل ارزیابی است؛ فقط به متن نمره بدهید.`}
-        actions={<ToButton to="/examiner/writing" variant="secondary" trailingIcon={RiArrowLeftLine}>بازگشت به صف</ToButton>}
+        actions={<ToButton variant="outline" to="/examiner/writing">بازگشت به صف<RiArrowLeftLine aria-hidden /></ToButton>}
       />
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.35fr)_minmax(340px,1fr)]">
         <Card bodyClassName="pt-3">
-          <Tabs defaultSelectedKey="t1">
-            <TabList aria-label="تسک‌ها">
-              {tasks.map((t) => <Tab key={t.id} id={t.id} count={faNumber(wordCount(t.text))}><span className="latin">{t.title}</span></Tab>)}
-            </TabList>
+          <Tabs defaultValue="t1" className="gap-0">
+            <TabsList variant="line" aria-label="تسک‌ها" className="w-full justify-start">
+              {tasks.map((t) => <TabsTrigger key={t.id} value={t.id} className="group/tab"><span className="latin">{t.title}</span><TabCount>{faNumber(wordCount(t.text))}</TabCount></TabsTrigger>)}
+            </TabsList>
             {tasks.map((t) => {
               const words = wordCount(t.text);
               const min = MIN_WORDS[t.id];
               return (
-                <TabPanel key={t.id} id={t.id} className="flex flex-col gap-4 pt-4">
-                  <details className="group rounded-2xl bg-background-secondary-default p-3 open:pb-4">
-                    <summary className="flex cursor-pointer list-none items-center justify-between text-body-medium text-text-secondary">
+                <TabsContent key={t.id} value={t.id} className="flex flex-col gap-4 pt-4">
+                  <details className="group rounded-2xl bg-subtle p-3 open:pb-4">
+                    <summary className="flex cursor-pointer list-none items-center justify-between text-body-medium text-muted-foreground">
                       صورت سؤال
                       <RiArrowDownSLine className="size-5 transition-transform group-open:rotate-180" aria-hidden />
                     </summary>
-                    <p dir="ltr" className="exam-text mt-2 whitespace-pre-line text-body-regular text-text-primary">{t.prompt}</p>
+                    <p dir="ltr" className="exam-text mt-2 whitespace-pre-line text-body-regular text-foreground">{t.prompt}</p>
                     {'chart' in t && t.chart ? <div dir="ltr" className="mt-3"><BarChart spec={t.chart} /></div> : null}
                   </details>
                   <div className="flex items-center justify-between">
-                    <span className="text-body-2-medium text-text-tertiary">پاسخ داوطلب</span>
-                    <Chip variant="caption" color={words >= min ? 'lime' : 'rose'}>{faNumber(words)} کلمه · حداقل {faNumber(min)}</Chip>
+                    <span className="text-body-2-medium text-muted-foreground">پاسخ داوطلب</span>
+                    <Badge variant={words >= min ? 'success' : 'danger'}>{faNumber(words)} کلمه · حداقل {faNumber(min)}</Badge>
                   </div>
-                  <article dir="ltr" lang="en" className="exam-text max-h-[60dvh] overflow-y-auto whitespace-pre-line rounded-2xl border border-separator-border p-4 text-[15px] leading-7 text-text-primary">
+                  <article dir="ltr" lang="en" className="exam-text max-h-[60dvh] overflow-y-auto whitespace-pre-line rounded-2xl border border-border p-4 text-[15px] leading-7 text-foreground">
                     {t.text || 'No response.'}
                   </article>
-                </TabPanel>
+                </TabsContent>
               );
             })}
           </Tabs>
@@ -231,23 +228,23 @@ export function ExaminerWritingGrade() {
           <Card>
             <div className="flex flex-col gap-6">
               <CriteriaFields criteria={WRITING_CRITERIA} value={t1} onChange={setT1} title="Task 1" />
-              <Textarea className="ltr-fields" label="بازخورد Task 1 (انگلیسی)" value={c1} onChange={setC1} rows={2} placeholder="What to keep, what to fix" />
+              <TextAreaField className="ltr-fields" label="بازخورد Task 1 (انگلیسی)" value={c1} onChange={setC1} rows={2} placeholder="What to keep, what to fix" />
               <CriteriaFields criteria={WRITING_CRITERIA} value={t2} onChange={setT2} title="Task 2" />
-              <Textarea className="ltr-fields" label="بازخورد Task 2 (انگلیسی)" value={c2} onChange={setC2} rows={2} placeholder="What to keep, what to fix" />
-              <Textarea label="جمع‌بندی برای داوطلب (فارسی)" value={overall} onChange={setOverall} rows={3} placeholder="یک توصیه روشن برای قدم بعدی" />
+              <TextAreaField className="ltr-fields" label="بازخورد Task 2 (انگلیسی)" value={c2} onChange={setC2} rows={2} placeholder="What to keep, what to fix" />
+              <TextAreaField label="جمع‌بندی برای داوطلب (فارسی)" value={overall} onChange={setOverall} rows={3} placeholder="یک توصیه روشن برای قدم بعدی" />
             </div>
           </Card>
-          <div className="flex items-center justify-between gap-3 rounded-[22px] border border-border-button-default bg-white p-4 text-text-primary">
+          <div className="flex items-center justify-between gap-3 rounded-[22px] border border-border bg-card p-4 text-foreground shadow-card">
             <span className="flex flex-col">
-              <span className="text-body-2-medium text-text-secondary">نمره رایتینگ</span>
+              <span className="text-body-2-medium text-muted-foreground">نمره رایتینگ</span>
               <span className="text-title-1-semibold tabular-nums">{formatBand(band)}</span>
             </span>
-            <Button type="submit" leadingIcon={RiCheckLine}>ثبت نمره</Button>
+            <Button type="submit"><RiCheckLine aria-hidden />ثبت نمره</Button>
           </div>
         </form>
       </div>
-      <AlertDialog
-        isOpen={confirm}
+      <ConfirmDialog
+        open={confirm}
         onOpenChange={setConfirm}
         variant="default"
         icon={RiQuillPenLine}
@@ -268,16 +265,16 @@ export function ExaminerSpeaking() {
   const me = state.session?.userId ?? 'te1';
   const [absent, setAbsent] = useState<SpeakingItem | null>(null);
   const columns = useMemo<ColumnDef<SpeakingItem, unknown>[]>(() => [
-    { id: 'at', header: 'ساعت', accessorFn: (x) => x.slot.at, cell: ({ row }) => <span className="whitespace-nowrap text-body-medium text-text-primary">{formatDateTime(row.original.slot.at)}</span> },
-    { id: 'name', header: 'داوطلب', accessorFn: (x) => studentOf(state, x.booking.studentId)?.name ?? '', cell: ({ row }) => <span className="text-body-medium text-text-primary">{studentOf(state, row.original.booking.studentId)?.name}</span> },
-    { id: 'mode', header: 'شیوه', accessorFn: (x) => x.booking.speakingMode ?? x.booking.delivery, cell: ({ row }) => <Chip variant="subtle" color={(row.original.booking.speakingMode ?? row.original.booking.delivery) === 'online' ? 'blue' : 'purple'}>{(row.original.booking.speakingMode ?? row.original.booking.delivery) === 'online' ? 'تصویری' : 'حضوری'}</Chip> },
-    { id: 'module', header: 'ماژول', accessorFn: (x) => x.booking.module, cell: ({ row }) => <span className="latin text-body-medium text-text-secondary">{moduleTitle(row.original.booking.module)}</span> },
+    { id: 'at', header: 'ساعت', accessorFn: (x) => x.slot.at, cell: ({ row }) => <span className="whitespace-nowrap text-body-medium text-foreground">{formatDateTime(row.original.slot.at)}</span> },
+    { id: 'name', header: 'داوطلب', accessorFn: (x) => studentOf(state, x.booking.studentId)?.name ?? '', cell: ({ row }) => <span className="text-body-medium text-foreground">{studentOf(state, row.original.booking.studentId)?.name}</span> },
+    { id: 'mode', header: 'شیوه', accessorFn: (x) => x.booking.speakingMode ?? x.booking.delivery, cell: ({ row }) => <Badge variant={(row.original.booking.speakingMode ?? row.original.booking.delivery) === 'online' ? 'soft' : 'secondary'}>{(row.original.booking.speakingMode ?? row.original.booking.delivery) === 'online' ? 'تصویری' : 'حضوری'}</Badge> },
+    { id: 'module', header: 'ماژول', accessorFn: (x) => x.booking.module, cell: ({ row }) => <span className="latin text-body-medium text-muted-foreground">{moduleTitle(row.original.booking.module)}</span> },
     {
       id: 'action', header: '', enableSorting: false,
       cell: ({ row }) => (
         <div className="flex items-center justify-end gap-2">
-          {row.original.due ? <Button variant="ghost" size="small" leadingIcon={RiUserUnfollowLine} onClick={() => setAbsent(row.original)}>غایب</Button> : null}
-          <ToButton to={`/examiner/speaking/${row.original.booking.id}`} size="small" variant={row.original.due ? 'primary' : 'secondary'}>{row.original.due ? 'نمره‌دهی' : 'سؤال‌ها'}</ToButton>
+          {row.original.due ? <Button variant="soft" size="sm" onClick={() => setAbsent(row.original)}><RiUserUnfollowLine aria-hidden />غایب</Button> : null}
+          <ToButton variant={row.original.due ? 'default' : 'outline'} size="sm" to={`/examiner/speaking/${row.original.booking.id}`}>{row.original.due ? 'نمره‌دهی' : 'سؤال‌ها'}</ToButton>
         </div>
       ),
     },
@@ -299,8 +296,8 @@ export function ExaminerSpeaking() {
         empty={<span>نوبت اسپیکینگی ندارید.</span>}
         card={(x) => <ul><SpeakingRow item={x} /></ul>}
       />
-      <AlertDialog
-        isOpen={Boolean(absent)}
+      <ConfirmDialog
+        open={Boolean(absent)}
         onOpenChange={(open) => !open && setAbsent(null)}
         title={`غیبت ${absent ? studentOf(state, absent.booking.studentId)?.name : ''} ثبت شود؟`}
         description="نمره اسپیکینگ صفر در نظر گرفته می‌شود و نمره کلی با همین حساب می‌شود."
@@ -341,15 +338,15 @@ export function ExaminerSpeakingGrade() {
         eyebrow={<span>{slot ? formatDateTime(slot.at) : ''} · <span className="latin">{booking.code}</span></span>}
         title={`اسپیکینگ ${student?.name ?? ''}`}
         description="سؤال‌ها به ترتیب بخش‌ها. نمره هر معیار را از ۰ تا ۹ بدهید؛ نمره اسپیکینگ میانگین چهار معیار است."
-        actions={<ToButton to="/examiner/speaking" variant="secondary" trailingIcon={RiArrowLeftLine}>بازگشت</ToButton>}
+        actions={<ToButton variant="outline" to="/examiner/speaking">بازگشت<RiArrowLeftLine aria-hidden /></ToButton>}
       />
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.35fr)_minmax(340px,1fr)]">
         <Card title="برگه ممتحن" description="سؤال‌ها را همان‌طور که نوشته شده بپرسید.">
           <ol className="flex flex-col gap-5">
             {parts.map((p) => (
               <li key={p.id} className="flex flex-col gap-2">
-                <span className="latin text-body-semibold text-accent-600">{p.title}</span>
-                <ul dir="ltr" className="exam-text flex flex-col gap-1.5 border-s-2 border-accent-100 ps-3 text-[15px] leading-7 text-text-primary">
+                <span className="latin text-body-semibold text-primary-soft-foreground">{p.title}</span>
+                <ul dir="ltr" className="exam-text flex flex-col gap-1.5 border-s-2 border-[color:var(--kl-blue-100)] ps-3 text-[15px] leading-7 text-foreground">
                   {p.items.map((q, i) => <li key={i}>{q}</li>)}
                 </ul>
               </li>
@@ -368,19 +365,19 @@ export function ExaminerSpeakingGrade() {
           <Card>
             <div className="flex flex-col gap-6">
               <CriteriaFields criteria={SPEAKING_CRITERIA} value={scores} onChange={setScores} title="Speaking" />
-              <Textarea className="ltr-fields" label="بازخورد (انگلیسی)" value={comment} onChange={setComment} rows={3} placeholder="Strengths and one thing to work on" />
+              <TextAreaField className="ltr-fields" label="بازخورد (انگلیسی)" value={comment} onChange={setComment} rows={3} placeholder="Strengths and one thing to work on" />
             </div>
           </Card>
-          <div className="flex items-center justify-between gap-3 rounded-[22px] border border-border-button-default bg-white p-4 text-text-primary">
+          <div className="flex items-center justify-between gap-3 rounded-[22px] border border-border bg-card p-4 text-foreground shadow-card">
             <span className="flex flex-col">
-              <span className="text-body-2-medium text-text-secondary">نمره اسپیکینگ</span>
+              <span className="text-body-2-medium text-muted-foreground">نمره اسپیکینگ</span>
               <span className="text-title-1-semibold tabular-nums">{formatBand(band)}</span>
             </span>
-            <Button type="submit" leadingIcon={RiCheckLine}>ثبت نمره</Button>
+            <Button type="submit"><RiCheckLine aria-hidden />ثبت نمره</Button>
           </div>
         </form>
       </div>
-      <p className="flex items-center gap-1.5 text-body-2-regular text-text-tertiary"><RiTimeLine className="size-4" aria-hidden /> زمان نوبت: {slot ? formatTime(slot.at) : '—'}</p>
+      <p className="flex items-center gap-1.5 text-body-2-regular text-muted-foreground"><RiTimeLine className="size-4" aria-hidden /> زمان نوبت: {slot ? formatTime(slot.at) : '—'}</p>
     </>
   );
 }

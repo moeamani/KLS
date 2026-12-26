@@ -280,6 +280,15 @@
 .exam-text p { margin-bottom: 0.85rem; }
 /* English words set in the exam typeface outside the exam (eyebrows, section names) */
 .latin { font-family: "IBM Plex Sans", system-ui, -apple-system, Roboto, Arial, sans-serif; direction: ltr; unicode-bidi: isolate; }
+/* The panels (.dash): English exam content typed in the Persian editor keeps its own direction and figures,
+   a short Latin label (a code, a module name) sits on the RTL start edge like the Persian around it,
+   and fields stay at 16px on phones so iOS Safari does not zoom in on focus. */
+@layer base { .dash .latin { text-align: right; } }
+.dash .ltr-fields :is(input, textarea) {
+  direction: ltr; text-align: left;
+  font-family: "IBM Plex Sans", system-ui, -apple-system, Roboto, Arial, sans-serif;
+}
+@media (max-width: 639px) { .dash :is(input, select, textarea) { font-size: 16px; } }
 .gap-input {
   direction: ltr; min-width: 9rem; height: 2rem; margin: 0 0.3rem; padding: 0 0.6rem; vertical-align: baseline;
   border: 1px solid var(--kl-stone-200); border-bottom: 2px solid var(--kl-stone-400); border-radius: 0.5rem 0.5rem 0.2rem 0.2rem;

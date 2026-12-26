@@ -14,6 +14,11 @@ const badgeVariants = cva(
         highlight: 'border-transparent bg-highlight-soft text-[color:var(--kl-saffron-700)]',
         destructive: 'border-transparent bg-destructive text-destructive-foreground',
         outline: 'border-border bg-card text-card-foreground',
+        // Status tones on the KLS ramps (green, saffron, red, ink), for state labels in the panels.
+        success: 'border-transparent bg-[color:var(--kl-green-50)] text-[color:var(--kl-green-700)]',
+        warning: 'border-transparent bg-[color:var(--kl-saffron-50)] text-[color:var(--kl-saffron-700)]',
+        danger: 'border-transparent bg-[color:var(--kl-red-50)] text-[color:var(--kl-red-700)]',
+        info: 'border-transparent bg-[color:var(--kl-ink-50)] text-[color:var(--kl-ink-700)]',
       },
     },
     defaultVariants: { variant: 'default' },
@@ -30,4 +35,6 @@ function Badge({
   return <Comp data-slot="badge" data-variant={variant} className={cn(badgeVariants({ variant }), className)} {...props} />;
 }
 
-export { Badge, badgeVariants };
+type BadgeVariant = NonNullable<VariantProps<typeof badgeVariants>['variant']>;
+
+export { Badge, badgeVariants, type BadgeVariant };

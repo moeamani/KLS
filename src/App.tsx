@@ -4,6 +4,7 @@ import { MotionConfig } from 'motion/react';
 import { Direction } from 'radix-ui';
 import { createHashRouter, Outlet, useHref, useNavigate } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
+import { Toaster } from '@/components/shadcn/sonner';
 import { ChooseExamPage } from '@/pages/exam/ChooseExam';
 import { ExamLayout, ExamPage, ExamResultPage } from '@/pages/exam/ExamPages';
 import { ExamPassPage } from '@/pages/exam/ExamPass';
@@ -24,7 +25,7 @@ const page = (name: Exclude<keyof Dash, 'DashLayout'>) => {
   return <Suspense fallback={null}><Page /></Suspense>;
 };
 const panel = (role: Role) => (
-  <Suspense fallback={<div className="min-h-dvh bg-background-full" />}>
+  <Suspense fallback={<div className="min-h-dvh bg-subtle" />}>
     <DashLayout role={role} />
   </Suspense>
 );
@@ -36,6 +37,7 @@ function Root() {
       <AriaRouterProvider navigate={(to) => navigate(to)} useHref={useHref}>
         <Outlet />
         <Toast.Provider placement="bottom" />
+        <Toaster />
       </AriaRouterProvider>
     </Direction.Provider>
   );

@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { useSearchParams } from 'react-router';
 import { RiCalendarCheckLine, RiFileChartLine, RiLockLine, RiQuillPenLine } from '@remixicon/react';
-import { toast } from '@/components/base/toast/toast';
+import { toast } from 'sonner';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/shadcn/card';
 import { SiteHeader } from '@/components/site/SiteHeader';
 import { LoginForm } from '@/features/auth/LoginForm';
@@ -32,18 +32,18 @@ export function LoginPage() {
     <div className="min-h-dvh bg-[color:var(--kl-stone-25)] text-card-foreground">
       <SiteHeader />
       <main className="mx-auto grid w-[min(100%-2rem,68rem)] items-stretch gap-4 py-6 md:min-h-[calc(100dvh-4rem)] md:grid-cols-[0.75fr_1fr] md:content-center md:py-12">
-        <section className="relative hidden content-between gap-8 overflow-hidden rounded-3xl bg-accent-950 p-8 text-accent-50 md:grid">
-          <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_20%_10%,var(--color-accent-800),transparent_65%)]" />
+        <section className="relative hidden content-between gap-8 overflow-hidden rounded-3xl bg-[color:var(--kl-blue-950)] p-8 text-[color:var(--kl-blue-50)] md:grid">
+          <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_20%_10%,var(--kl-blue-900),transparent_65%)]" />
           <div className="relative grid gap-3">
-            <span className="latin text-body-semibold tracking-wide text-accent-300">KLS EXAMS</span>
+            <span className="latin text-body-semibold tracking-wide text-[color:var(--kl-blue-200)]">KLS EXAMS</span>
             <h2 className="text-display-4-semibold text-balance">پنل‌های آزمون خانه زبان</h2>
-            <p className="text-headline-regular text-accent-100">رزرو آزمون، ارزیابی مهارت‌ها و انتشار کارنامه، هر کدام در پنل نقش خودش.</p>
+            <p className="text-headline-regular text-[color:var(--kl-blue-100)]">رزرو آزمون، ارزیابی مهارت‌ها و انتشار کارنامه، هر کدام در پنل نقش خودش.</p>
           </div>
           <ul className="relative grid gap-4">
             {PANEL_FEATURES.map(({ icon: Icon, title, body }) => (
               <li key={title} className="flex gap-3">
-                <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-white/10 text-accent-300"><Icon className="size-5" aria-hidden /></span>
-                <span className="grid gap-0.5"><span className="text-body-semibold">{title}</span><span className="text-body-2-regular text-accent-200">{body}</span></span>
+                <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-white/10 text-[color:var(--kl-blue-200)]"><Icon className="size-5" aria-hidden /></span>
+                <span className="grid gap-0.5"><span className="text-body-semibold">{title}</span><span className="text-body-2-regular text-[color:var(--kl-blue-200)]">{body}</span></span>
               </li>
             ))}
           </ul>

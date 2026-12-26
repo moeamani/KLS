@@ -1,21 +1,21 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { NavLink, useNavigate } from 'react-router';
 import { useShallow } from 'zustand/react/shallow';
-import { RiArrowGoBackLine, RiCloseLine, RiExchangeLine, RiLogoutBoxRLine, RiMore2Fill, RiSideBarFill, RiTicket2Line } from '@remixicon/react';
-import { Avatar } from '@/components/base/avatar/avatar';
-import { Counter } from '@/components/base/badges/counter';
-import { Dropdown, DropdownDivider, DropdownGroup, DropdownItem, DropdownPopover, DropdownTrigger } from '@/components/base/dropdown/dropdown';
+import { RiArrowGoBackLine, RiCheckLine, RiCloseLine, RiExchangeLine, RiLogoutBoxRLine, RiMore2Fill, RiSideBarFill, RiTicket2Line } from '@remixicon/react';
+import { Badge } from '@/components/shadcn/badge';
+import {
+  DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
+} from '@/components/shadcn/dropdown-menu';
 import { LogoMark } from '@/components/Logo';
 import { bookingStatus } from '@/data/status';
-import { initials } from '@/lib/format';
 import { useApp, useSessionUser } from '@/store/app';
-import { cx } from '@/utils/cx';
+import { cn as cx } from '@/lib/utils';
 import { nextBooking, speakingQueue, writingQueue } from './data';
 import { NAV, ROLE_ORDER, ROLES, type Icon, type Role } from './roles';
+import { UserAvatar } from './ui';
 
-// Adapted from BoardUI's DashboardSidebar (components/application/dashboard/dashboard-sidebar.tsx):
-// a collapsible navigation rail with router links,
-// the KLS mark and per-role navigation instead of the template's demo rows.
+// A collapsible navigation rail with router links, the KLS mark and per-role navigation.
+// Built on the shadcn parts (Badge, DropdownMenu, Avatar) and the KLS tokens.
 
 const COLLAPSE_KEY = 'kls.dash.collapsed';
 
@@ -43,24 +43,24 @@ function NavRow({ to, end, icon: IconC, label, badge, collapsed, onNavigate }: {
       title={collapsed ? label : undefined}
       className={({ isActive }) =>
         cx(
-          'flex h-10 items-center justify-between overflow-hidden rounded-2lg p-2 outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring',
+          'flex h-10 items-center justify-between overflow-hidden rounded-2lg p-2 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/30',
           'transition-[width,background-color] duration-300 ease-in-out motion-reduce:transition-none',
           collapsed ? 'w-9' : 'w-full',
-          isActive ? 'bg-accent-100' : 'hover:bg-background-primary-hover',
+          isActive ? 'bg-primary-soft' : 'hover:bg-subtle-strong',
         )
       }
     >
       {({ isActive }) => (
         <>
           <span className="flex min-w-0 items-center gap-2">
-            <IconC className={cx('size-5 shrink-0', isActive ? 'text-accent-700' : 'text-foreground-icon-secondary')} aria-hidden />
+            <IconC className={cx('size-5 shrink-0', isActive ? 'text-primary' : 'text-muted-foreground')} aria-hidden />
             <Collapsible collapsed={collapsed}>
-              <span className={cx('text-body-medium whitespace-nowrap', isActive ? 'text-accent-700 font-semibold' : 'text-text-secondary')}>{label}</span>
+              <span className={cx('text-body-medium whitespace-nowrap', isActive ? 'font-semibold text-primary-soft-foreground' : 'text-muted-foreground')}>{label}</span>
             </Collapsible>
           </span>
           {badge ? (
             <Collapsible collapsed={collapsed}>
-              <Counter color={isActive ? 'primary' : 'neutral'}>{badge.toLocaleString('fa-IR')}</Counter>
+              <Badge variant={isActive ? 'default' : 'secondary'} className="min-w-5 px-1.5 tabular-nums">{badge.toLocaleString('fa-IR')}</Badge>
             </Collapsible>
           ) : null}
         </>
@@ -98,7 +98,7 @@ export function Sidebar({ role, mobile = false, onClose }: { role: Role; mobile?
       aria-label={`ناوبری ${info.title}`}
       className={cx(
         'flex h-full shrink-0 flex-col justify-between overflow-hidden',
-        mobile ? 'w-full bg-background-primary-default p-3' : 'border-e border-separator-border bg-background-secondary-default',
+        mobile ? 'w-full bg-card p-3' : 'border-e border-border bg-[color:var(--kl-stone-25)]',
         'transition-[width] duration-300 ease-in-out motion-reduce:transition-none',
         !mobile && (collapsed ? 'w-[60px] px-[11px] py-3' : 'w-[224px] px-3 py-4'),
       )}
@@ -106,15 +106,15 @@ export function Sidebar({ role, mobile = false, onClose }: { role: Role; mobile?
       <div className="-m-2 flex min-h-0 w-[calc(100%+16px)] flex-col gap-4 overflow-y-auto p-2 [scrollbar-width:none]">
         {/* Brand + collapse */}
         <div className={cx('flex w-full transition-[gap] duration-300 ease-in-out', collapsed ? 'flex-col-reverse items-start gap-3' : 'flex-row items-center justify-between')}>
-          <NavLink to="/" className="flex min-w-0 items-center gap-2 rounded-2lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring" title="خانه زبان کرمانشاه">
+          <NavLink to="/" className="flex min-w-0 items-center gap-2 rounded-2lg outline-none focus-visible:ring-[3px] focus-visible:ring-ring/30" title="خانه زبان کرمانشاه">
             <LogoMark className="size-9" />
             <Collapsible collapsed={collapsed} className="flex-col items-start">
-              <span className="latin text-body-semibold whitespace-nowrap text-accent-500">KLS <span className="font-normal">Exams</span></span>
-              <span className="text-caption-1-medium whitespace-nowrap text-text-tertiary">پنل {info.title}</span>
+              <span className="latin text-body-semibold whitespace-nowrap text-primary">KLS <span className="font-normal">Exams</span></span>
+              <span className="text-caption-1-medium whitespace-nowrap text-muted-foreground">پنل {info.title}</span>
             </Collapsible>
           </NavLink>
           {mobile ? (
-            <button type="button" aria-label="بستن منو" onClick={onClose} className="grid size-9 place-items-center rounded-full text-foreground-icon-secondary outline-none hover:bg-background-secondary-hover focus-visible:ring-2 focus-visible:ring-border-focus-ring">
+            <button type="button" aria-label="بستن منو" onClick={onClose} className="grid size-9 cursor-pointer place-items-center rounded-full text-muted-foreground outline-none hover:bg-subtle-strong hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/30">
               <RiCloseLine className="size-5" aria-hidden />
             </button>
           ) : (
@@ -123,21 +123,21 @@ export function Sidebar({ role, mobile = false, onClose }: { role: Role; mobile?
               aria-label={collapsed ? 'باز کردن منو' : 'جمع کردن منو'}
               aria-expanded={!collapsed}
               onClick={() => setCollapsed(!collapsedState)}
-              className={cx('grid size-9 shrink-0 place-items-center rounded-full text-foreground-icon-secondary outline-none hover:bg-background-secondary-hover focus-visible:ring-2 focus-visible:ring-border-focus-ring')}
+              className="grid size-9 shrink-0 cursor-pointer place-items-center rounded-full text-muted-foreground outline-none hover:bg-subtle-strong hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/30"
             >
               <RiSideBarFill className={cx('size-5 transition-transform duration-300', collapsed ? 'rtl:-scale-x-100' : '-scale-x-100 rtl:scale-x-100')} aria-hidden />
             </button>
           )}
         </div>
 
-        <nav aria-label="بخش‌ها" className={cx('flex w-full flex-col gap-1 border-t border-separator-border pt-4', !collapsed && 'px-0.5')}>
+        <nav aria-label="بخش‌ها" className={cx('flex w-full flex-col gap-1 border-t border-border pt-4', !collapsed && 'px-0.5')}>
           {NAV[role].map((item) => (
             <NavRow key={item.key} to={item.to} end={item.end} icon={item.icon} label={item.label} badge={badges[item.key]} collapsed={collapsed} onNavigate={onClose} />
           ))}
         </nav>
       </div>
 
-      <div className="flex w-full shrink-0 flex-col gap-1 border-t border-separator-border pt-3">
+      <div className="flex w-full shrink-0 flex-col gap-1 border-t border-border pt-3">
         {role === 'candidate' ? <NavRow to="/exam" icon={RiTicket2Line} label="رزرو آزمون تازه" collapsed={collapsed} onNavigate={onClose} /> : null}
         <NavRow to="/" end icon={RiArrowGoBackLine} label="بازگشت به سایت" collapsed={collapsed} onNavigate={onClose} />
         <UserCard role={role} name={user?.name ?? info.title} collapsed={collapsed} onDone={onClose} />
@@ -148,52 +148,47 @@ export function Sidebar({ role, mobile = false, onClose }: { role: Role; mobile?
 
 /** The signed-in person; its menu switches demo roles or signs out. */
 function UserCard({ role, name, collapsed, onDone }: { role: Role; name: string; collapsed: boolean; onDone?: () => void }) {
-  const [open, setOpen] = useState(false);
   const navigate = useNavigate();
   const login = useApp((s) => s.login);
   const logout = useApp((s) => s.logout);
-  const go = (to: string) => { setOpen(false); onDone?.(); navigate(to); };
+  const go = (to: string) => { onDone?.(); navigate(to); };
 
   return (
-    <Dropdown isOpen={open} onOpenChange={setOpen}>
-      <DropdownTrigger
+    <DropdownMenu dir="rtl">
+      <DropdownMenuTrigger
         aria-label="حساب کاربری و تعویض نقش"
         className={cx(
-          'mt-2 flex items-center gap-2 rounded-xl bg-background-primary-default p-1.5 text-start border border-separator-border outline-none transition-colors hover:bg-background-primary-hover focus-visible:ring-2 focus-visible:ring-border-focus-ring',
+          'mt-2 flex cursor-pointer items-center gap-2 rounded-xl border border-border bg-card p-1.5 text-start shadow-card outline-none transition-colors hover:bg-subtle focus-visible:ring-[3px] focus-visible:ring-ring/30 data-[state=open]:bg-subtle',
           collapsed ? 'w-9 justify-center p-0.5' : 'w-full',
         )}
       >
-        <Avatar size="sm" color="blue" initials={initials(name)} className="shrink-0" />
+        <UserAvatar name={name} className="shrink-0" />
         <Collapsible collapsed={collapsed} className="flex-1 flex-col items-start">
-          <span className="w-full truncate text-body-medium text-text-primary">{name}</span>
-          <span className="text-caption-1-medium text-text-tertiary">{ROLES[role].title}</span>
+          <span className="w-full truncate text-body-medium text-foreground">{name}</span>
+          <span className="text-caption-1-medium text-muted-foreground">{ROLES[role].title}</span>
         </Collapsible>
-        {!collapsed ? <RiMore2Fill className="size-4 shrink-0 text-foreground-icon-tertiary" aria-hidden /> : null}
-      </DropdownTrigger>
-      <DropdownPopover aria-label="حساب کاربری" placement="top start" className="w-[248px] p-2">
-        <DropdownGroup label="ورود با نقش دیگر (نسخه نمایشی)">
+        {!collapsed ? <RiMore2Fill className="size-4 shrink-0 text-muted-foreground" aria-hidden /> : null}
+      </DropdownMenuTrigger>
+      <DropdownMenuContent side="top" align="start" className="w-[248px]">
+        <DropdownMenuLabel className="text-caption-1-medium text-muted-foreground">ورود با نقش دیگر (نسخه نمایشی)</DropdownMenuLabel>
+        <DropdownMenuGroup>
           {ROLE_ORDER.map((r) => {
             const RoleIcon = ROLES[r].icon;
             return (
-              <DropdownItem key={r} selected={r === role} onSelect={() => { login(ROLES[r].panel, ROLES[r].userId); go(ROLES[r].base); }} className="px-2 py-1.5">
-                <RoleIcon className="size-[18px] shrink-0 text-foreground-icon-secondary" aria-hidden />
-                <span className="truncate text-body-medium text-text-primary">{ROLES[r].title}</span>
-              </DropdownItem>
+              <DropdownMenuItem key={r} onSelect={() => { login(ROLES[r].panel, ROLES[r].userId); go(ROLES[r].base); }} aria-current={r === role ? 'true' : undefined}>
+                <RoleIcon aria-hidden />
+                <span className="flex-1 truncate">{ROLES[r].title}</span>
+                {r === role ? <RiCheckLine className="text-primary" aria-label="نقش فعلی" /> : null}
+              </DropdownMenuItem>
             );
           })}
-        </DropdownGroup>
-        <DropdownDivider />
-        <DropdownGroup>
-          <DropdownItem onSelect={() => go('/login')} className="px-2 py-1.5">
-            <RiExchangeLine className="size-[18px] shrink-0 text-foreground-icon-secondary" aria-hidden />
-            <span className="text-body-medium text-text-primary">صفحه ورود</span>
-          </DropdownItem>
-          <DropdownItem onSelect={() => { go('/'); logout(); }} className="px-2 py-1.5">
-            <RiLogoutBoxRLine className="size-[18px] shrink-0 text-foreground-icon-secondary" aria-hidden />
-            <span className="text-body-medium text-text-primary">خروج</span>
-          </DropdownItem>
-        </DropdownGroup>
-      </DropdownPopover>
-    </Dropdown>
+        </DropdownMenuGroup>
+        <DropdownMenuSeparator />
+        <DropdownMenuGroup>
+          <DropdownMenuItem onSelect={() => go('/login')}><RiExchangeLine aria-hidden />صفحه ورود</DropdownMenuItem>
+          <DropdownMenuItem variant="destructive" onSelect={() => { go('/'); logout(); }}><RiLogoutBoxRLine aria-hidden />خروج</DropdownMenuItem>
+        </DropdownMenuGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
