@@ -198,7 +198,7 @@ export function inputFieldClassName(
     // Hover: idle, no focus, no disabled, no invalid
     isHovered && !isFocusWithin && !isDisabled && !isInvalid && "ring-input-hover",
     // Focus wins over hover
-    isFocusWithin && !isDisabled && !isInvalid && "ring-primary shadow-[0_0_0_3px_rgb(68_125_100/0.16)]",
+    isFocusWithin && !isDisabled && !isInvalid && "ring-primary shadow-[0_0_0_3px_rgb(40_119_255/0.16)]",
     // Disabled
     isDisabled && "bg-input-disabled-background text-input-disabled-foreground ring-input/70",
     // Invalid

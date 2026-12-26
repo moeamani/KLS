@@ -57,17 +57,17 @@
    * primitives above. Content/data blues (charts, status chips, calendar
    * events, info notifications) deliberately keep referencing blue-*.
    * --------------------------------------------------------------------------*/
-  --color-accent-50:  #edf7f1;
-  --color-accent-100: #d8eee0;
-  --color-accent-200: #b7e0c8;
-  --color-accent-300: #a8ebc7;
-  --color-accent-400: #447d64;
-  --color-accent-500: #2b684f;
-  --color-accent-600: #21573f;
-  --color-accent-700: #174733;
-  --color-accent-800: #123a2a;
-  --color-accent-900: #132d23;
-  --color-accent-950: #0d2119;
+  --color-accent-50:  #eaf3ff;
+  --color-accent-100: #d6e8ff;
+  --color-accent-200: #b5d5ff;
+  --color-accent-300: #8dbdff;
+  --color-accent-400: #2877ff;
+  --color-accent-500: #1762df;
+  --color-accent-600: #114eb9;
+  --color-accent-700: #134394;
+  --color-accent-800: #163568;
+  --color-accent-900: #122b57;
+  --color-accent-950: #0d254f;
 
   /* ----- Typography ----------------------------------------------------------
    * Font sizes, weights, line-heights, and tracking all match Tailwind v4
@@ -1994,13 +1994,13 @@ input[type="search"]::-webkit-search-cancel-button {
 
 /* ---- KLS brand on the BoardUI semantic layer ---- */
 :root {
-  --color-background-full: #f2f4f1;
-  --color-text-primary: #19231e;
-  --color-foreground-icon-primary: #19231e;
+  --color-background-full: #f7f8fa;
+  --color-text-primary: #171a20;
+  --color-foreground-icon-primary: #171a20;
 
-  --color-chart-1: #418264; --color-chart-1-active: #21573f;
+  --color-chart-1: #2877ff; --color-chart-1-active: #114eb9;
   --color-chart-2: #b8783e; --color-chart-2-active: #925620;
-  --color-chart-3: #a2cdb2; --color-chart-3-active: #447d64;
+  --color-chart-3: #b5d5ff; --color-chart-3-active: #2877ff;
   --color-chart-4: #e95898; --color-chart-4-active: #b31d63;
   --color-chart-5: #875ee8; --color-chart-5-active: #5836b7;
   --color-chart-6: #509dd8; --color-chart-6-active: #1e6ca8;

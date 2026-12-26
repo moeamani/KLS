@@ -25,7 +25,7 @@ function ToggleGroupItem({ className, children, ...props }: React.ComponentProps
       className={cn(
         'inline-flex h-full cursor-pointer items-center justify-center gap-1.5 rounded-md px-2.5 text-body-medium whitespace-nowrap text-muted-foreground transition-[color,background-color,box-shadow] outline-none',
         'hover:text-card-foreground focus-visible:ring-[3px] focus-visible:ring-ring/30 disabled:pointer-events-none disabled:opacity-50',
-        'data-[state=on]:bg-card data-[state=on]:font-semibold data-[state=on]:text-card-foreground data-[state=on]:shadow-[0_1px_2px_rgb(13_33_25/0.1),0_0_0_1px_rgb(13_33_25/0.04)]',
+        'data-[state=on]:bg-card data-[state=on]:font-semibold data-[state=on]:text-card-foreground data-[state=on]:shadow-[0_1px_2px_rgb(13_37_79/0.1),0_0_0_1px_rgb(13_37_79/0.04)]',
         "[&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
         className,
       )}

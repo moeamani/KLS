@@ -176,7 +176,7 @@ export function TextareaBase({
           isFocusWithin &&
             !isDisabled &&
             !isInvalid &&
-            "ring-primary shadow-[0_0_0_3px_rgb(68_125_100/0.16)]",
+            "ring-primary shadow-[0_0_0_3px_rgb(40_119_255/0.16)]",
           // Disabled
           isDisabled &&
             "bg-input-disabled-background text-input-disabled-foreground ring-input/70",

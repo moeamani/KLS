@@ -33,7 +33,7 @@ export function LoginForm({ role: asked, next, onDone }: { role?: Role; next?: s
             <Label
               key={entry}
               htmlFor={`role-${entry}`}
-              className="group relative flex cursor-pointer items-start gap-3 rounded-2xl border border-border bg-card p-3.5 transition-[border-color,background-color,box-shadow] hover:border-input-hover has-[[data-state=checked]]:border-primary has-[[data-state=checked]]:bg-primary-soft has-[[data-state=checked]]:shadow-[0_0_0_3px_rgb(68_125_100/0.12)]"
+              className="group relative flex cursor-pointer items-start gap-3 rounded-2xl border border-border bg-card p-3.5 transition-[border-color,background-color,box-shadow] hover:border-input-hover has-[[data-state=checked]]:border-primary has-[[data-state=checked]]:bg-primary-soft has-[[data-state=checked]]:shadow-[0_0_0_3px_rgb(40_119_255/0.12)]"
             >
               <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-subtle-strong text-muted-foreground transition-colors group-has-[[data-state=checked]]:bg-card group-has-[[data-state=checked]]:text-primary">
                 <Icon className="size-[18px]" aria-hidden />

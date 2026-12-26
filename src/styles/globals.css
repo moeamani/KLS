@@ -24,20 +24,20 @@
 
 /* --------------------------------------------------------------------------
    KLS primitives
-   blue     · the school's evergreen (logo #1762DF): actions, links, focus
+   blue     · the school's clear blue (logo #1762DF): actions, links, focus
    saffron  · highlights and warnings
    stone    · neutral interface surfaces
    (the --kl-blue-* names are kept as the "brand" ramp so components need no change)
    -------------------------------------------------------------------------- */
 :root {
-  --kl-blue-50: #edf7f1;  --kl-blue-100: #d8eee0; --kl-blue-200: #b7e0c8;
-  --kl-blue-500: #447d64; --kl-blue-600: #2b684f; --kl-blue-700: #21573f;
-  --kl-blue-900: #123a2a; --kl-blue-950: #0d2119;
+  --kl-blue-50: #eaf3ff;  --kl-blue-100: #d6e8ff; --kl-blue-200: #b5d5ff;
+  --kl-blue-500: #2877ff; --kl-blue-600: #1762df; --kl-blue-700: #114eb9;
+  --kl-blue-900: #163568; --kl-blue-950: #0d254f;
 
-  --kl-stone-25: #fafbf9;  --kl-stone-50: #f2f4f1;  --kl-stone-100: #ecf0eb;
-  --kl-stone-200: #dce3dd; --kl-stone-300: #c7cbd1; --kl-stone-400: #949aa3;
+  --kl-stone-25: #fbfbfd;  --kl-stone-50: #f7f8fa;  --kl-stone-100: #eff0f2;
+  --kl-stone-200: #e1e4e8; --kl-stone-300: #c7cbd1; --kl-stone-400: #949aa3;
   --kl-stone-500: #666c76; --kl-stone-600: #545b66; --kl-stone-700: #363a41;
-  --kl-stone-900: #19231e; --kl-stone-950: #0d0d14;
+  --kl-stone-900: #171a20; --kl-stone-950: #0d0d14;
 
   --kl-green-50: #edf7ee; --kl-green-200: #b5e0bb; --kl-green-500: #2f9a45;
   --kl-green-600: #24803a; --kl-green-700: #1d6630;
@@ -151,9 +151,9 @@
 
   /* shadcn/ui roles (src/components/shadcn). HeroUI already owns accent, muted, background,
      foreground and border, so the shadcn copies here use primary, subtle and card instead. */
-  --color-primary: var(--kl-blue-500);
-  --color-primary-hover: var(--kl-blue-600);
-  --color-primary-active: var(--kl-blue-700);
+  --color-primary: var(--kl-blue-600);
+  --color-primary-hover: var(--kl-blue-700);
+  --color-primary-active: var(--kl-blue-900);
   --color-primary-foreground: #ffffff;
   --color-primary-soft: var(--kl-blue-50);
   --color-primary-soft-hover: var(--kl-blue-100);
@@ -177,11 +177,11 @@
   --color-highlight: var(--kl-saffron-500);
   --color-highlight-soft: var(--kl-saffron-50);
 
-  --shadow-button: 0 1px 2px 0 rgb(13 33 25 / 0.14), inset 0 1px 0 0 rgb(255 255 255 / 0.14);
-  --shadow-field: 0 1px 2px 0 rgb(13 33 25 / 0.04);
-  --shadow-card: 0 1px 2px 0 rgb(13 33 25 / 0.04), 0 1px 3px 0 rgb(13 33 25 / 0.03);
-  --shadow-card-hover: 0 2px 4px -1px rgb(13 33 25 / 0.06), 0 12px 24px -8px rgb(13 33 25 / 0.12);
-  --shadow-pop: 0 2px 6px rgb(13 33 25 / 0.06), 0 16px 40px -8px rgb(13 33 25 / 0.18);
+  --shadow-button: 0 1px 2px 0 rgb(13 37 79 / 0.14), inset 0 1px 0 0 rgb(255 255 255 / 0.14);
+  --shadow-field: 0 1px 2px 0 rgb(13 37 79 / 0.04);
+  --shadow-card: 0 1px 2px 0 rgb(13 37 79 / 0.04), 0 1px 3px 0 rgb(13 37 79 / 0.03);
+  --shadow-card-hover: 0 2px 4px -1px rgb(13 37 79 / 0.06), 0 12px 24px -8px rgb(13 37 79 / 0.12);
+  --shadow-pop: 0 2px 6px rgb(13 37 79 / 0.06), 0 16px 40px -8px rgb(13 37 79 / 0.18);
 
   --font-sans: "Yekan Bakh", Tahoma, sans-serif;
 
@@ -217,7 +217,7 @@
    -------------------------------------------------------------------------- */
 .button { font-weight: 600; border-radius: 0.75rem; }
 /* KLS: flat, lighter primary (the same green as the site's shadcn buttons). */
-.button--primary { --button-bg: var(--kl-blue-500); --button-bg-hover: var(--kl-blue-600); --button-bg-pressed: var(--kl-blue-700); }
+.button--primary { --button-bg: var(--kl-blue-600); --button-bg-hover: var(--kl-blue-700); --button-bg-pressed: var(--kl-blue-900); }
 .button--sm { border-radius: 0.5rem; }
 .button--secondary { --button-fg: var(--foreground); box-shadow: inset 0 0 0 1px var(--kl-stone-200); background: #fff; }
 .button--secondary:hover, .button--secondary[data-hovered="true"] { background: var(--kl-stone-50); }
@@ -336,9 +336,9 @@ html, body { overflow-x: clip; }
    Heights and paddings are untouched.
    -------------------------------------------------------------------------- */
 :root {
-  --gradient-button-primary-default: linear-gradient(var(--color-accent-400), var(--color-accent-400));
-  --gradient-button-primary-hover:   linear-gradient(var(--color-accent-500), var(--color-accent-500));
-  --gradient-button-primary-active:  linear-gradient(var(--color-accent-600), var(--color-accent-600));
+  --gradient-button-primary-default: linear-gradient(var(--color-accent-500), var(--color-accent-500));
+  --gradient-button-primary-hover:   linear-gradient(var(--color-accent-600), var(--color-accent-600));
+  --gradient-button-primary-active:  linear-gradient(var(--color-accent-700), var(--color-accent-700));
   --gradient-button-danger-default:  linear-gradient(var(--kl-red-600), var(--kl-red-600));
   --gradient-button-danger-hover:    linear-gradient(var(--kl-red-700), var(--kl-red-700));
   --gradient-button-danger-active:   linear-gradient(var(--kl-red-700), var(--kl-red-700));
